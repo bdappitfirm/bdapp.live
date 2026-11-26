@@ -174,6 +174,8 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
                     obj.written_marks = clean_mark(r_data.get('written_marks'))
                     obj.mcq_marks = clean_mark(r_data.get('mcq_marks'))
                     obj.practical_marks = clean_mark(r_data.get('practical_marks'))
+                    obj.ca_marks = clean_mark(r_data.get('ca_marks'))
+                    obj.hw_marks = clean_mark(r_data.get('hw_marks'))
                     obj.remarks = r_data.get('remarks', '')
                     obj.save()  # full save -> recomputes total/grade/gpa/is_passed
 

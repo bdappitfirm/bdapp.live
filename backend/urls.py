@@ -32,6 +32,8 @@ api_v1_patterns = [
     path('employees/', include('employees.urls')),
 ]
 
+from schools.views import school_portal_view
+
 urlpatterns = [
     path('api/ping/', ping_view), # Add the ping endpoint
     path('api/v1/ping/', ping_view),
@@ -39,13 +41,19 @@ urlpatterns = [
     # Backward compatibility for existing /api/ endpoints (optional)
     path('api/', include(api_v1_patterns)),
     path('admin/', admin.site.urls),
+    path('portal-admin/', school_portal_view),
+    path('school-admin', school_portal_view),
+    path('school-admin/', school_portal_view),
+    path('website', school_portal_view),
+    path('website/', school_portal_view),
+    path('', school_portal_view),
 ]
 
 # React serve (ONLY when build exists)
 if not settings.DEBUG:
-    # Use re_path for a catch-all to support React Router's client-side routing
+    # Use re_path with negative lookahead to exclude root, api, admin, portal-admin, school-admin, website, media, static
     urlpatterns += [
-        re_path(r'^.*$', TemplateView.as_view(template_name="index.html")),
+        re_path(r'^(?!api|admin|portal-admin|school-admin|website|media|static|$).*$', TemplateView.as_view(template_name="index.html")),
     ]
 else:
     # In debug, show the root JSON view only for the exact root path
@@ -58,6 +66,7 @@ from django.views.static import serve
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^static/(?P<path>.*)$', serve, {'document_root': settings.STATICFILES_DIRS[0]}),
 ]
 
 if settings.DEBUG:

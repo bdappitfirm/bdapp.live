@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
-import { db } from '../utils/offlineDb';
+import { db, getCachedData, cacheData } from '../utils/offlineDb';
 import {
   Box,
   Typography,
@@ -199,7 +199,7 @@ const SUBJECT_MAXIMA = {
   }
 };
 
-const EMPTY_MARK = { written: '', mcq: '', practical: '' };
+const EMPTY_MARK = { written: '', mcq: '', practical: '', ca: '', hw: '' };
 
 // MEMOIZED ROW FOR INSTANT SMOOTH BULK MARK INPUT ON MOBILE
 const MemoizedBulkMarkRow = React.memo(({
@@ -225,61 +225,61 @@ const MemoizedBulkMarkRow = React.memo(({
         </Typography>
       </TableCell>
       <TableCell>{student.roll_number || '-'}</TableCell>
-      {isCA ? (
-        <TableCell align="center">
-          <TextField
-            type="number" size="small" value={m.written}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => onSetMark(student.id, 'written', e.target.value)}
-            onKeyDown={(e) => onKeyDown(e, student.id, 'written')}
-            placeholder={isNineTen ? "100" : "50"}
-            autoComplete="off"
-            inputProps={{ 'data-student-id': student.id, 'data-field': 'written', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '80px' }, autoComplete: 'off' }}
-          />
-        </TableCell>
-      ) : (
-        <>
-          {wMax > 0 && (
-            <TableCell align="center">
-              <TextField
-                type="number" size="small" value={m.written}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => onSetMark(student.id, 'written', e.target.value)}
-                onKeyDown={(e) => onKeyDown(e, student.id, 'written')}
-                placeholder={String(wMax)}
-                autoComplete="off"
-                inputProps={{ 'data-student-id': student.id, 'data-field': 'written', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-              />
-            </TableCell>
-          )}
-          {mMax > 0 && (
-            <TableCell align="center">
-              <TextField
-                type="number" size="small" value={m.mcq}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => onSetMark(student.id, 'mcq', e.target.value)}
-                onKeyDown={(e) => onKeyDown(e, student.id, 'mcq')}
-                placeholder={String(mMax)}
-                autoComplete="off"
-                inputProps={{ 'data-student-id': student.id, 'data-field': 'mcq', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-              />
-            </TableCell>
-          )}
-          {pMax > 0 && (
-            <TableCell align="center">
-              <TextField
-                type="number" size="small" value={m.practical}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => onSetMark(student.id, 'practical', e.target.value)}
-                onKeyDown={(e) => onKeyDown(e, student.id, 'practical')}
-                placeholder={String(pMax)}
-                autoComplete="off"
-                inputProps={{ 'data-student-id': student.id, 'data-field': 'practical', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-              />
-            </TableCell>
-          )}
-        </>
-      )}
+      <TableCell align="center">
+        <TextField
+          type="text" size="small" value={m.written}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onSetMark(student.id, 'written', e.target.value)}
+          onKeyDown={(e) => onKeyDown(e, student.id, 'written')}
+          placeholder={String(wMax || 50)}
+          autoComplete="off"
+          inputProps={{ 'data-student-id': student.id, 'data-field': 'written', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
+        />
+      </TableCell>
+      <TableCell align="center">
+        <TextField
+          type="text" size="small" value={m.mcq}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onSetMark(student.id, 'mcq', e.target.value)}
+          onKeyDown={(e) => onKeyDown(e, student.id, 'mcq')}
+          placeholder={String(mMax || 0)}
+          autoComplete="off"
+          inputProps={{ 'data-student-id': student.id, 'data-field': 'mcq', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
+        />
+      </TableCell>
+      <TableCell align="center">
+        <TextField
+          type="text" size="small" value={m.practical}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onSetMark(student.id, 'practical', e.target.value)}
+          onKeyDown={(e) => onKeyDown(e, student.id, 'practical')}
+          placeholder={String(pMax || 0)}
+          autoComplete="off"
+          inputProps={{ 'data-student-id': student.id, 'data-field': 'practical', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
+        />
+      </TableCell>
+      <TableCell align="center">
+        <TextField
+          type="text" size="small" value={m.ca}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onSetMark(student.id, 'ca', e.target.value)}
+          onKeyDown={(e) => onKeyDown(e, student.id, 'ca')}
+          placeholder="CA"
+          autoComplete="off"
+          inputProps={{ 'data-student-id': student.id, 'data-field': 'ca', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
+        />
+      </TableCell>
+      <TableCell align="center">
+        <TextField
+          type="text" size="small" value={m.hw}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onSetMark(student.id, 'hw', e.target.value)}
+          onKeyDown={(e) => onKeyDown(e, student.id, 'hw')}
+          placeholder="CC"
+          autoComplete="off"
+          inputProps={{ 'data-student-id': student.id, 'data-field': 'hw', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
+        />
+      </TableCell>
     </TableRow>
   );
 });
@@ -339,6 +339,8 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">লিখিত</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">{mcqLabel}</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">প্র্যাকটিক্যাল</TableCell>
+            <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CA</TableCell>
+            <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CC</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">মোট</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">গ্রেড</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">জিপিএ</TableCell>
@@ -354,13 +356,19 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
             const w = result.written_marks;
             const m = result.mcq_marks;
             const p = result.practical_marks;
+            const ca = result.ca_marks;
+            const hw = result.hw_marks;
             const fw = parseFloat(w) || 0;
             const fm = parseFloat(m) || 0;
             const fp = parseFloat(p) || 0;
-            const total = fw + fm + fp;
+            const fca = parseFloat(ca) || 0;
+            const fhw = parseFloat(hw) || 0;
+            const total = fw + fm + fp + fca + fhw;
             const isAbsent = (w === null || w === undefined || w === '' || w === '--') &&
                              (m === null || m === undefined || m === '' || m === '--') &&
-                             (p === null || p === undefined || p === '' || p === '--');
+                             (p === null || p === undefined || p === '' || p === '--') &&
+                             (ca === null || ca === undefined || ca === '' || ca === '--') &&
+                             (hw === null || hw === undefined || hw === '' || hw === '--');
 
             return (
               <TableRow key={idx} hover>
@@ -370,6 +378,8 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (w === null || w === undefined || w === '' ? '' : w)}</TableCell>
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (m === null || m === undefined || m === '' ? '' : m)}</TableCell>
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (p === null || p === undefined || p === '' ? '' : p)}</TableCell>
+                <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (ca === null || ca === undefined || ca === '' ? '' : ca)}</TableCell>
+                <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (hw === null || hw === undefined || hw === '' ? '' : hw)}</TableCell>
                 <TableCell align="center">
                   <strong>{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : total}</strong>
                 </TableCell>
@@ -587,7 +597,9 @@ export default function ResultsPage() {
       subject_id: parseInt(entry.subjectId),
       written_marks: entry.marks.written === '' ? null : parseFloat(entry.marks.written),
       mcq_marks: entry.marks.mcq === '' ? null : parseFloat(entry.marks.mcq),
-      practical_marks: entry.marks.practical === '' ? null : parseFloat(entry.marks.practical)
+      practical_marks: entry.marks.practical === '' ? null : parseFloat(entry.marks.practical),
+      ca_marks: entry.marks.ca === '' ? null : parseFloat(entry.marks.ca),
+      hw_marks: entry.marks.hw === '' ? null : parseFloat(entry.marks.hw)
     }));
 
     dirtyMarksBuffer.current = {}; // Clear buffer
@@ -634,7 +646,7 @@ export default function ResultsPage() {
   // Edit/Delete state
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingResult, setEditingResult] = useState(null);
-  const [editMarks, setEditMarks] = useState({ written: '', mcq: '', practical: '' });
+  const [editMarks, setEditMarks] = useState({ written: '', mcq: '', practical: '', ca: '', hw: '' });
   const [savingEdit, setSavingEdit] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
   
@@ -645,29 +657,48 @@ export default function ResultsPage() {
   const [summaryYear, setSummaryYear] = useState(new Date().getFullYear());
   const toast = useToast();
 
-  const loadClasses = useCallback(() => {
+  const loadClasses = useCallback(async () => {
     setLoadingClasses(true);
+    // Instant cache-first load (0ms)
+    try {
+      const cached = await getCachedData('classrooms');
+      const filtered = cached.filter(c => String(c.school_id ?? c.school?.id ?? c.school ?? '') === String(id));
+      if (filtered.length > 0) {
+        setClasses(sortClassrooms(filtered));
+        setLoadingClasses(false);
+      }
+    } catch (e) {}
+
     scopedGet('/api/academics/classrooms/', id, {}, { timeout: 30000 })
-      .then(res => {
+      .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         const sorted = sortClassrooms(data);
         setClasses(sorted);
-        // Remove loop-triggering dependency check, handle it in useEffect if needed
+        if (sorted.length > 0) await cacheData('classrooms', sorted);
         setLoadingClasses(false);
       })
       .catch(err => {
         console.error('Error loading classes:', err);
-        // toast check
         setLoadingClasses(false);
       });
   }, [id]);
 
-  const loadExaminations = useCallback(() => {
+  const loadExaminations = useCallback(async () => {
     setLoading(true);
+    try {
+      const cached = await getCachedData('examinations');
+      const filtered = cached.filter(e => String(e.school_id ?? e.school?.id ?? e.school ?? '') === String(id));
+      if (filtered.length > 0) {
+        setExaminations(filtered);
+        setLoading(false);
+      }
+    } catch (e) {}
+
     scopedGet('/api/results/examinations/', id, { page_size: 100 }, { timeout: 30000 })
-      .then(res => {
+      .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         setExaminations(data);
+        if (data.length > 0) await cacheData('examinations', data);
         setLoading(false);
       })
       .catch(err => {
@@ -676,13 +707,23 @@ export default function ResultsPage() {
       });
   }, [id]);
 
-  const loadExaminationsByClass = React.useCallback((classId) => {
+  const loadExaminationsByClass = React.useCallback(async (classId) => {
     if (!classId) { setExaminations([]); return; }
     setLoading(true);
+    try {
+      const cached = await getCachedData('examinations');
+      const filtered = cached.filter(e => String(e.classroom_id ?? e.classroom?.id ?? e.classroom ?? '') === String(classId));
+      if (filtered.length > 0) {
+        setExaminations(filtered);
+        setLoading(false);
+      }
+    } catch (e) {}
+
     scopedGet('/api/results/examinations/', id, { classroom: classId, page_size: 100 }, { timeout: 30000 })
-      .then(res => {
+      .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         setExaminations(data);
+        if (data.length > 0) await cacheData('examinations', data);
         setLoading(false);
         if (data.length === 0) {
           toast.info('এই শ্রেণির জন্য কোনো পরীক্ষা পাওয়া যায়নি');
@@ -760,27 +801,37 @@ export default function ResultsPage() {
       });
   }, [id, selectedClass, selectedSectionMain]);
 
-  const loadSubjectsByClass = useCallback((classId, sectionId = null) => {
+  const loadSubjectsByClass = useCallback(async (classId, sectionId = null) => {
     if (!classId) return;
-    setLoadingSubjects(true);
+    try {
+      const cached = (await getCachedData(`subjects_${classId}`)) || (await getCachedData('subjects'));
+      const filtered = Array.isArray(cached) ? cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(classId) || !s.classroom) : [];
+      if (filtered.length > 0) {
+        setSubjects(filtered);
+        setLoadingSubjects(false);
+        const initial = {};
+        for (const s of filtered) initial[s.id] = { written: '', mcq: '', practical: '', ca: '', hw: '' };
+        setMultiSubjectMarks(initial);
+        setBulkForm(prev => (prev.subject ? prev : { ...prev, subject: String(filtered[0].id) }));
+      } else {
+        setLoadingSubjects(true);
+      }
+    } catch (e) {
+      setLoadingSubjects(true);
+    }
+
     const params = { classroom: classId };
     if (sectionId && sectionId !== 'all' && !(Array.isArray(sectionId) && sectionId.length === 0)) {
       params.section = sectionId;
     }
     scopedGet('/api/academics/subjects/', id, params, { timeout: 30000 })
-      .then(res => {
+      .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
-        // Filter out unwanted subjects
         let filtered = data.filter(s => {
           const name = String(s.name || '').trim().toLowerCase();
-          // Filter out if exact match with unwanted list (to avoid generic parent subjects)
           if (UNWANTED_SUBJECTS.some(u => name === u.toLowerCase())) return false;
-
-          // Check if it's a co-curricular subject first; don't filter these out by keywords
           const isCoCurricular = CO_CURRICULAR_SUBJECTS.some(sub => name.includes(sub.toLowerCase()));
           if (isCoCurricular) return true;
-
-          // Filter out if contains unwanted keywords (like exam names accidentally saved as subjects)
           if (UNWANTED_KEYWORDS.some(u => name.includes(u.toLowerCase()))) return false;
           return true;
         });
@@ -788,29 +839,65 @@ export default function ResultsPage() {
         setSubjects(filtered);
         if (filtered.length > 0) {
           setBulkForm(prev => (prev.subject ? prev : { ...prev, subject: String(filtered[0].id) }));
+          await cacheData(`subjects_${classId}`, filtered);
+          await cacheData('subjects', filtered);
         }
-        // Reset selections if they are no longer valid, without creating a loop
         const initial = {};
-        for (const s of data) initial[s.id] = { written: '', mcq: '', practical: '' };
+        for (const s of data) initial[s.id] = { written: '', mcq: '', practical: '', ca: '', hw: '' };
         setMultiSubjectMarks(initial);
         setLoadingSubjects(false);
       })
       .catch(err => { console.error('Error loading subjects:', err); setLoadingSubjects(false); });
   }, [id]);
 
-  const loadSectionsByClass = useCallback((classId) => {
+  const loadSectionsByClass = useCallback(async (classId) => {
     if (!classId) { setSectionsForAdd([]); return; }
+    try {
+      const cached = await getCachedData('sections');
+      const filtered = cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(classId));
+      if (filtered.length > 0) {
+        setSectionsForAdd(filtered);
+      }
+    } catch (e) {}
+
     scopedGet('/api/academics/sections/', id, { classroom: classId }, { timeout: 30000 })
-      .then(res => { const data = Array.isArray(res.data) ? res.data : (res.data?.results || []); setSectionsForAdd(data); })
+      .then(async res => {
+        const data = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+        setSectionsForAdd(data);
+        if (data.length > 0) await cacheData('sections', data);
+      })
       .catch(() => setSectionsForAdd([]));
   }, [id]);
 
-  const loadStudentsByClass = useCallback((classId, sectionId = null) => {
+  const loadStudentsByClass = useCallback(async (classId, sectionId = null) => {
     if (!classId) {
       setStudents([]);
       return;
     }
     setLoadingStudents(true);
+    try {
+      const cached = await getCachedData('students');
+      let targetFiltered = cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(classId));
+      if (sectionId && sectionId !== 'all' && sectionId !== 'null') {
+        const secList = (Array.isArray(sectionId) ? sectionId : String(sectionId).split(',')).map(s => String(s).trim()).filter(Boolean);
+        if (secList.length > 0) {
+          targetFiltered = targetFiltered.filter(s => secList.includes(String(s.section_id ?? s.section?.id ?? s.section ?? '')));
+        }
+      }
+      if (targetFiltered.length > 0) {
+        const sorted = [...targetFiltered].sort((a, b) => {
+          const ar = parseInt(String(a?.roll_number ?? '').replace(/\D/g, ''), 10);
+          const br = parseInt(String(b?.roll_number ?? '').replace(/\D/g, ''), 10);
+          const aNum = Number.isNaN(ar) ? null : ar;
+          const bNum = Number.isNaN(br) ? null : br;
+          if (aNum !== null && bNum !== null) return aNum - bNum;
+          return String(a?.roll_number ?? '').localeCompare(String(b?.roll_number ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+        });
+        setStudents(sorted);
+        setLoadingStudents(false);
+      }
+    } catch (e) {}
+
     const params = { classroom: classId, page_size: 1000 };
     if (sectionId && sectionId !== 'all' && sectionId !== 'null' && (Array.isArray(sectionId) ? sectionId.length > 0 : true)) {
       if (Array.isArray(sectionId) && sectionId.length > 0) {
@@ -820,7 +907,7 @@ export default function ResultsPage() {
       }
     }
     scopedGet('/api/academics/students/', id, params, { timeout: 30000 })
-      .then(res => {
+      .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         const sorted = [...data].sort((a, b) => {
           const ar = parseInt(String(a?.roll_number ?? '').replace(/\D/g, ''), 10);
@@ -831,12 +918,12 @@ export default function ResultsPage() {
           return String(a?.roll_number ?? '').localeCompare(String(b?.roll_number ?? ''), undefined, { numeric: true, sensitivity: 'base' });
         });
         setStudents(sorted);
+        if (sorted.length > 0) await cacheData('students', sorted);
         setLoadingStudents(false);
       })
       .catch(async err => {
         console.warn('Network error loading students, trying local IndexedDB fallback:', err);
         try {
-          const { db } = await import('../utils/offlineDb');
           let cached = await db.students.toArray();
           const targetCls = String(classId);
           cached = cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === targetCls);
@@ -883,9 +970,11 @@ export default function ResultsPage() {
     }
     setEditingResult(result);
     setEditMarks({
-      written: parseFloat(result.written_marks) || '',
-      mcq: parseFloat(result.mcq_marks) || '',
-      practical: parseFloat(result.practical_marks) || ''
+      written: (result.written_marks !== null && result.written_marks !== undefined && result.written_marks !== '') ? String(result.written_marks) : '',
+      mcq: (result.mcq_marks !== null && result.mcq_marks !== undefined && result.mcq_marks !== '') ? String(result.mcq_marks) : '',
+      practical: (result.practical_marks !== null && result.practical_marks !== undefined && result.practical_marks !== '') ? String(result.practical_marks) : '',
+      ca: (result.ca_marks !== null && result.ca_marks !== undefined && result.ca_marks !== '') ? String(result.ca_marks) : '',
+      hw: (result.hw_marks !== null && result.hw_marks !== undefined && result.hw_marks !== '') ? String(result.hw_marks) : ''
     });
     setEditDialogOpen(true);
   }, [navigate]);
@@ -913,12 +1002,16 @@ export default function ResultsPage() {
       const w = editMarks.written !== '' ? parseFloat(editMarks.written) : null;
       const m = editMarks.mcq !== '' ? parseFloat(editMarks.mcq) : null;
       const p = editMarks.practical !== '' ? parseFloat(editMarks.practical) : null;
+      const ca = editMarks.ca !== '' ? parseFloat(editMarks.ca) : null;
+      const hw = editMarks.hw !== '' ? parseFloat(editMarks.hw) : null;
 
       if (editingResult.id) {
         await api.patch(`/api/results/results/${editingResult.id}/`, {
           written_marks: w,
           mcq_marks: m,
           practical_marks: p,
+          ca_marks: ca,
+          hw_marks: hw,
           remarks: editingResult.remarks || ''
         });
       } else {
@@ -930,6 +1023,8 @@ export default function ResultsPage() {
             written_marks: w,
             mcq_marks: m,
             practical_marks: p,
+            ca_marks: ca,
+            hw_marks: hw,
             remarks: editingResult.remarks || ''
           }]
         });
@@ -1084,9 +1179,10 @@ export default function ResultsPage() {
 
 
   const setMultiSubjectMark = (sid, field, value) => {
+    const targetField = field === 'cc' ? 'hw' : field;
     const examObj = getExamById(selectedExam);
     const subjName = (subjects.find(s => s.id === parseInt(sid)) || {}).name;
-    const max = getMaxForField(examObj, field, subjName);
+    const max = getMaxForField(examObj, targetField, subjName);
     let v = value === '' ? '' : parseFloat(value);
     if (v !== '') {
       if (!Number.isFinite(v)) v = 0;
@@ -1094,7 +1190,7 @@ export default function ResultsPage() {
       if (Number.isFinite(max)) v = Math.min(v, max);
     }
     setMultiSubjectMarks(prev => {
-      const newMarksForSubject = { ...(prev[sid] || { written: '', mcq: '', practical: '' }), [field]: v };
+      const newMarksForSubject = { ...(prev[sid] || { written: '', mcq: '', practical: '', ca: '', hw: '' }), [targetField]: v };
       const next = { ...prev, [sid]: newMarksForSubject };
 
       queueAutoSave(selectedExam, selectedStudent, sid, newMarksForSubject);
@@ -1175,7 +1271,7 @@ export default function ResultsPage() {
         examination: parseInt(examId, 10),
         subject: parseInt(subjectId, 10),
         page_size: 1000
-      }, { timeout: 20000, _skipCache: true });
+      }, { timeout: 20000 });
 
       const arr = Array.isArray(res.data) ? res.data : (res.data?.results || []);
       const incomingMarks = {};
@@ -1187,10 +1283,14 @@ export default function ResultsPage() {
               const w = r.written_marks;
               const m = r.mcq_marks;
               const p = r.practical_marks;
+              const ca = r.ca_marks;
+              const hw = r.hw_marks;
               incomingMarks[sid] = {
                 written: (w !== null && w !== undefined && w !== '') ? parseFloat(w) : '',
                 mcq: (m !== null && m !== undefined && m !== '') ? parseFloat(m) : '',
-                practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : ''
+                practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : '',
+                ca: (ca !== null && ca !== undefined && ca !== '') ? parseFloat(ca) : '',
+                hw: (hw !== null && hw !== undefined && hw !== '') ? parseFloat(hw) : ''
               };
             }
           }
@@ -1203,7 +1303,7 @@ export default function ResultsPage() {
           const resAlt = await scopedGet('/api/results/results/', id, {
               examination: parseInt(examId, 10),
               page_size: 2000
-          }, { timeout: 20000, _skipCache: true });
+          }, { timeout: 20000 });
           const allRes = Array.isArray(resAlt.data) ? resAlt.data : (resAlt.data?.results || []);
           const matches = allRes.filter(r => (r.subject?.name === subjName || r.subject_name === subjName) && String(r.subject?.id || r.subject) !== String(subjectId));
           processResults(matches);
@@ -1344,8 +1444,11 @@ export default function ResultsPage() {
   }, [selectedClass, classes]);
 
   const getMaxForField = useCallback((examObj, field, subjectName, overrideClassId = null) => {
+    if (field === 'ca' || field === 'hw' || field === 'cc') {
+      return undefined;
+    }
     const m = getSubjectMaximaForClass(subjectName, overrideClassId);
-    const defaultVal = m ? (field === 'written' ? m.written : field === 'mcq' ? m.mcq : m.practical) : undefined;
+    const defaultVal = m ? (field === 'written' ? m.written : field === 'mcq' ? m.mcq : field === 'practical' ? m.practical : undefined) : undefined;
 
     const subjExam = findSubjectExam(subjectName, overrideClassId);
     const e = subjExam || ((examObj && normalizeName(examObj.name) === normalizeName(subjectName)) ? examObj : null);
@@ -1357,20 +1460,21 @@ export default function ResultsPage() {
   }, [findSubjectExam, normalizeName, getSubjectMaximaForClass]);
 
   const handleMarksChange = (field, value) => {
+    const targetField = field === 'cc' ? 'hw' : field;
     const examObj = getExamById(selectedExam);
     const subjName = (subjects.find(s => s.id === parseInt(selectedSubject)) || {}).name;
-    const max = getMaxForField(examObj, field, subjName);
+    const max = getMaxForField(examObj, targetField, subjName);
     let v = value === '' ? '' : parseFloat(value);
     if (v !== '') {
       if (!Number.isFinite(v)) v = 0;
       if (v < 0) v = 0;
       if (Number.isFinite(max)) v = Math.min(v, max);
     }
-    const newMarks = { ...marks, [field]: v };
+    const newMarks = { ...marks, [targetField]: v };
     setMarks(newMarks);
     
     // Calculate grade based on total marks
-    const totalMarks = (parseFloat(newMarks.written) || 0) + (parseFloat(newMarks.mcq) || 0) + (parseFloat(newMarks.practical) || 0);
+    const totalMarks = (parseFloat(newMarks.written) || 0) + (parseFloat(newMarks.mcq) || 0) + (parseFloat(newMarks.practical) || 0) + (parseFloat(newMarks.ca) || 0) + (parseFloat(newMarks.hw) || 0);
     const selectedExamObj = examinations.find(exam => exam.id === selectedExam);
     if (selectedExamObj) {
       const wMax = parseFloat(selectedExamObj.written_max) || 0;
@@ -1420,9 +1524,11 @@ export default function ResultsPage() {
     setSavingResult(true);
     
     // Convert string values to numbers for marks
-    const writtenMarks = marks.written !== '' ? parseFloat(marks.written) : null;
-    const mcqMarks = marks.mcq !== '' ? parseFloat(marks.mcq) : null;
-    const practicalMarks = marks.practical !== '' ? parseFloat(marks.practical) : null;
+    const writtenMarks = (marks.written !== '' && marks.written !== undefined && marks.written !== null) ? parseFloat(marks.written) : null;
+    const mcqMarks = (marks.mcq !== '' && marks.mcq !== undefined && marks.mcq !== null) ? parseFloat(marks.mcq) : null;
+    const practicalMarks = (marks.practical !== '' && marks.practical !== undefined && marks.practical !== null) ? parseFloat(marks.practical) : null;
+    const caMarks = (marks.ca !== '' && marks.ca !== undefined && marks.ca !== null) ? parseFloat(marks.ca) : null;
+    const hwMarks = (marks.hw !== '' && marks.hw !== undefined && marks.hw !== null) ? parseFloat(marks.hw) : null;
     
     // Use the bulk_results endpoint instead of trying to create a result directly
     const examId = parseInt(selectedExam);
@@ -1442,7 +1548,9 @@ export default function ResultsPage() {
           subject_id: parseInt(selectedSubject),
           written_marks: writtenMarks,
           mcq_marks: mcqMarks,
-          practical_marks: practicalMarks
+          practical_marks: practicalMarks,
+          ca_marks: caMarks,
+          hw_marks: hwMarks
         }
       ]
     };
@@ -1471,7 +1579,9 @@ export default function ResultsPage() {
                 subject: parseInt(selectedSubject),
                 written_marks: writtenMarks,
                 mcq_marks: mcqMarks,
-                practical_marks: practicalMarks
+                practical_marks: practicalMarks,
+                ca_marks: caMarks,
+                hw_marks: hwMarks
               }
             ]
           };
@@ -1488,7 +1598,9 @@ export default function ResultsPage() {
                   subject_id: parseInt(selectedSubject),
                   written_marks: writtenMarks,
                   mcq_marks: mcqMarks,
-                  practical_marks: practicalMarks
+                  practical_marks: practicalMarks,
+                  ca_marks: caMarks,
+                  hw_marks: hwMarks
                 }
               ];
               try {
@@ -1498,7 +1610,7 @@ export default function ResultsPage() {
                 const u3 = res3.data?.updated ?? 0;
                 if ((c3 + u3) === 0) {
                   // Final attempt: include total_obtained for compatibility
-                  const totalObtained = writtenMarks + mcqMarks + practicalMarks;
+                  const totalObtained = (writtenMarks || 0) + (mcqMarks || 0) + (practicalMarks || 0) + (caMarks || 0) + (hwMarks || 0);
                   const withTotal = [
                     {
                       examination: examId,
@@ -1507,6 +1619,8 @@ export default function ResultsPage() {
                       written_marks: writtenMarks,
                       mcq_marks: mcqMarks,
                       practical_marks: practicalMarks,
+                      ca_marks: caMarks,
+                      hw_marks: hwMarks,
                       total_obtained: totalObtained
                     }
                   ];
@@ -1524,6 +1638,8 @@ export default function ResultsPage() {
                         written_marks: writtenMarks,
                         mcq_marks: mcqMarks,
                         practical_marks: practicalMarks,
+                        ca_marks: caMarks,
+                        hw_marks: hwMarks,
                         total_obtained: totalObtained
                       };
                       const singleRes = await api.post(`/api/results/results/`, singlePayload);
@@ -1676,11 +1792,14 @@ export default function ResultsPage() {
     let defaultSubjectId = '';
     if (currentClassId) {
       try {
-        const subRes = await scopedGet('/api/academics/subjects/', id, { classroom: currentClassId, page_size: 100 }, { timeout: 15000, _skipCache: true });
-        const subData = Array.isArray(subRes.data) ? subRes.data : subRes.data?.results || [];
-        if (subData.length > 0) {
-          defaultSubjectId = String(subData[0].id);
-          setSubjects(subData);
+        const cached = (await getCachedData(`subjects_${currentClassId}`)) || (await getCachedData('subjects'));
+        if (cached && Array.isArray(cached) && cached.length > 0) {
+          const filtered = cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(currentClassId) || !s.classroom);
+          if (filtered.length > 0) {
+            defaultSubjectId = String(filtered[0].id);
+            setSubjects(filtered);
+            setLoadingSubjects(false);
+          }
         }
       } catch (_) {}
     }
@@ -1696,6 +1815,7 @@ export default function ResultsPage() {
     setBulkMarks({});
 
     if (currentClassId) {
+      loadSubjectsByClass(currentClassId);
       loadStudentsByClass(currentClassId, selectedSectionMain ? [selectedSectionMain] : []);
       loadSectionsByClass(currentClassId);
     }
@@ -1817,7 +1937,7 @@ export default function ResultsPage() {
   const handleKeyDown = useCallback((e, studentId, field) => {
     if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const fields = ['written', 'mcq', 'practical'];
+      const fields = ['written', 'mcq', 'practical', 'ca', 'hw'];
       const currentIndex = bulkStudents.findIndex(s => s.id === studentId);
       const fieldIndex = fields.indexOf(field);
 
@@ -1855,7 +1975,7 @@ export default function ResultsPage() {
     if (examObj && examObj.total_marks) {
       toast.info(`এই বাল্ক ইনপুটে হিসাব হবে মোট ${examObj.total_marks} ধরে`);
     }
-    const rows = (bulkStudents || []).map(s => ({ sid: s.id, m: bulkMarks[s.id] || {} })).filter(r => r.m.written !== '' || r.m.mcq !== '' || r.m.practical !== '');
+    const rows = (bulkStudents || []).map(s => ({ sid: s.id, m: bulkMarks[s.id] || {} })).filter(r => r.m.written !== '' || r.m.mcq !== '' || r.m.practical !== '' || r.m.ca !== '' || r.m.hw !== '');
     if (rows.length === 0) { toast.info('কোনো নম্বর প্রদান করা হয়নি'); return; }
     setBulkSaving(true);
     const payload = {
@@ -1868,7 +1988,9 @@ export default function ResultsPage() {
         subject_id: subjectId,
         written_marks: (r.m.written !== '' && r.m.written !== undefined) ? r.m.written : null,
         mcq_marks: (r.m.mcq !== '' && r.m.mcq !== undefined) ? r.m.mcq : null,
-        practical_marks: (r.m.practical !== '' && r.m.practical !== undefined) ? r.m.practical : null
+        practical_marks: (r.m.practical !== '' && r.m.practical !== undefined) ? r.m.practical : null,
+        ca_marks: (r.m.ca !== '' && r.m.ca !== undefined) ? r.m.ca : null,
+        hw_marks: (r.m.hw !== '' && r.m.hw !== undefined) ? r.m.hw : null
       }))
     };
     try {
@@ -2682,7 +2804,7 @@ export default function ResultsPage() {
               <Typography variant="h6" gutterBottom>নম্বর প্রদান করুন</Typography>
             </Grid>
             
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, sm: 2.4 }}>
               <TextField
                 label="লিখিত নম্বর"
                 type="number"
@@ -2696,7 +2818,7 @@ export default function ResultsPage() {
               />
             </Grid>
             
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, sm: 2.4 }}>
               <TextField
                 label="এমসিকিউ নম্বর"
                 type="number"
@@ -2716,7 +2838,7 @@ export default function ResultsPage() {
               />
             </Grid>
             
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, sm: 2.4 }}>
               <TextField
                 label="প্র্যাকটিক্যাল নম্বর"
                 type="number"
@@ -2730,11 +2852,39 @@ export default function ResultsPage() {
               />
             </Grid>
 
+            <Grid size={{ xs: 12, sm: 2.4 }}>
+              <TextField
+                label="CA নম্বর"
+                type="number"
+                fullWidth
+                value={marks.ca}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleMarksChange('ca', e.target.value)}
+                placeholder="20"
+                autoComplete="off"
+                InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 2.4 }}>
+              <TextField
+                label="CC নম্বর"
+                type="number"
+                fullWidth
+                value={marks.hw}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleMarksChange('hw', e.target.value)}
+                placeholder="10"
+                autoComplete="off"
+                InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
+              />
+            </Grid>
+
             {/* Calculated Grade */}
             <Grid size={{ xs: 12 }}>
               <Card sx={{ bgcolor: 'background.default', p: 2 }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="body1">মোট নম্বর: <strong>{(parseFloat(marks.written) || 0) + (parseFloat(marks.mcq) || 0) + (parseFloat(marks.practical) || 0)}</strong></Typography>
+                  <Typography variant="body1">মোট নম্বর: <strong>{(parseFloat(marks.written) || 0) + (parseFloat(marks.mcq) || 0) + (parseFloat(marks.practical) || 0) + (parseFloat(marks.ca) || 0) + (parseFloat(marks.hw) || 0)}</strong></Typography>
                   {(() => { const examObj = examinations.find(ex => ex.id === parseInt(selectedExam)); return (
                     <Typography variant="body2" color="text.secondary">বর্তমান পরীক্ষা: মোট {(((parseFloat(examObj?.written_max) || 0) + (parseFloat(examObj?.mcq_max) || 0) + (parseFloat(examObj?.practical_max) || 0)) || examObj?.total_marks) ?? '—'}, পাশ {examObj?.pass_marks ?? '—'}</Typography>
                   ); })()}
@@ -2758,13 +2908,15 @@ export default function ResultsPage() {
                       <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">লিখিত</TableCell>
                       <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">{mcqLabel}</TableCell>
                       <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">প্র্যাকটিক্যাল</TableCell>
+                      <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CA</TableCell>
+                      <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CC</TableCell>
                       <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">মোট</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {subjects.map(subject => {
-                      const m = multiSubjectMarks[subject.id] || { written: '', mcq: '', practical: '' };
-                      const total = (parseFloat(m.written) || 0) + (parseFloat(m.mcq) || 0) + (parseFloat(m.practical) || 0);
+                      const m = multiSubjectMarks[subject.id] || { written: '', mcq: '', practical: '', ca: '', hw: '' };
+                      const total = (parseFloat(m.written) || 0) + (parseFloat(m.mcq) || 0) + (parseFloat(m.practical) || 0) + (parseFloat(m.ca) || 0) + (parseFloat(m.hw) || 0);
                       return (
                         <TableRow key={subject.id}>
                           <TableCell>{subject.name}</TableCell>
@@ -2789,6 +2941,12 @@ export default function ResultsPage() {
                           </TableCell>
                           <TableCell align="center">
                             <TextField type="number" size="small" value={m.practical} onFocus={(e) => e.target.select()} onChange={(e) => setMultiSubjectMark(subject.id, 'practical', e.target.value)} placeholder={String(getMaxForField(getExamById(selectedExam), 'practical', subject.name) ?? '')} autoComplete="off" inputProps={{ min: 0, max: getMaxForField(getExamById(selectedExam), 'practical', subject.name) ?? undefined, autoComplete: 'off' }} />
+                          </TableCell>
+                          <TableCell align="center">
+                            <TextField type="number" size="small" value={m.ca} onFocus={(e) => e.target.select()} onChange={(e) => setMultiSubjectMark(subject.id, 'ca', e.target.value)} placeholder="CA" autoComplete="off" inputProps={{ min: 0, autoComplete: 'off' }} />
+                          </TableCell>
+                          <TableCell align="center">
+                            <TextField type="number" size="small" value={m.hw} onFocus={(e) => e.target.select()} onChange={(e) => setMultiSubjectMark(subject.id, 'hw', e.target.value)} placeholder="CC" autoComplete="off" inputProps={{ min: 0, autoComplete: 'off' }} />
                           </TableCell>
                           <TableCell align="center"><strong>{total}</strong></TableCell>
                         </TableRow>
@@ -2878,7 +3036,7 @@ export default function ResultsPage() {
         </DialogTitle>
         <DialogContent sx={{ overflowY: 'auto' }}>
           <Grid container spacing={2} sx={{ mt: 1 }}>
-            <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid size={{ xs: 6, sm: 2.4 }}>
               <TextField
                 type="number"
                 label="লিখিত"
@@ -2889,7 +3047,7 @@ export default function ResultsPage() {
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid size={{ xs: 6, sm: 2.4 }}>
               <TextField
                 type="number"
                 label="এমসিকিউ"
@@ -2900,13 +3058,35 @@ export default function ResultsPage() {
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
+            <Grid size={{ xs: 6, sm: 2.4 }}>
               <TextField
                 type="number"
                 label="প্র্যাকটিক্যাল"
                 value={editMarks.practical}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => handleEditMarksChange('practical', e.target.value)}
+                fullWidth
+                inputProps={{ min: 0, autoComplete: 'off' }}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 2.4 }}>
+              <TextField
+                type="number"
+                label="CA"
+                value={editMarks.ca}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleEditMarksChange('ca', e.target.value)}
+                fullWidth
+                inputProps={{ min: 0, autoComplete: 'off' }}
+              />
+            </Grid>
+            <Grid size={{ xs: 6, sm: 2.4 }}>
+              <TextField
+                type="number"
+                label="CC"
+                value={editMarks.hw}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => handleEditMarksChange('hw', e.target.value)}
                 fullWidth
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
@@ -3103,7 +3283,7 @@ export default function ResultsPage() {
                     setSubjectSelectOpen(false);
                   }}
                   label="বিষয়"
-                  disabled={!bulkForm.classroom || loadingSubjects}
+                  disabled={!bulkForm.classroom || (loadingSubjects && subjects.length === 0)}
                 >
                   {subjects.map(subject => (
                     <MenuItem key={subject.id} value={String(subject.id)}>{subject.name}</MenuItem>
@@ -3120,26 +3300,15 @@ export default function ResultsPage() {
                   <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>নাম</TableCell>
                   <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', width: '60px' }}>রোল</TableCell>
                   {(() => {
-                    const clsObj = classes.find(c => c.id === parseInt(bulkForm.classroom));
-                    const isNineTen = /\b9\b|\b10\b|\bnine\b|\bten\b|\bssc\b|\bix\b|\bx\b|নবম|দশম/i.test(clsObj?.name || '');
-                    const subjName = (subjects.find(sub => sub.id === parseInt(bulkForm.subject)) || {}).name;
-                    const isCA = CO_CURRICULAR_SUBJECTS.some(sub => String(subjName).toLowerCase().includes(sub.toLowerCase())) ||
-                                 (!isNineTen && (String(subjName).toLowerCase().includes('কৃষি') || String(subjName).toLowerCase().includes('agriculture')));
-
                     if (!bulkForm.subject) return null;
-
-                    if (isCA) return <TableCell align="center" sx={{ bgcolor: 'grey.100', fontWeight: 'bold' }}>মোট নম্বর (Total)</TableCell>;
-
-                    const examObj = getExamById(bulkForm.exam || selectedExam);
-                    const wMax = getMaxForField(examObj, 'written', subjName, bulkForm.classroom) || 0;
-                    const mMax = getMaxForField(examObj, 'mcq', subjName, bulkForm.classroom) || 0;
-                    const pMax = getMaxForField(examObj, 'practical', subjName, bulkForm.classroom) || 0;
 
                     return (
                       <>
-                        {wMax > 0 && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>লিখিত</TableCell>}
-                        {mMax > 0 && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>{mcqLabel}</TableCell>}
-                        {pMax > 0 && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>প্র্যাকটিক্যাল</TableCell>}
+                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>লিখিত</TableCell>
+                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>{mcqLabel}</TableCell>
+                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>প্র্যাকটিক্যাল</TableCell>
+                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CA</TableCell>
+                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CC</TableCell>
                       </>
                     );
                   })()}

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>bdedu.bd | বাংলাদেশের সকল শিক্ষা প্রতিষ্ঠানের মাস্টার পোর্টাল</title>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        for (var r of regs) { r.unregister(); }
+      });
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --accent: #10b981;
+      --bg-slate: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hind Siliguri', sans-serif;
+      background-color: var(--bg-slate);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%);
+      color: white;
+      padding: 50px 20px 70px 20px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+    }
+
+    .brand-title {
+      font-size: 2.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .brand-title i { color: #60a5fa; }
+
+    .brand-subtitle {
+      font-size: 1.25rem;
+      font-weight: 500;
+      opacity: 0.9;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .search-container {
+      max-width: 750px;
+      margin: -35px auto 0 auto;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .search-box-wrapper {
+      position: relative;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+      border-radius: 50px;
+      background: white;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 18px 25px 18px 55px;
+      font-size: 1.1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 50px;
+      outline: none;
+      font-family: 'Hind Siliguri', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.2rem;
+      color: var(--text-muted);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-badge {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 24px;
+    }
+
+    .school-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      border: 1px solid #f1f5f9;
+      border-top: 5px solid var(--primary-light);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .school-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .eiin-badge {
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .school-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .school-address {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .school-address i {
+      color: #ef4444;
+      margin-top: 4px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-web {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .btn-web:hover {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-software {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .btn-software:hover {
+      background: #10b981;
+      color: white;
+    }
+
+    .no-results {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      background: white;
+      border-radius: 16px;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    footer {
+      background: #0f172a;
+      color: #94a3b8;
+      text-align: center;
+      padding: 35px 20px;
+      margin-top: 70px;
+      border-top: 1px solid #1e293b;
+    }
+
+    footer a { color: #60a5fa; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 640px) {
+      .brand-title { font-size: 2rem; }
+      .brand-subtitle { font-size: 1rem; }
+      .grid { grid-template-columns: 1fr; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 class="brand-title"><i class="fas fa-graduation-cap"></i> bdedu.bd</h1>
+    <p class="brand-subtitle">বাংলাদেশের সকল শিক্ষা প্রতিষ্ঠানের কেন্দ্রীয় মাস্টার ওয়েবসাইট ও সফটওয়্যার ডিরেক্টরি পোর্টাল</p>
+
+    {% if is_portal_admin %}
+    <div style="display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
+      <button onclick="openAddSchoolModal()" style="background: #10b981; color: white; border: none; padding: 12px 26px; border-radius: 30px; font-weight: 700; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 8px; font-family: inherit; transition: all 0.2s;">
+        <i class="fas fa-plus-circle" style="font-size: 1.2rem;"></i> নতুন স্কুল যোগ (bdadmin)
+      </button>
+      <form method="POST" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="portal_admin_logout">
+        <button type="submit" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 30px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 0.9rem; backdrop-filter: blur(5px);">
+          <i class="fas fa-sign-out-alt"></i> লগআউট
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <div style="display: flex; justify-content: center; margin-top: 18px;">
+      <button onclick="openAdminLoginModal()" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 8px 20px; border-radius: 30px; font-weight: 600; cursor: pointer; font-size: 0.88rem; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(5px);">
+        <i class="fas fa-user-shield"></i> মাস্টার এডমিন (bdadmin) লগইন
+      </button>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if newly_created_school %}
+  <div style="max-width: 1000px; margin: 25px auto -15px auto; padding: 0 20px;">
+    <div style="background: #ecfdf5; border: 2px solid #10b981; border-radius: 12px; padding: 20px; text-align: center; color: #065f46; box-shadow: 0 10px 20px rgba(16,185,129,0.15);">
+      <h3 style="margin-bottom: 8px; font-size: 1.3rem;"><i class="fas fa-check-circle" style="color: #10b981;"></i> '{{ newly_created_school.name }}' সফলভাবে অটো-জেনারেট হয়েছে!</h3>
+      <p style="margin-bottom: 15px; color: #047857; font-size: 1rem;">ওয়েবসাইট এবং ডেমো সফটওয়্যার ইকোসিস্টেম প্রস্তুত।</p>
+      <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+        <a href="{{ newly_created_school.portal_url }}" target="_blank" style="background: #2563eb; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fas fa-globe"></i> ওয়েবসাইট দেখুন
+        </a>
+        <a href="/school/{{ newly_created_school.id }}" target="_blank" style="background: #059669; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fas fa-laptop-code"></i> ডেমো সফটওয়্যার দেখুন (/school/{{ newly_created_school.id }})
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="search-container">
+    <div class="search-box-wrapper">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="searchInput" class="search-box" placeholder="স্কুলের নাম, EIIN নম্বর বা ঠিকানা লিখে খুঁজুন..." onkeyup="filterSchools()">
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title"><i class="fas fa-university"></i> নিবন্ধিত শিক্ষা প্রতিষ্ঠানসমূহ</h2>
+      <span class="stats-badge" id="schoolCount">মোট {{ schools|length }} টি প্রতিষ্ঠান</span>
+    </div>
+
+    <div class="grid" id="schoolGrid">
+      {% for school in schools %}
+      <div class="school-card" data-name="{{ school.name|lower }} {{ school.name_en|lower }} {{ school.ein|default:'' }} {{ school.address|lower }}">
+        <div>
+          <div class="card-top">
+            <span class="eiin-badge">EIIN: {{ school.ein|default:"N/A" }}</span>
+          </div>
+          <h3 class="school-name">{{ school.name }}</h3>
+          <p class="school-address">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>{{ school.address|default:"বাংলাদেশ" }}</span>
+          </p>
+        </div>
+        <div class="actions">
+          <a href="{{ school.portal_url }}" class="btn btn-web" target="_blank">
+            <i class="fas fa-globe"></i> ওয়েবসাইট
+          </a>
+          <a href="/school/{{ school.id }}" class="btn btn-software">
+            <i class="fas fa-laptop-code"></i> সফটওয়্যার
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div id="noResults" class="no-results" style="display: none;">
+      <i class="fas fa-search" style="font-size: 2.5rem; margin-bottom: 12px; color: #cbd5e1; display: block;"></i>
+      আপনার অনুসন্ধানের সাথে মিল রেখে কোনো শিক্ষা প্রতিষ্ঠান পাওয়া যায়নি।
+    </div>
+  </div>
+
+  <!-- Modal 1: Add New School Modal -->
+  <div id="addSchoolModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); z-index: 9999; overflow-y: auto; padding: 20px 10px; backdrop-filter: blur(4px);">
+    <div style="background: white; max-width: 850px; margin: 20px auto; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); position: relative;">
+      <button onclick="closeAddSchoolModal()" style="position: absolute; right: 20px; top: 20px; background: #f1f5f9; border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; color: #64748b;">&times;</button>
+
+      <h2 style="margin-bottom: 5px; color: var(--primary); font-size: 1.6rem; display: flex; align-items: center; gap: 10px;">
+        <i class="fas fa-plus-circle" style="color: #10b981;"></i> নতুন স্কুল যোগ করুন
+      </h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem;">একক ফর্মে ইনপুট দিলে ওয়েবসাইট এবং ডেমো সফটওয়্যার অটোমেটিক ডাইনামিক উপায়ে তৈরি হয়ে যাবে।</p>
+
+      <!-- System Option Selector -->
+      <div style="display: flex; gap: 12px; margin-bottom: 25px; background: #f8fafc; padding: 6px; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <div style="flex: 1; text-align: center; padding: 10px; background: #2563eb; color: white; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <i class="fas fa-globe"></i> ওয়েবসাইট এবং সফটওয়্যার (ইন্টিগ্রেটেড)
+        </div>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 18px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_new_school">
+
+        <!-- Section 1: Basic Information -->
+        <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin-top:0; margin-bottom: 14px; color: var(--primary); font-size: 1.05rem;"><i class="fas fa-info-circle"></i> ১. মৌলিক তথ্যপ্রমাণ</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">স্কুলের নাম (বাংলা) <span style="color: red;">*</span></label>
+              <input type="text" name="name" required placeholder="যেমন: হাজীগঞ্জ মডেল সরকারি উচ্চ বিদ্যালয়" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">School Name (English)</label>
+              <input type="text" name="name_en" placeholder="e.g., Hajiganj Model Govt High School" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">EIIN নম্বর</label>
+              <input type="text" name="ein" placeholder="যেমন: 107055" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">কাস্টম সাবডোমেইন</label>
+              <input type="text" name="subdomain" placeholder="যেমন: hmghs (ফাঁকা রাখলে অটো জেনারেট হবে)" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">ই-মেইল</label>
+              <input type="email" name="email" placeholder="info@school.edu.bd" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">ফোন নম্বর</label>
+              <input type="text" name="phone_number" placeholder="01712345678" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">পূর্ণাঙ্গ ঠিকানা</label>
+              <input type="text" name="address" placeholder="হাজীগঞ্জ বাজার, হাজীগঞ্জ, চাঁদপুর।" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Logo and Building Photos -->
+        <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin-top:0; margin-bottom: 14px; color: var(--primary); font-size: 1.05rem;"><i class="fas fa-images"></i> ২. লোগো ও স্কুল ভবনের ছবি (গ্যালারি)</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">স্কুলের মূল লোগো (Logo Image)</label>
+              <input type="file" name="logo" accept="image/*" style="width: 100%; font-size: 0.85rem;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">স্কুল ভবনের ছবি (৫টি থেকে ৭টি ছবি সিলেক্ট করুন) <span style="color: red;">*</span></label>
+              <input type="file" name="gallery_images" multiple accept="image/*" style="width: 100%; font-size: 0.85rem;">
+              <small style="color: #64748b; font-size: 0.78rem;">Ctrl/Shift চেপে একসাথে ৫ থেকে ৭টি ভবনের ছবি নির্বাচন করুন।</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Principal & President Information -->
+        <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin-top:0; margin-bottom: 14px; color: var(--primary); font-size: 1.05rem;"><i class="fas fa-user-tie"></i> ৩. প্রধান শিক্ষক ও সভাপতি মহোদয়ের তথ্য</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">প্রধান শিক্ষকের নাম</label>
+              <input type="text" name="principal_name" placeholder="যেমন: মোঃ মোস্তাক আহমেদ" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">প্রধান শিক্ষকের ছবি</label>
+              <input type="file" name="principal_photo" accept="image/*" style="width: 100%; font-size: 0.85rem;">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">প্রধান শিক্ষকের বাণী</label>
+              <textarea name="principal_message" rows="2" placeholder="আমাদের প্রতিষ্ঠানে আপনাকে স্বাগতম..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;"></textarea>
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">সভাপতি মহোদয়ের নাম</label>
+              <input type="text" name="president_name" placeholder="যেমন: ড. ইকবাল হোসেন" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">সভাপতি মহোদয়ের ছবি</label>
+              <input type="file" name="president_photo" accept="image/*" style="width: 100%; font-size: 0.85rem;">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">সভাপতি মহোদয়ের বাণী</label>
+              <textarea name="president_message" rows="2" placeholder="প্রতিষ্ঠানের সার্বিক সমৃদ্ধি কামনা করি..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Statistics -->
+        <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <h4 style="margin-top:0; margin-bottom: 14px; color: var(--primary); font-size: 1.05rem;"><i class="fas fa-chart-line"></i> ৪. পরিসংখ্যান ও পাসের হার</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">মোট শিক্ষার্থী</label>
+              <input type="number" name="total_students" value="750" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">শিক্ষকের সংখ্যা</label>
+              <input type="number" name="teacher_count" value="20" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">ভবনের সংখ্যা</label>
+              <input type="number" name="building_count" value="2" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">২০২৪ পাসের হার</label>
+              <input type="text" name="ssc_2024_pass_rate" value="85%" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+            <div>
+              <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">২০২৫ পাসের হার</label>
+              <input type="text" name="ssc_2025_pass_rate" value="88%" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit;">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" style="background: #10b981; color: white; border: none; padding: 14px 28px; border-radius: 12px; font-weight: bold; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: inherit; margin-top: 10px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);">
+          <i class="fas fa-rocket"></i> অটোমেটিক ওয়েবসাইট ও ডেমো সফটওয়্যার তৈরি করুন
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Portal Admin Login Modal -->
+  <div id="adminLoginModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.75); z-index: 9999; padding: 20px 10px; backdrop-filter: blur(4px);">
+    <div style="background: white; max-width: 420px; margin: 80px auto; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); position: relative;">
+      <button onclick="closeAdminLoginModal()" style="position: absolute; right: 20px; top: 20px; background: #f1f5f9; border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; color: #64748b;">&times;</button>
+
+      <h3 style="margin-bottom: 8px; color: var(--primary); font-size: 1.3rem; text-align: center;">
+        <i class="fas fa-user-shield" style="color: #2563eb;"></i> মাস্টার এডমিন লগইন
+      </h3>
+      <p style="color: var(--text-muted); text-align: center; font-size: 0.88rem; margin-bottom: 20px;">নতুন স্কুল যুক্ত করার জন্য bdadmin অ্যাকাউন্টে লগইন করুন।</p>
+
+      {% if login_error %}
+      <p style="color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; padding: 8px; border-radius: 6px; font-size: 0.85rem; text-align: center; margin-bottom: 12px;">{{ login_error }}</p>
+      {% endif %}
+
+      <form method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="portal_admin_login">
+        <div>
+          <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">ইউজারনেম</label>
+          <input type="text" name="username" value="bdadmin" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit;">
+        </div>
+        <div>
+          <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">পাসওয়ার্ড</label>
+          <input type="password" name="password" required placeholder="পাসওয়ার্ড লিখুন..." style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit;">
+        </div>
+        <button type="submit" style="background: #2563eb; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; font-family: inherit; margin-top: 5px;">
+          লগইন করুন
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 <strong>bdedu.bd</strong> — সর্বস্বত্ব সংরক্ষিত | বাংলাদেশের সবচেয়ে আধুনিক এডুকেশন ম্যানেজমেন্ট ইকোসিস্টেম</p>
+  </footer>
+
+  <script>
+    function openAddSchoolModal() {
+      document.getElementById('addSchoolModal').style.display = 'block';
+    }
+    function closeAddSchoolModal() {
+      document.getElementById('addSchoolModal').style.display = 'none';
+    }
+    function openAdminLoginModal() {
+      document.getElementById('adminLoginModal').style.display = 'block';
+    }
+    function closeAdminLoginModal() {
+      document.getElementById('adminLoginModal').style.display = 'none';
+    }
+
+    {% if login_error %}
+    openAdminLoginModal();
+    {% endif %}
+
+    function filterSchools() {
+      const input = document.getElementById('searchInput').value.toLowerCase().trim();
+      const cards = document.getElementsByClassName('school-card');
+      let visibleCount = 0;
+
+      for (let card of cards) {
+        const text = card.getAttribute('data-name');
+        if (text.includes(input)) {
+          card.style.display = "";
+          visibleCount++;
+        } else {
+          card.style.display = "none";
+        }
+      }
+
+      const noResults = document.getElementById('noResults');
+      const countBadge = document.getElementById('schoolCount');
+
+      if (visibleCount === 0) {
+        noResults.style.display = "block";
+      } else {
+        noResults.style.display = "none";
+      }
+      countBadge.innerText = `মোট ${visibleCount} টি প্রতিষ্ঠান`;
+    }
+  </script>
+</body>
+</html>

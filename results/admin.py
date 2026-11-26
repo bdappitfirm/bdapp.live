@@ -146,7 +146,7 @@ class ExaminationAdmin(admin.ModelAdmin):
 
 @admin.register(Result)
 class ResultAdmin(admin.ModelAdmin):
-    list_display = ['id', 'examination', 'student_name', 'subject', 'written_marks', 'mcq_marks', 'practical_marks', 'total_obtained', 'grade', 'gpa', 'is_passed']
+    list_display = ['id', 'examination', 'student_name', 'subject', 'written_marks', 'mcq_marks', 'practical_marks', 'ca_marks', 'hw_marks', 'total_obtained', 'grade', 'gpa', 'is_passed']
     list_filter = ['examination', 'subject', 'grade', 'is_passed']
     search_fields = ['student__user__first_name', 'student__user__last_name', 'student__roll_number']
     readonly_fields = ['total_obtained', 'grade', 'gpa', 'is_passed']

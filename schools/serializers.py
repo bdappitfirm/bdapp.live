@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.core.files.base import ContentFile
 import base64
 import re
-from .models import School, Advertisement, BanbeisInfo, SchoolBilling
+from .models import School, Advertisement, BanbeisInfo, SchoolBilling, SubjectMarkConfig
 
 class SchoolBillingSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,14 +14,21 @@ class BanbeisInfoSerializer(serializers.ModelSerializer):
         model = BanbeisInfo
         fields = '__all__'
 
+class SubjectMarkConfigSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubjectMarkConfig
+        fields = ['id', 'school', 'category', 'subject_name', 'full_marks', 'written_max', 'mcq_max', 'practical_max']
+
 class SchoolSerializer(serializers.ModelSerializer):
     logo_thumbnail_url = serializers.SerializerMethodField()
     student_count = serializers.SerializerMethodField()
     billing = SchoolBillingSerializer(read_only=True)
+    subject_mark_configs = SubjectMarkConfigSerializer(many=True, read_only=True)
 
     class Meta:
         model = School
-        fields = ['id', 'name', 'name_en', 'ein', 'email', 'phone_number', 'address', 'address_en', 'principal_name', 'principal_name_en', 'logo', 'logo_thumbnail', 'logo_thumbnail_url', 'principal_signature', 'school_seal', 'number_of_buildings', 'student_count', 'billing']
+        fields = ['id', 'name', 'name_en', 'ein', 'email', 'phone_number', 'address', 'address_en', 'principal_name', 'principal_name_en', 'logo', 'logo_thumbnail', 'logo_thumbnail_url', 'principal_signature', 'school_seal', 'number_of_buildings', 'student_count', 'billing', 'enable_annual_result', 'ca_max', 'hw_max', 'subject_mark_configs']
+
     
     def get_student_count(self, obj):
         try:
@@ -42,7 +49,36 @@ class SchoolSerializer(serializers.ModelSerializer):
         return None
 
     def to_internal_value(self, data):
-        # Allow clearing image fields by sending an empty string
+        # Allow clearing image fields by sending an empty string and handle boolean fields in multipart form data
+        if hasattr(data, '_mutable'):
+            data._mutable = True
+            if 'enable_annual_result' in data:
+                val = data['enable_annual_result']
+                if isinstance(val, list) and len(val) > 0:
+                    val = val[0]
+                if isinstance(val, str):
+                    data['enable_annual_result'] = val.lower() in ['true', '1', 't', 'yes', 'on']
+            for field in ['ca_max', 'hw_max']:
+                if field in data:
+                    val = data[field]
+                    if isinstance(val, list) and len(val) > 0:
+                        val = val[0]
+                    try:
+                        data[field] = int(val)
+                    except (ValueError, TypeError):
+                        pass
+            data._mutable = False
+        elif isinstance(data, dict) and 'enable_annual_result' in data:
+            val = data['enable_annual_result']
+            if isinstance(val, str):
+                data['enable_annual_result'] = val.lower() in ['true', '1', 't', 'yes', 'on']
+            for field in ['ca_max', 'hw_max']:
+                if field in data:
+                    try:
+                        data[field] = int(data[field])
+                    except (ValueError, TypeError):
+                        pass
+
         ret = super().to_internal_value(data)
         for field in ['logo', 'principal_signature', 'school_seal']:
             if field in data and data[field] == '':

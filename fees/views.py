@@ -97,6 +97,27 @@ class PaymentViewSet(viewsets.ModelViewSet):
         student = self.request.query_params.get('student') or self.request.query_params.get('student_id')
         status_filter = self.request.query_params.get('status')
         payment_date = self.request.query_params.get('payment_date') or self.request.query_params.get('date')
+        month = self.request.query_params.get('month')
+        year = self.request.query_params.get('year')
+        start_date = self.request.query_params.get('start_date')
+        end_date = self.request.query_params.get('end_date')
+
+        def apply_date_filters(q):
+            if payment_date:
+                return q.filter(payment_date=payment_date)
+            elif month:
+                try:
+                    parts = month.split('-')
+                    if len(parts) == 2:
+                        return q.filter(payment_date__year=int(parts[0]), payment_date__month=int(parts[1]))
+                except (ValueError, TypeError):
+                    return q.filter(payment_date__startswith=month)
+                return q.filter(payment_date__startswith=month)
+            elif year:
+                return q.filter(payment_date__year=int(year))
+            elif start_date and end_date:
+                return q.filter(payment_date__gte=start_date, payment_date__lte=end_date)
+            return q
 
         if student:
             qs = qs.filter(student_id=student)
@@ -104,9 +125,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(student__school_id=school)
             if status_filter:
                 qs = qs.filter(payment_status=status_filter)
-            if payment_date:
-                qs = qs.filter(payment_date=payment_date)
-            return qs
+            return apply_date_filters(qs)
 
         if not school:
             school = get_user_school_id(self.request.user, self.request)
@@ -116,9 +135,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
             return Payment.objects.none()
         if status_filter:
             qs = qs.filter(payment_status=status_filter)
-        if payment_date:
-            qs = qs.filter(payment_date=payment_date)
-        return qs
+        return apply_date_filters(qs)
 
 
 class FeeCategoryViewSet(viewsets.ModelViewSet):

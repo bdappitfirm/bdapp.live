@@ -472,6 +472,14 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
   const student = useMemo(() => studentData?.student || {}, [studentData]);
   const user = useMemo(() => student?.user || {}, [student]);
   const resolvedSchool = useMemo(() => school || {}, [school]);
+  const enableAnnualResult = useMemo(() => {
+    if (resolvedSchool?.enable_annual_result) return true;
+    if (!Array.isArray(rawResults)) return false;
+    return rawResults.some(r =>
+      (r.ca_marks !== null && r.ca_marks !== undefined && r.ca_marks !== '' && r.ca_marks !== 0 && r.ca_marks !== '0') ||
+      (r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== 0 && r.hw_marks !== '0')
+    );
+  }, [resolvedSchool, rawResults]);
 
   const sumStr = (s) => String(s || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
 
@@ -797,14 +805,8 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
     // Primary telltale: 100-based written marks + any tutorial mark for multiple subjects, so if ANY result has mcq > 0
     // and written <= 100, treat as primary (since 6-8 also has mcq but usually in different spec).
     // Additionally: if not 9-10 and not 6-8 matched regex, assume primary (covers all Play/Shishu/1-5 range)
-    if (!isClassNineOrTen) {
-      const anyTutorialMarks = results.some(r => {
-        const m = parseFloat(r?.mcq_marks);
-        return isFinite(m) && m > 0;
-      });
-      if (anyTutorialMarks || !SIX_TO_EIGHT_REGEX.test(clsText)) {
-        return 'primary';
-      }
+    if (!isClassNineOrTen && PRIMARY_REGEX.test(clsText)) {
+      return 'primary';
     }
 
     return '';
@@ -1184,17 +1186,35 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
 
       if (papers.bangla.length > 0) {
         const sumObtained = papers.bangla.reduce((s, r) => s + r.total_obtained, 0);
-        const totalPossible = Math.max(200, papers.bangla.reduce((s, r) => s + r.total_possible, 0));
+        const totalPossible = papers.bangla.length > 1 ? papers.bangla.reduce((s, r) => s + r.total_possible, 0) : (papers.bangla[0]?.total_possible || 100);
         const anyMarks = papers.bangla.some(r => !r.isActuallyAbsent);
         const allPassed = getMergedPassStatus(papers.bangla, totalPossible);
-        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
+
+        const sumCa = papers.bangla.reduce((s, r) => s + (parseFloat(r.ca_marks) || 0), 0);
+        const anyCa = papers.bangla.some(r => r.ca_marks !== null && r.ca_marks !== undefined && r.ca_marks !== '' && r.ca_marks !== '--');
+        const caVal = anyCa ? sumCa : null;
+
+        const sumHw = papers.bangla.reduce((s, r) => s + (parseFloat(r.hw_marks) || 0), 0);
+        const anyHw = papers.bangla.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
+        const hwVal = anyHw ? sumHw : null;
+
+        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
       if (papers.english.length > 0) {
         const sumObtained = papers.english.reduce((s, r) => s + r.total_obtained, 0);
-        const totalPossible = Math.max(200, papers.english.reduce((s, r) => s + r.total_possible, 0));
+        const totalPossible = papers.english.length > 1 ? papers.english.reduce((s, r) => s + r.total_possible, 0) : (papers.english[0]?.total_possible || 100);
         const anyMarks = papers.english.some(r => !r.isActuallyAbsent);
         const allPassed = getMergedPassStatus(papers.english, totalPossible);
-        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
+
+        const sumCa = papers.english.reduce((s, r) => s + (parseFloat(r.ca_marks) || 0), 0);
+        const anyCa = papers.english.some(r => r.ca_marks !== null && r.ca_marks !== undefined && r.ca_marks !== '' && r.ca_marks !== '--');
+        const caVal = anyCa ? sumCa : null;
+
+        const sumHw = papers.english.reduce((s, r) => s + (parseFloat(r.hw_marks) || 0), 0);
+        const anyHw = papers.english.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
+        const hwVal = anyHw ? sumHw : null;
+
+        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
       mainResults.forEach(r => {
           const sid = r.subject?.id || r.subject;
@@ -1367,6 +1387,42 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
       return formatNum(sVal.split('+').map(clean).join('+'));
     }
     return formatNum(clean(sVal));
+  };
+
+  const scaleCAMark = (rawCaVal, isCombinedPaper = false) => {
+    if (rawCaVal === null || rawCaVal === undefined || rawCaVal === '' || rawCaVal === '--') return null;
+    const num = parseFloat(rawCaVal);
+    if (isNaN(num)) return null;
+
+    const targetMax = isCombinedPaper ? 40 : 20;
+    if (num <= targetMax) return Math.round(num);
+
+    let examMax = 100;
+    if (isCombinedPaper) {
+      examMax = num > 100 ? 200 : 100;
+    } else {
+      examMax = num > 50 ? 100 : (num > 20 ? 50 : 20);
+    }
+
+    return Math.round((num / examMax) * targetMax);
+  };
+
+  const scaleCCMark = (rawCcVal, isCombinedPaper = false) => {
+    if (rawCcVal === null || rawCcVal === undefined || rawCcVal === '' || rawCcVal === '--') return null;
+    const num = parseFloat(rawCcVal);
+    if (isNaN(num)) return null;
+
+    const targetMax = isCombinedPaper ? 20 : 10;
+    if (num <= targetMax) return Math.round(num);
+
+    let examMax = 50;
+    if (isCombinedPaper) {
+      examMax = num > 50 ? 100 : (num > 20 ? 50 : 20);
+    } else {
+      examMax = num > 20 ? 50 : (num > 10 ? 20 : 10);
+    }
+
+    return Math.round((num / examMax) * targetMax);
   };
   const displayGroup = useMemo(() => {
     const g = String(inferredGroup).toLowerCase();
@@ -1717,89 +1773,199 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                 lineHeight: 1.1
               }
             }}>
-              <TableHead><TableRow sx={{ bgcolor: '#fff4e5' }}>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
-                <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '210px' : '135px' }}>{l.subjectName}</TableCell>
-                {isPrimary ? (
-                  <>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.written}</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.tutorial}</TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '95px' }}>CQ</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '80px' }}>MCQ</TableCell>
+              {enableAnnualResult ? (
+                <>
+                  <TableHead><TableRow sx={{ bgcolor: '#fff4e5' }}>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', width: '135px' }}>{l.subjectName}</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>CQ</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>MCQ</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '35px' }}>PR</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>Total</TableCell>
-                  </>
-                )}
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '75px' : '40px' }}>Grade</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '55px' : '40px' }}>GP</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: '85px' }}>GPA</TableCell>
-              </TableRow></TableHead>
-              <TableBody>
-                {displayMainSubjects.map((r, idx) => {
-                  const sName = translateSubject(r.subject?.name || r.subject_name);
-                  const isFail = r.grade === 'F';
-                  return (
-                    <TableRow key={r.id || idx}>
-                      <TableCell align="center">{idx + 1}</TableCell>
-                      <TableCell sx={{ fontWeight: 'bold' }}>{sName}</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>TOTAL</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>70%</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>CA</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>CC</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>TOTAL</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>Grade</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '35px' }}>GP</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '85px' }}>GPA</TableCell>
+                  </TableRow></TableHead>
+                  <TableBody>
+                    {displayMainSubjects.map((r, idx) => {
+                      const sName = translateSubject(r.subject?.name || r.subject_name);
+                      const isFail = r.grade === 'F';
+                      const isCombined = (r.id === 'merged-bangla' || r.id === 'merged-english' || (r.total_possible && r.total_possible >= 200));
+                      const w = sumStr(r.written_marks) || 0;
+                      const m = sumStr(r.mcq_marks) || 0;
+                      const p = sumStr(r.practical_marks) || 0;
+
+                      const scaledCa = scaleCAMark(r.ca_marks, isCombined);
+                      const scaledCc = scaleCCMark(r.hw_marks, isCombined);
+                      const caValForSum = scaledCa !== null ? scaledCa : 0;
+                      const ccValForSum = scaledCc !== null ? scaledCc : 0;
+
+                      const coreTotal = w + m + p;
+                      const score70 = Math.round(coreTotal * 0.70);
+                      const grandTotal = Math.round(score70 + caValForSum + ccValForSum);
+                      const hasCq = (r.spec?.cq !== undefined ? r.spec.cq > 0 : w > 0);
+                      const hasPr = (r.spec?.pr !== undefined ? r.spec.pr > 0 : p > 0);
+                      const hasMcq = (r.spec?.mcq !== undefined ? r.spec.mcq > 0 : m > 0);
+                      return (
+                        <TableRow key={r.id || idx}>
+                          <TableCell align="center">{idx + 1}</TableCell>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{sName}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail && r.spec?.cq > 0 ? 'red' : 'inherit' }}>{hasCq ? formatMark(r.written_marks) : '--'}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail && r.spec?.mcq > 0 ? 'red' : 'inherit' }}>{hasMcq ? formatMark(r.mcq_marks) : '--'}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail && r.spec?.pr > 0 ? 'red' : 'inherit' }}>{hasPr ? formatMark(r.practical_marks) : '--'}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(coreTotal)}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(score70)}</TableCell>
+                          <TableCell align="center">{scaledCa !== null ? formatMark(scaledCa) : formatMark(null)}</TableCell>
+                          <TableCell align="center">{scaledCc !== null ? formatMark(scaledCc) : formatMark(null)}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(grandTotal)}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                          {idx === 0 && (
+                            <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
+                              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
+                                <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
+                                <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                  {finalSummary.isPassed
+                                    ? `${l.merit}: ${formatNum(overallResult?.rank_in_section ?? overallResult?.rank ?? studentData?.rank_in_section ?? studentData?.rank ?? '--')}`
+                                    : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                </Typography>
+                              </Box>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                    {displayMainSubjects.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={12} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
+                           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>F</Typography>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>
+                           </Box>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <TableRow>
+                      <TableCell colSpan={9} align="right" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
+                        {l.totalObtainedMarks}:
+                      </TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(finalSummary.obtained)}</TableCell>
+                      <TableCell colSpan={3} />
+                      {displayMainSubjects.length === 0 && <TableCell sx={{ borderLeft: '1.5px solid #000 !important' }}></TableCell>}
+                    </TableRow>
+                  </TableBody>
+                </>
+              ) : (
+                <>
+                  <TableHead><TableRow sx={{ bgcolor: '#fff4e5' }}>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '210px' : '135px' }}>{l.subjectName}</TableCell>
+                    {isPrimary ? (
+                      <>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.written}</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.tutorial}</TableCell>
+                      </>
+                    ) : (
+                      <>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '60px' }}>CQ</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>MCQ</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '35px' }}>PR</TableCell>
+                      </>
+                    )}
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '75px' : '40px' }}>Grade</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '55px' : '40px' }}>GP</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '85px' }}>GPA</TableCell>
+                  </TableRow></TableHead>
+                  <TableBody>
+                    {displayMainSubjects.map((r, idx) => {
+                      const sName = translateSubject(r.subject?.name || r.subject_name);
+                      const isFail = r.grade === 'F';
+                      const w = sumStr(r.written_marks) || 0;
+                      const m = sumStr(r.mcq_marks) || 0;
+                      const p = sumStr(r.practical_marks) || 0;
+                      const rawTotal = w + m + p;
+                      return (
+                        <TableRow key={r.id || idx}>
+                          <TableCell align="center">{idx + 1}</TableCell>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{sName}</TableCell>
+                          {isPrimary ? (
+                            <>
+                              <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
+                              <TableCell align="center">{formatMark(r.mcq_marks)}</TableCell>
+                            </>
+                          ) : (
+                            <>
+                              <TableCell align="center" sx={{ color: isFail && r.spec?.cq > 0 ? 'red' : 'inherit' }}>{r.spec?.cq > 0 ? formatMark(r.written_marks) : '--'}</TableCell>
+                              <TableCell align="center" sx={{ color: isFail && r.spec?.mcq > 0 ? 'red' : 'inherit' }}>{r.spec?.mcq > 0 ? formatMark(r.mcq_marks) : '--'}</TableCell>
+                              <TableCell align="center" sx={{ color: isFail && r.spec?.pr > 0 ? 'red' : 'inherit' }}>{r.spec?.pr > 0 ? formatMark(r.practical_marks) : '--'}</TableCell>
+                            </>
+                          )}
+                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                          {idx === 0 && (
+                            <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
+                              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
+                                <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
+                                <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                  {finalSummary.isPassed
+                                    ? `${l.merit}: ${formatNum(overallResult?.rank_in_section ?? overallResult?.rank ?? studentData?.rank_in_section ?? studentData?.rank ?? '--')}`
+                                    : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                </Typography>
+                              </Box>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                    {displayMainSubjects.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={isPrimary ? 5 : 7} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
+                           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>F</Typography>
+                             <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>
+                           </Box>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <TableRow>
+                      <TableCell colSpan={isPrimary ? 2 : 4} align="right" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
+                        {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত + টিউটোরিয়াল):' : 'Total Obtained Marks (Written + Tutorial):') : `${l.totalObtainedMarks}:`}
+                      </TableCell>
                       {isPrimary ? (
                         <>
-                          <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
-                          <TableCell align="center">{formatMark(r.mcq_marks)}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.written)}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.tutorial)}</TableCell>
+                          <TableCell colSpan={1} align="center" sx={{ fontWeight: 'bold', fontSize: '12px' }}>
+                            {forceLanguage === 'bn' ? `সর্বমোট = ${formatNum(primaryTotals.grandTotal)}` : `Grand Total = ${formatNum(primaryTotals.grandTotal)}`}
+                          </TableCell>
+                          <TableCell colSpan={3} />
                         </>
                       ) : (
                         <>
-                          <TableCell align="center" sx={{ color: isFail && r.spec?.cq > 0 ? 'red' : 'inherit' }}>{r.spec?.cq > 0 ? formatMark(r.written_marks) : '--'}</TableCell>
-                          <TableCell align="center" sx={{ color: isFail && r.spec?.mcq > 0 ? 'red' : 'inherit' }}>{r.spec?.mcq > 0 ? formatMark(r.mcq_marks) : '--'}</TableCell>
-                          <TableCell align="center" sx={{ color: isFail && r.spec?.pr > 0 ? 'red' : 'inherit' }}>{r.spec?.pr > 0 ? formatMark(r.practical_marks) : '--'}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(r.display_total ?? Math.round(r.total_obtained))}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
+                            {formatNum(displayMainSubjects.reduce((acc, r) => acc + ((sumStr(r.written_marks) || 0) + (sumStr(r.mcq_marks) || 0) + (sumStr(r.practical_marks) || 0)), 0))}
+                          </TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(finalSummary.obtained)}</TableCell>
+                          <TableCell colSpan={3} />
                         </>
                       )}
-                      <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
-                      <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
-                      {idx === 0 && (
-                        <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
-                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                            <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
-                            <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
-                            <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                              {finalSummary.isPassed
-                                ? `${l.merit}: ${formatNum(overallResult?.rank_in_section ?? overallResult?.rank ?? studentData?.rank_in_section ?? studentData?.rank ?? '--')}`
-                                : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
-                            </Typography>
-                          </Box>
-                        </TableCell>
-                      )}
+                      {displayMainSubjects.length === 0 && <TableCell sx={{ borderLeft: '1.5px solid #000 !important' }}></TableCell>}
                     </TableRow>
-                  );
-                })}
-                {displayMainSubjects.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={isPrimary ? 6 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
-                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                         <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
-                         <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>F</Typography>
-                         <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>
-                       </Box>
-                    </TableCell>
-                  </TableRow>
-                )}
-                <TableRow>
-                  <TableCell colSpan={isPrimary ? 2 : 5} align="right" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
-                    {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত + টিউটোরিয়াল):' : 'Total Obtained Marks (Written + Tutorial):') : `${l.totalObtainedMarks}:`}
-                  </TableCell>
-                  {isPrimary ? (
-                    <>
-                      <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.written)}</TableCell>
-                      <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.tutorial)}</TableCell>
-                      <TableCell colSpan={1} align="center" sx={{ fontWeight: 'bold', fontSize: '12px' }}>
-                        {forceLanguage === 'bn' ? `সর্বমোট = ${formatNum(primaryTotals.grandTotal)}` : `Grand Total = ${formatNum(primaryTotals.grandTotal)}`}
-                      </TableCell>
-                      <TableCell colSpan={3} />
+                  </TableBody>
+                </>
+              )}
+            </Table>
+          </TableContainer>
                     </>
                   ) : (
                     <>

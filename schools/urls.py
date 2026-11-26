@@ -1,13 +1,15 @@
 from django.urls import path, include
 from .views import (
     SchoolViewSet, dashboard_stats, AdvertisementViewSet,
-    AdvertisementBySchool, AdvertisementBulk, BulkSchoolSetup, BanbeisDetailView
+    AdvertisementBySchool, AdvertisementBulk, BulkSchoolSetup, BanbeisDetailView,
+    SubjectMarkConfigViewSet
 )
 from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
 router.register(r'schools', SchoolViewSet)
 router.register(r'ads', AdvertisementViewSet, basename='ads')
+router.register(r'subject-mark-configs', SubjectMarkConfigViewSet, basename='subject-mark-configs')
 
 urlpatterns = [
     path('dashboard-stats/', dashboard_stats, name='dashboard-stats'),

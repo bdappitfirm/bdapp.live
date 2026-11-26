@@ -6,6 +6,7 @@ class School(models.Model):
     name = models.CharField(max_length=255)
     name_en = models.CharField(max_length=255, blank=True, null=True, verbose_name="School Name (English)")
     ein = models.CharField(max_length=50, blank=True, null=True, verbose_name="EIIN Number")
+    subdomain = models.CharField(max_length=150, unique=True, blank=True, null=True, db_index=True)
     email = models.EmailField(blank=True, null=True)
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     address = models.CharField(max_length=255, blank=True)
@@ -14,14 +15,64 @@ class School(models.Model):
     logo_thumbnail = models.ImageField(upload_to='school_logos_thumb/', blank=True, null=True)
     principal_name = models.CharField(max_length=255, blank=True, null=True)
     principal_name_en = models.CharField(max_length=255, blank=True, null=True, verbose_name="Principal Name (English)")
+    principal_message = models.TextField(blank=True, null=True, verbose_name="Principal Message")
     principal_signature = models.ImageField(upload_to='school_signatures/', blank=True, null=True, help_text="Principal's signature (PNG/JPG/JPEG)")
+    principal_photo = models.ImageField(upload_to='principal_photos/', blank=True, null=True, help_text="Principal / Headmaster photo")
     school_seal = models.ImageField(upload_to='school_seals/', blank=True, null=True, help_text="School seal (PNG/JPG/JPEG)")
     number_of_buildings = models.IntegerField(default=1, blank=True, null=True, verbose_name="Number of Buildings")
+    enable_annual_result = models.BooleanField(default=False, verbose_name="Enable Annual Result Assessment (CA & Homework)")
+    ca_max = models.IntegerField(default=20, verbose_name="Continuous Assessment Max Marks")
+    hw_max = models.IntegerField(default=10, verbose_name="Homework Max Marks")
+
+    # Website Customization Content Fields
+    hero_image_left = models.ImageField(upload_to='hero_images/', blank=True, null=True, help_text="Hero section left banner image")
+    hero_image_middle = models.ImageField(upload_to='hero_images/', blank=True, null=True, help_text="Hero section middle banner image")
+    welcome_ticker = models.TextField(blank=True, null=True, verbose_name="Website Notice Ticker Text")
+    about_establishment = models.TextField(blank=True, null=True, verbose_name="About Us Establishment Text")
+    about_objective = models.TextField(blank=True, null=True, verbose_name="About Us Objective Text")
+    about_infrastructure = models.TextField(blank=True, null=True, verbose_name="About Us Infrastructure Text")
+    about_photo = models.ImageField(upload_to='about_photos/', blank=True, null=True, help_text="About section campus photo")
+    computer_lab_info = models.TextField(blank=True, null=True, verbose_name="Computer Lab Description")
+    library_info = models.TextField(blank=True, null=True, verbose_name="Library Description")
+    achievements_info = models.TextField(blank=True, null=True, verbose_name="Student Achievements Description")
+
+    # President & Stats fields
+    president_name = models.CharField(max_length=255, blank=True, null=True)
+    president_photo = models.ImageField(upload_to='president_photos/', blank=True, null=True, help_text="President photo")
+    president_message = models.TextField(blank=True, null=True)
+    total_students = models.IntegerField(default=745)
+    boy_students = models.IntegerField(default=309)
+    girl_students = models.IntegerField(default=436)
+    teacher_count = models.IntegerField(default=16)
+    building_count = models.IntegerField(default=2)
+    ssc_2024_pass_rate = models.CharField(max_length=20, default="83%")
+    ssc_2025_pass_rate = models.CharField(max_length=20, default="70%")
+    google_maps_url = models.TextField(blank=True, null=True, verbose_name="Google Maps Embed URL")
+    admin_password = models.CharField(max_length=255, blank=True, null=True, verbose_name="Website Admin Custom Password")
 
     def __str__(self):
         return self.name
 
     def save(self, *args, **kwargs):
+        if not self.subdomain:
+            base_name = self.name_en or self.name or f"school{self.pk or ''}"
+            words = [w.strip() for w in base_name.split() if w.strip()]
+            initials = "".join([w[0].lower() for w in words if w])
+            if not initials:
+                initials = f"sch{self.pk or ''}"
+
+            candidate = initials
+            qs = School.objects.filter(subdomain=candidate)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+
+            if qs.exists() and self.ein:
+                candidate = f"{initials}{self.ein}".lower()
+            elif qs.exists():
+                candidate = f"{initials}{self.pk or ''}".lower()
+
+            self.subdomain = candidate
+
         # Image optimization imports inside to avoid circular import if any
         from users.image_utils import resize_image, create_thumbnail
 
@@ -168,4 +219,70 @@ class SchoolGradingPolicy(models.Model):
 
     def __str__(self):
         return f"Grading Policy for {self.school.name} (Pass: {self.pass_percentage}%)"
+
+
+class SchoolNotice(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='notices')
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to='notice_files/', blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.school.name} - {self.title}"
+
+
+class SchoolGalleryImage(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='gallery_images')
+    image = models.ImageField(upload_to='school_gallery/')
+    caption = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.school.name} - Gallery Image {self.pk}"
+
+
+class SchoolTeacher(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='teachers')
+    name = models.CharField(max_length=255)
+    designation = models.CharField(max_length=255, default='সহকারী শিক্ষক')
+    phone = models.CharField(max_length=20, blank=True, null=True)
+    photo = models.ImageField(upload_to='teacher_photos/', blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.designation})"
+
+
+class SchoolCommitteeMember(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='committee_members')
+    name = models.CharField(max_length=255)
+    role = models.CharField(max_length=255, help_text="e.g. সভাপতি, সদস্য সচিব")
+    phone = models.CharField(max_length=20, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.name} [{self.role}]"
+
+
+class SubjectMarkConfig(models.Model):
+    CATEGORY_CHOICES = [
+        ('six_to_eight', 'ষষ্ঠ-অষ্টম'),
+        ('nine_ten', 'নবম-দশম'),
+        ('primary', 'প্রাথমিক'),
+        ('all', 'সকল শ্রেণি'),
+    ]
+
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='subject_mark_configs')
+    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='six_to_eight')
+    subject_name = models.CharField(max_length=150)
+    full_marks = models.IntegerField(default=100)
+    written_max = models.IntegerField(null=True, blank=True)
+    mcq_max = models.IntegerField(null=True, blank=True)
+    practical_max = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ('school', 'category', 'subject_name')
+        ordering = ['category', 'subject_name']
+
+    def __str__(self):
+        return f"{self.school.name} [{self.category}] - {self.subject_name}: {self.full_marks}"
+
 

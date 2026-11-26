@@ -104,58 +104,103 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'])
     def bulk_save(self, request):
         try:
+            from django.utils.dateparse import parse_date, parse_datetime
+
             sid = get_user_school_id(request.user, request)
             records_data = request.data.get('records', [])
             if not sid and records_data:
                 sid = records_data[0].get('school')
             if not sid:
-                 return Response({'error': 'School ID missing'}, status=401)
+                sid = request.data.get('school')
+            if not sid:
+                return Response({'error': 'School ID missing'}, status=400)
 
-            user_name = (request.user.get_full_name() or request.user.username) if request.user.is_authenticated else 'System'
-            user_id = request.user.id if request.user.is_authenticated else None
+            try:
+                sid = int(sid)
+            except (ValueError, TypeError):
+                pass
 
+            user_name = (request.user.get_full_name() or request.user.username) if (request.user and request.user.is_authenticated) else 'System'
+            user_id = request.user.id if (request.user and request.user.is_authenticated) else None
+
+            # Inspect table description to gracefully handle optional schema columns
+            with connection.cursor() as cursor:
+                db_cols = {c.name for c in connection.introspection.get_table_description(cursor, 'attendance_attendancerecord')}
+
+            has_employee = 'employee_id' in db_cols
+            has_device_id = 'device_id' in db_cols
+            has_scan_time = 'scan_time' in db_cols
+            has_session = 'session' in db_cols
+            has_taken_by_user = 'taken_by_user_id' in db_cols
+            has_taken_by_name = 'taken_by_name' in db_cols
+
+            saved_count = 0
             with transaction.atomic():
-                with connection.cursor() as cursor:
-                    # Ensure employee column exists in attendance_attendancerecord if needed
-                    try:
-                        cursor.execute("ALTER TABLE attendance_attendancerecord ADD COLUMN IF NOT EXISTS employee_id INTEGER REFERENCES employees_employee(id) ON DELETE CASCADE;")
-                    except Exception:
-                        pass
+                for rd in records_data:
+                    student_id = rd.get('student')
+                    employee_id = rd.get('employee')
+                    date_val = rd.get('date')
 
-                    for rd in records_data:
-                        student_id = rd.get('student')
-                        employee_id = rd.get('employee')
-                        date_val = rd.get('date')
-                        present = bool(rd.get('present', True))
-                        note = str(rd.get('note', ''))
-                        device_id = rd.get('device_id')
-                        scan_time = rd.get('scan_time')
-                        session = rd.get('session')
+                    if not date_val or (not student_id and not employee_id):
+                        continue
 
-                        if not date_val or (not student_id and not employee_id):
-                            continue
+                    if isinstance(date_val, str):
+                        parsed_d = parse_date(date_val)
+                        if parsed_d:
+                            date_val = parsed_d
 
-                        if student_id:
-                            cursor.execute("""
-                                INSERT INTO attendance_attendancerecord
-                                (school_id, student_id, date, present, note, taken_by_user_id, taken_by_name, device_id, scan_time, session)
-                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                                ON CONFLICT (student_id, date)
-                                DO UPDATE SET present = EXCLUDED.present, note = EXCLUDED.note, device_id = EXCLUDED.device_id, scan_time = EXCLUDED.scan_time
-                            """, [sid, student_id, date_val, present, note, user_id, user_name, device_id, scan_time, session])
-                        elif employee_id:
-                            cursor.execute("""
-                                INSERT INTO attendance_attendancerecord
-                                (school_id, employee_id, date, present, note, taken_by_user_id, taken_by_name, device_id, scan_time, session)
-                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                                ON CONFLICT (employee_id, date)
-                                DO UPDATE SET present = EXCLUDED.present, note = EXCLUDED.note, device_id = EXCLUDED.device_id, scan_time = EXCLUDED.scan_time
-                            """, [sid, employee_id, date_val, present, note, user_id, user_name, device_id, scan_time, session])
+                    present = bool(rd.get('present', True))
+                    note = str(rd.get('note', ''))
+
+                    defaults = {
+                        'school_id': sid,
+                        'present': present,
+                        'note': note,
+                    }
+                    if has_taken_by_user:
+                        defaults['taken_by_user_id'] = user_id
+                    if has_taken_by_name:
+                        defaults['taken_by_name'] = user_name
+                    if has_device_id and rd.get('device_id') is not None:
+                        defaults['device_id'] = rd.get('device_id')
+                    if has_scan_time and rd.get('scan_time') is not None:
+                        st = rd.get('scan_time')
+                        if isinstance(st, str):
+                            st = parse_datetime(st)
+                        defaults['scan_time'] = st
+                    if has_session and rd.get('session') is not None:
+                        defaults['session'] = rd.get('session')
+
+                    if student_id:
+                        # Match unique_together constraint ('student', 'date') directly
+                        qs = AttendanceRecord.objects.filter(student_id=student_id, date=date_val)
+                        if qs.exists():
+                            rec = qs.first()
+                            for k, v in defaults.items():
+                                setattr(rec, k, v)
+                            rec.save()
+                            qs.exclude(id=rec.id).delete()
+                        else:
+                            AttendanceRecord.objects.create(student_id=student_id, date=date_val, **defaults)
+                        saved_count += 1
+
+                    elif employee_id and has_employee:
+                        qs = AttendanceRecord.objects.filter(employee_id=employee_id, date=date_val)
+                        if qs.exists():
+                            rec = qs.first()
+                            for k, v in defaults.items():
+                                setattr(rec, k, v)
+                            rec.save()
+                            qs.exclude(id=rec.id).delete()
+                        else:
+                            AttendanceRecord.objects.create(employee_id=employee_id, date=date_val, **defaults)
+                        saved_count += 1
+                        saved_count += 1
 
             return Response({
                 'success': True,
-                'total': len(records_data),
-                'message': f'Successfully saved {len(records_data)} attendance records'
+                'total': saved_count,
+                'message': f'Successfully saved {saved_count} attendance records'
             })
         except Exception as e:
             logger.exception("Error in bulk_save")
@@ -174,11 +219,14 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             end_date = params.get('end_date')     # YYYY-MM-DD
             is_employee = str(params.get('employee', '')).lower() in ('1', 'true', 'yes')
 
+            start_date = params.get('start_date')
+            end_date = params.get('end_date')
+
             # ---------- EMPLOYEE (STAFF) REPORT ----------
             if is_employee:
                 qs = AttendanceRecord.objects.filter(school_id=sid, employee__isnull=False)
                 if start_date and end_date:
-                    qs = qs.filter(date__range=[start_date, end_date])
+                    qs = qs.filter(date__gte=start_date, date__lte=end_date)
                 elif year_str:
                     try:
                         qs = qs.filter(date__year=int(year_str))
@@ -228,19 +276,25 @@ class AttendanceRecordViewSet(viewsets.ModelViewSet):
             secid = params.get('section')
             student_id = params.get('student')
 
+            qs = AttendanceRecord.objects.filter(school_id=sid, student__isnull=False)
+
             if start_date and end_date:
-                qs = AttendanceRecord.objects.filter(school_id=sid, date__range=[start_date, end_date])
+                qs = qs.filter(date__gte=start_date, date__lte=end_date)
             elif year_str:
-                qs = AttendanceRecord.objects.filter(school_id=sid, date__year=int(year_str))
+                try:
+                    qs = qs.filter(date__year=int(year_str))
+                except (TypeError, ValueError):
+                    return Response([])
             else:
                 if not month_str:
                     from django.utils import timezone
                     month_str = timezone.now().strftime('%Y-%m')
+
                 try:
                     year, month = map(int, month_str.split('-'))
-                    qs = AttendanceRecord.objects.filter(school_id=sid, date__year=year, date__month=month)
-                except:
-                    qs = AttendanceRecord.objects.filter(school_id=sid, date__startswith=month_str)
+                    qs = qs.filter(date__year=year, date__month=month)
+                except (TypeError, ValueError):
+                    qs = qs.filter(date__startswith=month_str)
 
             if student_id:
                 qs = qs.filter(student_id=student_id)

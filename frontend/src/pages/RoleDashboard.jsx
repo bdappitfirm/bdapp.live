@@ -59,9 +59,10 @@ const computeAdminStatsFallback = async (schoolId) => {
   const now = new Date();
   const cutoff = new Date(now.getTime() - 30*24*60*60*1000);
   for (const p of payments) {
-    const ds = new Date(p.payment_date || p.date || p.created_at || now);
-    if (isNaN(ds) || ds < cutoff) continue;
-    const key = ds.toISOString().slice(0,10);
+    const rawDateStr = String(p.payment_date || p.date || p.created_at || '').slice(0, 10);
+    const key = /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr) ? rawDateStr : new Date(p.payment_date || p.date || p.created_at || now).toLocaleDateString('en-CA');
+    const ds = new Date(key);
+    if (isNaN(ds.getTime()) || ds < cutoff) continue;
     byDate.set(key, (byDate.get(key) || 0) + Number(p.amount || 0));
   }
   const fee_collection = Array.from(byDate.entries()).sort(([a],[b]) => a.localeCompare(b)).map(([date, amount]) => ({ date, amount }));

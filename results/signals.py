@@ -197,7 +197,7 @@ def calculate_student_overall_result(examination, student):
     # includes the tutorial exactly once. 4 subjects -> 520, and 234/520 = 45%.
     total_possible = 0
     for r in results_to_calculate:
-        maxima = get_subject_maxima(group, getattr(r.subject, "name", None), student_group if is_910 else None)
+        maxima = get_subject_maxima(group, getattr(r.subject, "name", None), student_group if is_910 else None, school_id=examination.school_id)
         if maxima:
             total_possible += (int(maxima.get("written", 0)) + int(maxima.get("mcq", 0)) + int(maxima.get("practical", 0)))
         else:
@@ -207,7 +207,7 @@ def calculate_student_overall_result(examination, student):
     bonus_marks = 0
     if optional_result:
         opt_obtained = float(optional_result.total_obtained)
-        maxima = get_subject_maxima(group, getattr(optional_result.subject, "name", None), student_group if is_910 else None)
+        maxima = get_subject_maxima(group, getattr(optional_result.subject, "name", None), student_group if is_910 else None, school_id=examination.school_id)
         opt_possible = (int(maxima.get("written", 0)) + int(maxima.get("mcq", 0)) + int(maxima.get("practical", 0))) if maxima else 100
         opt_threshold = opt_possible * 0.4
         if opt_obtained > opt_threshold:
@@ -284,7 +284,7 @@ def calculate_student_overall_result(examination, student):
         max_pr = 0
         max_tot = 0
         for r in paper_list:
-            maxima = get_subject_maxima(group, getattr(r.subject, "name", None), student_group if is_910 else None)
+            maxima = get_subject_maxima(group, getattr(r.subject, "name", None), student_group if is_910 else None, school_id=examination.school_id)
             if maxima:
                 max_cq += int(maxima.get("written", 0))
                 max_mcq += int(maxima.get("mcq", 0))

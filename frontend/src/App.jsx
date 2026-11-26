@@ -154,7 +154,7 @@ const GlobalInstallPrompt = () => {
   );
 };
 
-const APP_VERSION = '2.1.3';
+const APP_VERSION = '2.1.16';
 const CACHE_VERSION_KEY = 'bdapp_cache_version';
 
 const CacheClearer = () => {
@@ -240,6 +240,7 @@ const EmployeePage = safeLazy(() => import('./pages/EmployeePage.jsx'));
 const EmployeeIDCardGenerator = safeLazy(() => import('./pages/EmployeeIDCardGenerator.jsx'));
 const BenchStickerGenerator = safeLazy(() => import('./pages/BenchStickerGenerator'));
 const IDCardRibbonGenerator = safeLazy(() => import('./pages/IDCardRibbonGenerator.jsx'));
+const ChequeGenerator = safeLazy(() => import('./pages/ChequeGenerator.jsx'));
 
 const PathTracker = () => {
   const location = useLocation();
@@ -342,6 +343,7 @@ function App() {
           <Route path="daily-collection-register" element={<ProtectedRoute><DailyCollectionRegisterPage /></ProtectedRoute>} />
           <Route path="fee-receipt" element={<ProtectedRoute allowedRoles={['admin','teacher']}><FeePaymentReceipt /></ProtectedRoute>} />
           <Route path="receipt-book" element={<ProtectedRoute allowedRoles={['admin','teacher']}><ReceiptBook /></ProtectedRoute>} />
+          <Route path="cheque" element={<ProtectedRoute allowedRoles={['admin','teacher']}><ChequeGenerator /></ProtectedRoute>} />
           <Route path="groups" element={<ProtectedRoute allowedRoles={['admin','teacher']}><GroupsPage /></ProtectedRoute>} />
           <Route path="schools" element={<ProtectedRoute allowedRoles={['admin']}><SchoolsPage /></ProtectedRoute>} />
           <Route path="result-card" element={<ProtectedRoute allowedRoles={['admin','teacher','student','parent']}><ResultCardGenerator /></ProtectedRoute>} />

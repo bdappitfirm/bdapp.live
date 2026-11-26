@@ -9,7 +9,7 @@ def is_global_admin(user):
     uname = str(getattr(user, 'username', '')).lower().strip()
     uname = ''.join(c for c in uname if not (0x200B <= ord(c) <= 0x200D or ord(c) == 0xFEFF))
 
-    if uname == 'bdadmin' or getattr(user, 'is_superuser', False):
+    if uname == 'bdadmin' or getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
         return True
 
     profile = getattr(user, 'profile', None)
@@ -78,10 +78,14 @@ def get_user_school_id(user, request=None):
 
     sid = None
     if request:
-        # Check query params first (GET/DELETE)
+        # 1. Check query params first (GET/DELETE)
         sid = request.query_params.get('school') or request.query_params.get('school_id')
 
-        # Check parser context (URL kwargs like school_id, id, etc.)
+        # 2. Check HTTP Headers (X-School-ID / HTTP_X_SCHOOL_ID)
+        if not sid and hasattr(request, 'META'):
+            sid = request.META.get('HTTP_X_SCHOOL_ID') or (request.headers.get('x-school-id') if hasattr(request, 'headers') else None)
+
+        # 3. Check parser context (URL kwargs like school_id, id, etc.)
         if not sid:
             try:
                 view = getattr(request, 'parser_context', {}).get('view')
@@ -90,7 +94,7 @@ def get_user_school_id(user, request=None):
             except Exception:
                 pass
 
-        # Check Referer header if available (e.g., /school/12/...)
+        # 4. Check Referer header if available (e.g., /school/12/...)
         if not sid and hasattr(request, 'headers') and request.headers.get('referer'):
             try:
                 referer = request.headers.get('referer', '')
@@ -101,21 +105,28 @@ def get_user_school_id(user, request=None):
             except Exception:
                 pass
 
-        # Check POST/PATCH/PUT data if not found in query params
+        # 5. Check TenantMiddleware current_school (e.g. bhs.bdedu.bd)
+        if not sid:
+            current_school = getattr(request, 'current_school', None)
+            if current_school and hasattr(current_school, 'id'):
+                sid = current_school.id
+
+        # 6. Check POST/PATCH/PUT data if not found in query params
         if not sid and request.method not in permissions.SAFE_METHODS and hasattr(request, 'data') and isinstance(request.data, dict):
             sid = request.data.get('school') or request.data.get('school_id')
 
     if sid and str(sid).isdigit():
         return int(sid)
 
-    # 1. Global Admin without explicit school:
-    if is_global_admin(user):
-        return None
-
-    # 2. Regular User: Always restricted to their own school
+    # 7. User Profile fallback:
     profile = getattr(user, 'profile', None)
     if profile and profile.school_id:
         return profile.school_id
+
+    # 8. Global Admin without explicit school:
+    if is_global_admin(user):
+        return None
+
     return None
 
 class AdminOrReadOnly(permissions.BasePermission):
@@ -128,6 +139,11 @@ class IsSchoolMember(permissions.BasePermission):
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return False
+
+        # SAFE_METHODS (GET, HEAD, OPTIONS): Any authenticated user can read school data
+        if request.method in permissions.SAFE_METHODS:
+            return True
+
         if is_effective_admin(request.user, request):
             return True
 

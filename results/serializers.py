@@ -32,6 +32,8 @@ class ResultSerializer(serializers.ModelSerializer):
     written_marks = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, required=False)
     mcq_marks = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, required=False)
     practical_marks = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, required=False)
+    ca_marks = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, required=False)
+    hw_marks = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True, required=False)
     total_obtained = serializers.DecimalField(max_digits=5, decimal_places=2, read_only=True)
     gpa = serializers.DecimalField(max_digits=3, decimal_places=2, read_only=True)
     grade = serializers.CharField(read_only=True)
@@ -39,7 +41,7 @@ class ResultSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Result
-        fields = ['id', 'examination', 'student', 'student_roll_number', 'subject', 'written_marks', 'mcq_marks', 'practical_marks', 'total_obtained', 'grade', 'gpa', 'is_passed', 'remarks']
+        fields = ['id', 'examination', 'student', 'student_roll_number', 'subject', 'written_marks', 'mcq_marks', 'practical_marks', 'ca_marks', 'hw_marks', 'total_obtained', 'grade', 'gpa', 'is_passed', 'remarks']
 
 
 class StudentOverallResultSerializer(serializers.ModelSerializer):

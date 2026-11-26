@@ -70,6 +70,7 @@ const DailyCollectionRegisterPage = () => {
   // Active students displayed in the collection register table
   const [activeStudents, setActiveStudents] = useState([]);
   const [editingRows, setEditingRows] = useState({}); // studentId -> fee heads object
+  const [rawPayments, setRawPayments] = useState([]);
 
   // Debounce timers reference for auto-save per student
   const saveTimersRef = useRef({});
@@ -130,11 +131,36 @@ const DailyCollectionRegisterPage = () => {
     });
   }, []);
 
-  // Fetch all students for global payment history search bar
-  const fetchAllStudents = useCallback(async () => {
+  // Fetch all students and metadata once on mount (with LocalStorage Caching for instant load)
+  const fetchInitialMetadata = useCallback(async () => {
+    // 1. Instant load from local cache
     try {
-      const res = await api.get(`/api/academics/students/?school=${schoolId}&page_size=1000`);
-      const data = Array.isArray(res.data) ? res.data : res.data?.results || [];
+      const cachedCls = localStorage.getItem(`school_${schoolId}_dcr_classes`);
+      const cachedSec = localStorage.getItem(`school_${schoolId}_dcr_sections`);
+      const cachedStud = localStorage.getItem(`school_${schoolId}_dcr_students`);
+      if (cachedCls) setClasses(JSON.parse(cachedCls));
+      if (cachedSec) setSections(JSON.parse(cachedSec));
+      if (cachedStud) setAllStudentsList(JSON.parse(cachedStud));
+    } catch (e) {}
+
+    // 2. Fetch fresh metadata from API in background
+    try {
+      const [clsRes, secRes, studRes] = await Promise.all([
+        api.get(`/api/academics/classrooms/?school=${schoolId}&page_size=1000`),
+        api.get(`/api/academics/sections/?school=${schoolId}&page_size=1000`),
+        api.get(`/api/academics/students/?school=${schoolId}&page_size=1000`)
+      ]);
+
+      const clsData = Array.isArray(clsRes.data) ? clsRes.data : clsRes.data?.results || [];
+      const sortedCls = sortClassrooms(clsData);
+      setClasses(sortedCls);
+      localStorage.setItem(`school_${schoolId}_dcr_classes`, JSON.stringify(sortedCls));
+
+      const secData = Array.isArray(secRes.data) ? secRes.data : secRes.data?.results || [];
+      setSections(secData);
+      localStorage.setItem(`school_${schoolId}_dcr_sections`, JSON.stringify(secData));
+
+      const data = Array.isArray(studRes.data) ? studRes.data : studRes.data?.results || [];
       const formatted = data.map(s => {
         const dn = s.display_name || s.full_name || `${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim() || s.user?.username || 'Student';
         return {
@@ -147,72 +173,70 @@ const DailyCollectionRegisterPage = () => {
         };
       });
       setAllStudentsList(formatted);
+      localStorage.setItem(`school_${schoolId}_dcr_students`, JSON.stringify(formatted));
     } catch (err) {
-      console.error('Error fetching all students for payment history search:', err);
+      console.error('Error fetching initial metadata:', err);
     }
   }, [schoolId]);
 
   // Load saved payments for date and arrange in class sequence
   const loadSavedPaymentsForDate = useCallback(async () => {
+    // Clear any pending debounced auto-save timers immediately when loading new date/mode data
+    Object.values(saveTimersRef.current).forEach(timer => clearTimeout(timer));
+    saveTimersRef.current = {};
+
+    const targetDate = reportMode === 'single_date' ? selectedDate : todayStr;
+    setLoading(true);
+
     try {
-      setLoading(true);
-      const targetDate = reportMode === 'single_date' ? selectedDate : todayStr;
-      let payUrl = `/api/fees/payments/?school=${schoolId}&page_size=1000`;
+      let payUrl = `/api/fees/payments/?school=${schoolId}&page_size=2000`;
       if (reportMode === 'single_date') {
         payUrl += `&payment_date=${targetDate}`;
+      } else if (reportMode === 'single_month') {
+        const mStr = String(selectedMonth).padStart(2, '0');
+        payUrl += `&month=${selectedYear}-${mStr}`;
+      } else if (reportMode === 'three_months') {
+        const startMStr = String(selectedMonth).padStart(2, '0');
+        const endMStr = String(endMonth).padStart(2, '0');
+        const lastDayOfEndMonth = dayjs(`${selectedYear}-${endMStr}-01`).endOf('month').format('DD');
+        payUrl += `&start_date=${selectedYear}-${startMStr}-01&end_date=${selectedYear}-${endMStr}-${lastDayOfEndMonth}`;
+      } else if (reportMode === 'year_to_date') {
+        payUrl += `&year=${selectedYear}`;
       }
 
-      const [payRes, clsRes, secRes] = await Promise.all([
-        api.get(payUrl),
-        api.get(`/api/academics/classrooms/?school=${schoolId}&page_size=1000`),
-        api.get(`/api/academics/sections/?school=${schoolId}&page_size=1000`)
-      ]);
-
-      const clsData = Array.isArray(clsRes.data) ? clsRes.data : clsRes.data?.results || [];
-      // Sort classrooms in the school's logical class sequence (শিশু, প্রথম, দ্বিতীয় ... নবম)
-      const sortedClsData = sortClassrooms(clsData);
-
-      setClasses(sortedClsData);
-      setSections(Array.isArray(secRes.data) ? secRes.data : secRes.data?.results || []);
-
-      const payData = Array.isArray(payRes.data) ? payRes.data : payRes.data?.results || [];
-
-      // Filter payments based on report mode
-      const datePayments = payData.filter(p => {
-        if (!p.payment_date) return false;
-        const pDate = String(p.payment_date).trim();
-        if (reportMode === 'single_date') {
-          return pDate === targetDate;
-        }
-        const [pYearStr, pMonthStr] = pDate.split('-');
-        const pYear = parseInt(pYearStr, 10);
-        const pMonth = parseInt(pMonthStr, 10);
-        if (reportMode === 'single_month') {
-          return pYear === selectedYear && pMonth === selectedMonth;
-        }
-        if (reportMode === 'three_months') {
-          return pYear === selectedYear && pMonth >= selectedMonth && pMonth <= endMonth;
-        }
-        if (reportMode === 'year_to_date') {
-          return pYear === selectedYear;
-        }
-        return pDate === targetDate;
-      });
+      const payRes = await api.get(payUrl);
+      const datePayments = Array.isArray(payRes.data) ? payRes.data : payRes.data?.results || [];
+      setRawPayments(datePayments);
 
       if (datePayments.length > 0) {
         const paidStudentIds = [...new Set(datePayments.map(p => String(p.student_id || p.student?.id || p.student)).filter(Boolean))];
-        const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${paidStudentIds.join(',')}&page_size=${paidStudentIds.length}`);
-        const allStudents = Array.isArray(studRes.data) ? studRes.data : studRes.data?.results || [];
 
         const studentMap = {};
-        allStudents.forEach(s => {
-          studentMap[String(s.id)] = {
-            id: String(s.id),
-            display_name: s.display_name || s.full_name || `${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim() || s.user?.username || 'Student',
-            roll_number: s.roll_number || '',
-            ...s
-          };
+        allStudentsList.forEach(s => {
+          studentMap[String(s.id)] = s;
         });
+
+        // If any paid student is missing from cached metadata, fetch them
+        const missingStudentIds = paidStudentIds.filter(id => !studentMap[id]);
+        if (missingStudentIds.length > 0) {
+          try {
+            const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${missingStudentIds.join(',')}&page_size=${missingStudentIds.length}`);
+            const fetched = Array.isArray(studRes.data) ? studRes.data : studRes.data?.results || [];
+            fetched.forEach(s => {
+              const dn = s.display_name || s.full_name || `${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim() || s.user?.username || 'Student';
+              studentMap[String(s.id)] = {
+                id: String(s.id),
+                display_name: dn,
+                roll_number: s.roll_number || '',
+                className: s.classroom?.name || '',
+                sectionName: s.section?.name || '',
+                ...s
+              };
+            });
+          } catch (e) {
+            console.error('Error fetching missing student profiles:', e);
+          }
+        }
 
         const loadedStudents = [];
         const initialRows = {};
@@ -228,7 +252,24 @@ const DailyCollectionRegisterPage = () => {
         Object.entries(paymentsByStudent).forEach(([sId, payments]) => {
           const studentObj = studentMap[sId];
           if (studentObj) {
+            // Filter by selected class if specified
+            if (selectedClass) {
+              const studentClassId = String(studentObj.classroom?.id || studentObj.classroom || '');
+              if (studentClassId !== String(selectedClass)) {
+                return;
+              }
+            }
+            // Filter by selected section if specified
+            if (selectedSection) {
+              const studentSecId = String(studentObj.section?.id || studentObj.section || '');
+              if (studentSecId !== String(selectedSection)) {
+                return;
+              }
+            }
+
             loadedStudents.push(studentObj);
+
+            // Use latest payment for existing_id update, but sum ALL payments for fee totals
             const latest = payments[payments.length - 1];
 
             const aggregated = {
@@ -282,14 +323,23 @@ const DailyCollectionRegisterPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [schoolId, reportMode, selectedDate, todayStr, selectedMonth, endMonth, selectedYear, sortStudentsClassWise]);
+  }, [schoolId, reportMode, selectedDate, todayStr, selectedMonth, endMonth, selectedYear, selectedClass, selectedSection, sortStudentsClassWise]);
 
   useEffect(() => {
     if (hasAccess) {
-      loadSavedPaymentsForDate();
-      fetchAllStudents();
+      fetchInitialMetadata();
     }
-  }, [hasAccess, loadSavedPaymentsForDate, fetchAllStudents]);
+  }, [hasAccess, fetchInitialMetadata]);
+
+  useEffect(() => {
+    if (hasAccess && allStudentsList.length > 0) {
+      // Clear any pending debounced auto-save timers on date/mode change
+      Object.values(saveTimersRef.current).forEach(timer => clearTimeout(timer));
+      saveTimersRef.current = {};
+
+      loadSavedPaymentsForDate();
+    }
+  }, [hasAccess, reportMode, selectedDate, selectedMonth, endMonth, selectedYear, loadSavedPaymentsForDate, allStudentsList.length]);
 
   const availableSections = useMemo(() => {
     if (!selectedClass) return [];
@@ -558,6 +608,39 @@ const DailyCollectionRegisterPage = () => {
     return totals;
   }, [activeStudents, editingRows]);
 
+  const dateWiseSummary = useMemo(() => {
+    if (reportMode === 'single_date' || !rawPayments || rawPayments.length === 0) return [];
+
+    const map = new Map();
+    rawPayments.forEach(p => {
+      const rawStr = String(p.payment_date || p.date || p.created_at || '').slice(0, 10);
+      const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(rawStr) ? rawStr : (p.payment_date ? dayjs(p.payment_date).format('YYYY-MM-DD') : '');
+      if (!dateStr) return;
+
+      const amt = Number(p.amount || 0) || (
+        (parseFloat(p.due_amount) || 0) +
+        (parseFloat(p.sports_fee) || 0) +
+        (parseFloat(p.admission_fee) || 0) +
+        (parseFloat(p.admission_print_fee) || 0) +
+        (parseFloat(p.cert_reg_fee) || 0) +
+        (parseFloat(p.tuition_fee) || 0) +
+        (parseFloat(p.religion_fee) || 0) +
+        (parseFloat(p.session_fee) || 0) +
+        (parseFloat(p.exam_fee) || 0) +
+        (parseFloat(p.culture_library_fee) || 0) +
+        (parseFloat(p.refreshment_poor_fund_fee) || 0) +
+        (parseFloat(p.misc_fee) || 0)
+      );
+
+      const prev = map.get(dateStr) || { count: 0, total: 0 };
+      map.set(dateStr, { count: prev.count + 1, total: prev.total + amt });
+    });
+
+    return Array.from(map.entries())
+      .map(([date, data]) => ({ date, count: data.count, total: data.total }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }, [reportMode, rawPayments]);
+
   const handlePrint = () => {
     window.print();
   };
@@ -620,13 +703,39 @@ const DailyCollectionRegisterPage = () => {
           #printable-register .dcr-main-table th:nth-child(6) { width: 7% !important; }
 
           #printable-register .MuiFormControl-root { width: 100% !important; }
-          #printable-register input {
+          #printable-register input, #printable-register input:disabled {
             width: 100% !important; border: none !important; background: transparent !important;
             font-size: 8pt !important; padding: 0 !important; text-align: center !important;
+            color: #000 !important; -webkit-text-fill-color: #000 !important; opacity: 1 !important;
+          }
+          #printable-register .Mui-disabled {
+            color: #000 !important; -webkit-text-fill-color: #000 !important; opacity: 1 !important;
           }
           #printable-register input::-webkit-outer-spin-button,
           #printable-register input::-webkit-inner-spin-button { -webkit-appearance: none !important; margin: 0 !important; }
           #printable-register input[type=number] { -moz-appearance: textfield !important; appearance: textfield !important; }
+
+          .dcr-summary-section {
+            width: 50% !important;
+            margin-left: auto !important;
+            margin-top: 15px !important;
+            page-break-inside: avoid !important;
+          }
+          .dcr-summary-section table {
+            table-layout: auto !important;
+            width: 100% !important;
+          }
+          .dcr-summary-section th, .dcr-summary-section td {
+            font-size: 11pt !important;
+            padding: 6px 10px !important;
+            white-space: nowrap !important;
+          }
+          .dcr-summary-title {
+            font-size: 12pt !important;
+            font-weight: bold !important;
+            color: #1b5e20 !important;
+            margin-bottom: 5px !important;
+          }
 
           tr { page-break-inside: avoid !important; break-inside: avoid !important; }
         }
@@ -1074,31 +1183,70 @@ const DailyCollectionRegisterPage = () => {
         </TableContainer>
 
         {/* Total Calculation Section */}
-        <Box sx={{ mt: 4, width: { xs: '100%', sm: '50%' }, ml: 'auto' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
+        <Box className="dcr-summary-section" sx={{ mt: 4, width: { xs: '100%', sm: '60%' }, ml: 'auto' }}>
+          <Typography className="dcr-summary-title" variant="h6" sx={{ fontWeight: 900, mb: 1, color: '#1b5e20' }}>
             মোট হিসাব
           </Typography>
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
+          <TableContainer component={Paper} variant="outlined" sx={{ border: '2px solid #1b5e20' }}>
+            <Table size="medium">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f5f5f5' }}>
-                  <TableCell sx={{ fontWeight: 'bold' }}>বিবরণ</TableCell>
-                  <TableCell sx={{ fontWeight: 'bold', textAlign: 'right' }}>টাকার পরিমাণ</TableCell>
+                <TableRow sx={{ bgcolor: '#e8f5e9' }}>
+                  <TableCell sx={{ fontWeight: 'bold', fontSize: '1.05rem', color: '#1b5e20' }}>বিবরণ</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold', textAlign: 'right', fontSize: '1.05rem', color: '#1b5e20' }}>টাকার পরিমাণ</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 <TableRow>
-                  <TableCell>পরিমাণ (Total Collection)</TableCell>
-                  <TableCell sx={{ textAlign: 'right', fontWeight: 'bold' }}>৳{grandTotal.toLocaleString()} টাকা</TableCell>
+                  <TableCell sx={{ fontSize: '1.1rem', fontWeight: 'bold' }}>পরিমাণ (Total Collection)</TableCell>
+                  <TableCell sx={{ textAlign: 'right', fontWeight: 'bold', fontSize: '1.2rem', color: '#1b5e20' }}>৳{grandTotal.toLocaleString()} টাকা</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell>কথায় (In Words)</TableCell>
-                  <TableCell sx={{ textAlign: 'right', fontStyle: 'italic' }}>{numberToBengaliWords(grandTotal)}</TableCell>
+                  <TableCell sx={{ fontSize: '1.05rem', fontWeight: 'bold' }}>কথায় (In Words)</TableCell>
+                  <TableCell sx={{ textAlign: 'right', fontStyle: 'italic', fontSize: '1.1rem', fontWeight: 'bold', color: '#334155' }}>{numberToBengaliWords(grandTotal)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
           </TableContainer>
         </Box>
+
+        {/* Date-wise Summary Section for Range Modes */}
+        {reportMode !== 'single_date' && dateWiseSummary.length > 0 && (
+          <Box sx={{ mt: 4, width: '100%' }}>
+            <Typography variant="h6" sx={{ fontWeight: 900, mb: 1, color: '#1a237e' }}>
+              তারিখ অনুযায়ী আদায় সারসংক্ষেপ (Date-wise Collection Summary)
+            </Typography>
+            <TableContainer component={Paper} variant="outlined" sx={{ border: '2px solid #1a237e' }}>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: '#e8eaf6' }}>
+                    <TableCell sx={{ fontWeight: 'bold', fontSize: '0.95rem', color: '#1a237e' }}>তারিখ (Date)</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', textAlign: 'center', fontSize: '0.95rem', color: '#1a237e' }}>রসিদ / লেনদেন সংখ্যা</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', textAlign: 'right', fontSize: '0.95rem', color: '#1a237e' }}>ঐ দিনের মোট আদায় (৳)</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {dateWiseSummary.map((item) => (
+                    <TableRow key={item.date} hover>
+                      <TableCell sx={{ fontWeight: 600 }}>{item.date}</TableCell>
+                      <TableCell align="center">{item.count} টি</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 'bold', color: '#1b5e20' }}>
+                        ৳{item.total.toLocaleString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow sx={{ bgcolor: '#e8f5e9' }}>
+                    <TableCell colSpan={2} sx={{ fontWeight: 'bold', fontSize: '1rem', color: '#1b5e20' }}>
+                      সর্বমোট কালীন আদায় (Grand Total):
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 'bold', fontSize: '1.1rem', color: '#1b5e20' }}>
+                      ৳{dateWiseSummary.reduce((acc, curr) => acc + curr.total, 0).toLocaleString()}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Box>
+        )}
       </Paper>
 
       {/* Student Old Payment History Modal */}

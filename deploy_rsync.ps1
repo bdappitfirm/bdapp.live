@@ -1,4 +1,4 @@
-# ====================================================================
+﻿# ====================================================================
 # deploy_rsync.ps1  -  LOCAL -> LIVE  (CODE ONLY, never reverse)
 # ====================================================================
 #
@@ -92,7 +92,8 @@ $tarArgs = @(
     "fix_all.sh", "fix_database_marks.py", "auto_translate.py",
     "fix_db_schema.py", "cleanup_orphaned_students.py",
     "frontend/build",
-    "templates"
+    "templates",
+    "static"
 )
 & tar @tarArgs
 if ($LASTEXITCODE -ne 0) { throw "tar pack failed." }
@@ -121,7 +122,8 @@ fi
 rm -f /tmp/deploy_latest.tar.gz
 $REMOTE_DIR/fix_all.sh
 "@
-& ssh "${USER}@${VPS_IP}" $remoteDeployCmd
+$cleanedCmd = $remoteDeployCmd -replace "`r", ""
+& ssh "${USER}@${VPS_IP}" $cleanedCmd
 if ($LASTEXITCODE -ne 0) { Write-Error "LIVE-side extraction/fix_all.sh exited $LASTEXITCODE." }
 
 # Local cleanup

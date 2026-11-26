@@ -247,6 +247,11 @@ class TeacherProfileViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             print(f"Error logging teacher_create activity: {e}")
+        try:
+            from schools.views import sync_school_teachers
+            sync_school_teachers(instance.school)
+        except Exception as e:
+            print(f"Error syncing school teachers: {e}")
 
     def perform_update(self, serializer):
         instance = serializer.save()
@@ -272,6 +277,11 @@ class TeacherProfileViewSet(viewsets.ModelViewSet):
             )
         except Exception as e:
             print(f"Error logging teacher_edit activity: {e}")
+        try:
+            from schools.views import sync_school_teachers
+            sync_school_teachers(instance.school)
+        except Exception as e:
+            print(f"Error syncing school teachers: {e}")
 
     def perform_destroy(self, instance):
         try:

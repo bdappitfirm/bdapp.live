@@ -251,21 +251,48 @@ SECTION_MAXIMA = {
     }
 }
 
-def get_subject_maxima(group, subject_name, student_group=None, target_total=None):
-    """
-    Returns the maxima dictionary for a given subject in a class group.
-    Enhanced with priority matching for 2nd papers and student groups.
-    If target_total is provided, it scales the standard distribution.
-    """
+def _find_matching_subject_config(configs, group, subject_name):
+    if not configs or not subject_name:
+        return None
+
+    raw = (subject_name or "").strip().lower()
+    group_configs = [c for c in configs if c.category == group or c.category == 'all' or not c.category]
+    if not group_configs:
+        group_configs = configs
+
+    # 1. Exact match on subject_name
+    for c in group_configs:
+        c_name = (c.subject_name or "").strip().lower()
+        if c_name == raw:
+            return c
+
+    # 2. Key matching for paper 1 vs paper 2 vs general subject
+    is_p1 = any(k in raw for k in ['1st', 'first', '১ম'])
+    is_p2 = any(k in raw for k in ['2nd', 'second', '২য়', '২য়'])
+
+    keywords = ['bangla', 'বাংলা', 'english', 'ইংরেজি', 'ইংরেজী', 'ict', 'তথ্য', 'math', 'গণিত', 'science', 'বিজ্ঞান', 'agriculture', 'কৃষি', 'home', 'গার্হস্থ্য']
+    matched_kw = [kw for kw in keywords if kw in raw]
+
+    for c in group_configs:
+        c_name = (c.subject_name or "").strip().lower()
+        c_p1 = any(k in c_name for k in ['1st', 'first', '১ম'])
+        c_p2 = any(k in c_name for k in ['2nd', 'second', '২য়', '২য়'])
+
+        if is_p1 != c_p1 or is_p2 != c_p2:
+            continue
+
+        if matched_kw and any(kw in c_name for kw in matched_kw):
+            return c
+
+        if c_name and (c_name in raw or raw in c_name):
+            return c
+
+    return None
+
+def _get_standard_default_maxima(group, subject_name, student_group=None, target_total=None):
     if not group:
         return None
     if group == 'primary':
-        # PRIMARY scheme: every subject has a WRITTEN part and a separate টিউটোরিয়াল part.
-        #   written    = 100 (50 for drawing)
-        #   tutorial   = 30   -> stored in the mcq_marks column
-        # The tutorial is NOT added to the subject mark (the subject column, its grade and the
-        # GPA use written_marks only); it is added once to the grand total, so the overall
-        # "possible" must count it too (e.g. 4 subjects -> 4 x 130 = 520).
         s_low = (subject_name or '').lower()
         if any(w in s_low for w in ['অংকন', 'drawing', 'চিত্রাংকন']):
             return {'written': 50, 'mcq': 30, 'practical': 0}
@@ -285,7 +312,6 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
     if '/' in raw and student_group:
         parts = [p.strip() for p in raw.split('/')]
 
-        # Keywords for group detection
         SCI_KW = ['physics', 'chemistry', 'biology', 'higher math', 'পদার্থ', 'রসায়ন', 'জীব', 'উচ্চতর', 'bgs', 'bangladesh', 'বাংলাদেশ']
         COM_KW = ['accounting', 'finance', 'business', 'হিসাব', 'ফিন্যান্স', 'ব্যবসায়', 'বিজ্ঞান']
         ART_KW = ['history', 'geography', 'civics', 'economics', 'ইতিহাস', 'ভূগোল', 'পৌরনীতি', 'অর্থনীতি', 'বিজ্ঞান']
@@ -306,24 +332,20 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
         if target_part:
             s = target_part
         else:
-            s = parts[0] # Fallback to first part if no group match
+            s = parts[0]
 
-    # Remove contents inside parentheses
     s = re.sub(r"\s*\(.*?\)\s*", "", s).strip()
-    # Normalize spaces and punctuation
     s = re.sub(r"[-_.,]", " ", s).strip()
     s = " ".join(s.split())
 
     group_maxima = SECTION_MAXIMA.get(group, {})
     res = None
 
-    # 1. Exact match
     if s in group_maxima:
         res = group_maxima[s].copy()
 
     if not res:
-        # 2. Priority: Check for 2nd papers or specific complex names
-        if any(k in s for k in ["2nd", "second", "২য়", "২য়"]):
+        if any(k in s for k in ["2nd", "second", "২য়", "২য়", "দ্বিতীয়", "দ্বিতীয়"]):
             if "bangla" in s or "বাংলা" in s:
                 target = "bangla second paper"
                 if target in group_maxima: res = group_maxima[target].copy()
@@ -332,7 +354,6 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                 if target in group_maxima: res = group_maxima[target].copy()
 
     if not res:
-        # Priority 2: Check for Agriculture/Home Economics
         if any(k in s for k in ["কৃষি", "গার্হস্থ্য", "agri", "home ec"]):
             if "কৃষি" in s or "agri" in s:
                 target = "agriculture"
@@ -342,8 +363,7 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                 if target in group_maxima: res = group_maxima[target].copy()
 
     if not res:
-        # 3. Check for Paper 1
-        if any(k in s for k in ["1st", "first", "১ম"]):
+        if any(k in s for k in ["1st", "first", "১ম", "প্রথম"]):
             if "bangla" in s or "বাংলা" in s:
                 target = "bangla first paper"
                 if target in group_maxima: res = group_maxima[target].copy()
@@ -352,7 +372,6 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                 if target in group_maxima: res = group_maxima[target].copy()
 
     if not res:
-        # 4. Check for general keywords
         keywords_map = {
             'bangla': 'bangla first paper',
             'বাংলা': 'বাংলা প্রথম পত্র',
@@ -386,7 +405,6 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                     break
 
     if not res:
-        # 5. Final fallback
         for k, v in group_maxima.items():
             if k in s or s in k:
                 res = v.copy()
@@ -400,7 +418,6 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
             res['mcq'] = int(round(res.get('mcq', 0) * scale))
             res['practical'] = int(round(res.get('practical', 0) * scale))
 
-            # Adjust diff
             new_sum = res['written'] + res['mcq'] + res['practical']
             if new_sum != target_total:
                 diff = target_total - new_sum
@@ -408,3 +425,49 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                 elif res['mcq'] > 0: res['mcq'] += diff
 
     return res
+
+def get_subject_maxima(group, subject_name, student_group=None, target_total=None, school_id=None):
+    """
+    Returns the maxima dictionary for a given subject in a class group.
+    First checks if a school-specific SubjectMarkConfig exists for the given school.
+    If custom configuration is set for the school, it returns those configured maxima.
+    Otherwise, falls back to standard defaults.
+    """
+    if not group:
+        return None
+
+    if school_id and subject_name:
+        try:
+            from schools.models import SubjectMarkConfig
+            configs = list(SubjectMarkConfig.objects.filter(school_id=school_id))
+            if configs:
+                matched_cfg = _find_matching_subject_config(configs, group, subject_name)
+                if matched_cfg:
+                    w = matched_cfg.written_max
+                    m = matched_cfg.mcq_max
+                    p = matched_cfg.practical_max
+                    full = matched_cfg.full_marks
+
+                    if w is not None or m is not None or p is not None:
+                        return {
+                            'written': w if w is not None else 0,
+                            'mcq': m if m is not None else 0,
+                            'practical': p if p is not None else 0
+                        }
+                    elif full:
+                        std_dist = _get_standard_default_maxima(group, subject_name, student_group)
+                        if std_dist:
+                            std_total = sum(std_dist.values())
+                            if std_total > 0 and std_total != full:
+                                scale = float(full) / float(std_total)
+                                return {
+                                    'written': int(round(std_dist.get('written', 0) * scale)),
+                                    'mcq': int(round(std_dist.get('mcq', 0) * scale)),
+                                    'practical': int(round(std_dist.get('practical', 0) * scale))
+                                }
+                            return std_dist
+                        return {'written': full, 'mcq': 0, 'practical': 0}
+        except Exception as err:
+            print(f"Error querying SubjectMarkConfig for school {school_id}: {err}")
+
+    return _get_standard_default_maxima(group, subject_name, student_group, target_total)

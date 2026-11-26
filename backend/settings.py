@@ -32,7 +32,7 @@ if SENTRY_AVAILABLE and SENTRY_DSN:
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-only-for-local")
 
-DEBUG = os.environ.get("DEBUG", "True").lower() in ["true", "1"]
+DEBUG = False
 
 def _env_flag(key):
     v = os.environ.get(key)
@@ -47,12 +47,29 @@ SQLITE_PATH = BASE_DIR / "db.sqlite3"
 # Default to Postgres; allow explicit override to SQLite via USE_POSTGRES=0
 USE_POSTGRES = _env_flag("USE_POSTGRES") if os.environ.get("USE_POSTGRES") is not None else True
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '138.252.124.52', '103.112.62.72', 'bdapp.live', 'www.bdapp.live', 'api.bdapp.live']
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    '138.252.124.52',
+    '103.112.62.72',
+    'bdapp.live',
+    'www.bdapp.live',
+    'api.bdapp.live',
+    'bdedu.bd',
+    'www.bdedu.bd',
+    'bdedu.local',
+    '.bdedu.local',
+    '.bdedu.bd'
+]
 
 # CSRF Trusted Origins for production
 CSRF_TRUSTED_ORIGINS = [
     "https://bdapp.live",
     "https://www.bdapp.live",
+    "https://bdedu.bd",
+    "https://www.bdedu.bd",
+    "https://*.bdedu.bd",
+    "http://bdedu.bd",
     "http://138.252.124.52",
     "http://103.112.62.72",
 ]
@@ -188,7 +205,7 @@ USE_TZ = True
 
 STATIC_URL = '/backend-static/'
 STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'frontend', 'build', 'static'),
+    os.path.join(BASE_DIR, 'static'),
 ]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
@@ -276,8 +293,10 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     USE_X_FORWARDED_HOST = True
     USE_X_FORWARDED_PORT = True
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    CSRF_COOKIE_SAMESITE = 'Lax'
 
 # ============================
 # EMAIL SETTINGS

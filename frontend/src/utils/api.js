@@ -83,6 +83,18 @@ const smartOfflineFallback = async (config) => {
       let students = await db.students.toArray();
       const normalizeId = (val) => val != null ? String(val).replace(/\.0$/, '').trim() : '';
 
+      try {
+        const dummyBase = 'http://localhost';
+        const u = new URL(url, dummyBase);
+        const idsParam = u.searchParams.get('ids') || params.ids;
+        if (idsParam) {
+          const idList = String(idsParam).split(',').map(id => String(id).trim()).filter(Boolean);
+          if (idList.length > 0) {
+            students = students.filter(s => idList.includes(String(s.id)));
+          }
+        }
+      } catch (_) {}
+
       const targetId = normalizeId(targetSchoolId);
       if (targetId) {
         students = students.filter(s => {
@@ -311,31 +323,36 @@ api.interceptors.response.use(
     if (method === 'get') {
       if (!response.config._skipCache) {
         const cacheKey = getCacheKey(response.config);
-        // Local ক্যাশ লেখা ব্যাকগ্রাউন্ডে চালাই — বড় রেসপন্স (হাজার হাজার রো)
-        // সিঙ্ক করে Dexie-তে লিখলে পেজের লোডিং স্পিনার অনেকক্ষণ ঘুরতে থাকে।
+        // Local ক্যাশ লেখা ব্যাকগ্রাউন্ডে নন-ব্লকিংভাবে চালাই — যাতে UI থ্রেড হ্যাং না করে।
         try {
           if (response.data && (typeof response.data !== 'object' || Object.keys(response.data).length > 0)) {
-            Promise.resolve(cacheApiResponse(cacheKey, response.data)).catch(() => {});
+            setTimeout(() => {
+              Promise.resolve(cacheApiResponse(cacheKey, response.data)).catch(() => {});
 
-            // Also populate structured Dexie tables if list data is received
-            if (url.includes('/api/academics/students/')) {
-              const students = response.data?.results || (Array.isArray(response.data) ? response.data : null);
-              if (students) Promise.resolve(cacheData('students', students)).catch(() => {});
-            } else if (url.includes('/api/attendance/records/')) {
-              const records = response.data?.results || (Array.isArray(response.data) ? response.data : null);
-              if (records) Promise.resolve(cacheData('attendance', records)).catch(() => {});
-            } else if (url.includes('/api/results/results/')) {
-              const results = response.data?.results || (Array.isArray(response.data) ? response.data : null);
-              if (results) Promise.resolve(cacheData('results', results)).catch(() => {});
-            }
+              if (url.includes('/api/academics/students/')) {
+                const students = response.data?.results || (Array.isArray(response.data) ? response.data : null);
+                if (students) Promise.resolve(cacheData('students', students)).catch(() => {});
+              } else if (url.includes('/api/attendance/records/')) {
+                const records = response.data?.results || (Array.isArray(response.data) ? response.data : null);
+                if (records) Promise.resolve(cacheData('attendance', records)).catch(() => {});
+              } else if (url.includes('/api/results/results/')) {
+                const results = response.data?.results || (Array.isArray(response.data) ? response.data : null);
+                if (results) Promise.resolve(cacheData('results', results)).catch(() => {});
+              }
+            }, 0);
           }
         } catch (e) {
           console.warn('Cache write failed:', e);
         }
       }
     } else if (['post', 'put', 'patch', 'delete'].includes(method)) {
-      // Successful mutation on server: update local Dexie store
+      // Successful mutation on server: update local Dexie store and clear stale generic caches
       await optimisticallySaveMutation(url, method, response.data);
+      if (url.includes('/api/schools/') || url.includes('/api/academics/buildings/') || url.includes('/api/academics/rooms/')) {
+        try {
+          await db.genericCache.clear();
+        } catch (_) {}
+      }
     }
     return response;
   },

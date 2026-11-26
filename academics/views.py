@@ -586,24 +586,35 @@ class StudentProfileViewSet(CachedListMixin, viewsets.ModelViewSet):
             secid_param = p.getlist('section') or p.get('section')
             group = p.get('group')
             search = p.get('search')
-            roll = p.get('roll')
+            roll = p.get('roll') or p.get('roll_number')
 
             if cid and str(cid).isdigit():
                 queryset = queryset.filter(classroom_id=int(cid))
 
             if roll:
                 # Normalizing roll number (Convert Bengali to English)
-                roll = bengali_to_english_number(str(roll).strip())
-                clean_roll = re.sub(r'\s+', '', roll)
+                roll_str = bengali_to_english_number(str(roll).strip())
+                clean_roll = re.sub(r'\s+', '', roll_str)
+                digit_roll = re.sub(r'\D', '', roll_str)
+                clean_digit_roll = str(int(digit_roll)) if digit_roll and digit_roll.isdigit() else ''
 
-                # Use iexact for roll_number to avoid loose partial matches (e.g. 3 matching 63)
-                queryset = queryset.filter(
-                    Q(roll_number__iexact=roll) |
-                    Q(ssc_roll__iexact=roll) |
-                    Q(student_custom_id__iexact=roll) |
+                # Use iexact for roll_number to match exact roll or numeric equivalent (e.g. 5 matching 05 or 5)
+                q_roll = (
+                    Q(roll_number__iexact=roll_str) |
+                    Q(ssc_roll__iexact=roll_str) |
+                    Q(student_custom_id__iexact=roll_str) |
                     Q(roll_number__iexact=clean_roll) |
                     Q(ssc_roll__iexact=clean_roll)
                 )
+                if clean_digit_roll:
+                    formatted_padded = f"{int(clean_digit_roll):02d}"
+                    q_roll |= (
+                        Q(roll_number__iexact=clean_digit_roll) |
+                        Q(roll_number__iexact=formatted_padded) |
+                        Q(ssc_roll__iexact=clean_digit_roll)
+                    )
+
+                queryset = queryset.filter(q_roll)
 
             if search:
                 # Normalizing search (Convert Bengali to English if it looks like a number)

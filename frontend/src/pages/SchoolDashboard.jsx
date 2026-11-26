@@ -122,6 +122,7 @@ const SchoolDashboard = () => {
     { label: 'দৈনিক আদায় রেজিস্টার', icon: <ReceiptIcon />, key: 'daily-collection-register' },
     { label: 'ফি পরিশোধ', icon: <ReceiptIcon />, key: 'fee-receipt' },
     { label: 'রিসিট বই', icon: <ReceiptIcon />, key: 'receipt-book' },
+    { label: 'চেক', icon: <ReceiptIcon />, key: 'cheque' },
     { label: 'ব্যানবেইস',
       icon: (
         <Box component="img" src="/images/gov_logo.png"

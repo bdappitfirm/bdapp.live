@@ -129,6 +129,8 @@ class Result(models.Model):
     written_marks = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, default=None)
     mcq_marks = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, default=None)
     practical_marks = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, default=None)
+    ca_marks = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, default=None, verbose_name="Continuous Assessment")
+    hw_marks = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, default=None, verbose_name="Homework Marks")
     total_obtained = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     
     # Auto-calculated
@@ -151,7 +153,9 @@ class Result(models.Model):
         is_empty = (
             (self.written_marks is None or str(self.written_marks).strip() == '') and
             (self.mcq_marks is None or str(self.mcq_marks).strip() == '') and
-            (self.practical_marks is None or str(self.practical_marks).strip() == '')
+            (self.practical_marks is None or str(self.practical_marks).strip() == '') and
+            (self.ca_marks is None or str(self.ca_marks).strip() == '') and
+            (self.hw_marks is None or str(self.hw_marks).strip() == '')
         )
 
         if is_empty:
@@ -173,10 +177,27 @@ class Result(models.Model):
         wm = to_dec(self.written_marks)
         mm = to_dec(self.mcq_marks)
         pm = to_dec(self.practical_marks)
+        ca_val = to_dec(self.ca_marks) if self.ca_marks is not None and str(self.ca_marks).strip() != '' else None
+        hw_val = to_dec(self.hw_marks) if self.hw_marks is not None and str(self.hw_marks).strip() != '' else None
 
-        self.total_obtained = wm + mm + pm
-        
-        group = _class_group(getattr(self.examination.classroom, "name", None))
+        s_cmp = wm + mm + pm
+
+        exam_type = ''
+        school_annual_enabled = False
+        ca_max = 20
+        hw_max = 10
+        try:
+            if self.examination:
+                exam_type = normalize_db_exam_type(self.examination.name, self.examination.exam_type)
+                if self.examination.school:
+                    school_annual_enabled = getattr(self.examination.school, 'enable_annual_result', False)
+                    ca_max = getattr(self.examination.school, 'ca_max', 20)
+                    hw_max = getattr(self.examination.school, 'hw_max', 10)
+        except Exception:
+            pass
+
+        group = _class_group(getattr(self.examination.classroom, "name", None) if self.examination else None)
+        is_annual_with_ca_hw = (group in ['six_eight', 'six_ten']) or (exam_type == 'annual' and school_annual_enabled) or (ca_val is not None) or (hw_val is not None)
 
         # Fetch school-specific pass percentage if configured, default to 33.00
         pass_pct = 33.00
@@ -190,9 +211,20 @@ class Result(models.Model):
 
         if group == 'primary':
             wm_max = 50 if any(w in (self.subject.name or '').lower() for w in ['অংকন', 'drawing', 'চিত্রাংকন']) else 100
+            denom = Decimal(str(wm_max))
+
+            if is_annual_with_ca_hw:
+                cmp_contrib = (s_cmp / denom) * Decimal('70') if denom > 0 else Decimal('0')
+                ca_contrib = (ca_val / Decimal(str(ca_max))) * Decimal('20') if (ca_val is not None and ca_max > 0) else Decimal('0')
+                hw_contrib = (hw_val / Decimal(str(hw_max))) * Decimal('10') if (hw_val is not None and hw_max > 0) else Decimal('0')
+                self.total_obtained = Decimal(str(round(float(cmp_contrib + ca_contrib + hw_contrib), 2)))
+                percentage = float(self.total_obtained)
+            else:
+                self.total_obtained = s_cmp
+                percentage = (float(wm) / float(wm_max)) * 100 if wm_max > 0 else 0
+
             pass_threshold = Decimal(str(round(float(wm_max) * (pass_pct / 100.0))))
-            self.is_passed = wm >= pass_threshold
-            percentage = (float(wm) / float(wm_max)) * 100 if wm_max > 0 else 0
+            self.is_passed = wm >= pass_threshold or (is_annual_with_ca_hw and self.total_obtained >= Decimal('33.00'))
 
             if percentage >= 80: self.grade = 'A+'; self.gpa = Decimal('5.00')
             elif percentage >= 70: self.grade = 'A'; self.gpa = Decimal('4.00')
@@ -206,7 +238,6 @@ class Result(models.Model):
                 self.grade = 'F'
                 self.gpa = Decimal('0.00')
 
-            self.total_obtained = wm + mm + pm
             super().save(*args, **kwargs)
             return
 
@@ -217,7 +248,15 @@ class Result(models.Model):
                 _sg = (getattr(getattr(self, 'student', None), 'student_group', None) or '').lower() or None
         except Exception:
             _sg = None
-        maxima = get_subject_maxima(group, getattr(self.subject, "name", None), _sg) or {}
+        school_id = None
+        try:
+            if self.examination and self.examination.school_id:
+                school_id = self.examination.school_id
+            elif self.student and self.student.school_id:
+                school_id = self.student.school_id
+        except Exception:
+            pass
+        maxima = get_subject_maxima(group, getattr(self.subject, "name", None), _sg, school_id=school_id) or {}
         
         if maxima:
             wm_max = int(maxima.get("written", 0))
@@ -228,15 +267,18 @@ class Result(models.Model):
             mm_max = 0
             pm_max = 0
 
-        denom = Decimal(wm_max + mm_max + pm_max) if (wm_max or mm_max or pm_max) else Decimal(self.examination.total_marks)
-        percentage = (self.total_obtained / denom) * 100 if denom > 0 else 0
+        denom = Decimal(wm_max + mm_max + pm_max) if (wm_max or mm_max or pm_max) else Decimal(self.examination.total_marks if self.examination and self.examination.total_marks else 100)
 
-        # Pass/Fail logic: if all marks are None, it's NOT a fail, it's just no record/absent.
-        # But if we have a record, we usually want it to be a fail if it doesn't meet pass marks.
-        # UNLESS the user explicitly wants "Empty".
-
-        # Check if actually absent (all fields None)
-        is_empty = self.written_marks is None and self.mcq_marks is None and self.practical_marks is None
+        if is_annual_with_ca_hw:
+            cmp_denom = denom if denom > 0 else Decimal('100')
+            cmp_contrib = (s_cmp / cmp_denom) * Decimal('70')
+            ca_contrib = (ca_val / Decimal(str(ca_max))) * Decimal('20') if (ca_val is not None and ca_max > 0) else Decimal('0')
+            hw_contrib = (hw_val / Decimal(str(hw_max))) * Decimal('10') if (hw_val is not None and hw_max > 0) else Decimal('0')
+            self.total_obtained = Decimal(str(round(float(cmp_contrib + ca_contrib + hw_contrib), 2)))
+            percentage = float(self.total_obtained)
+        else:
+            self.total_obtained = s_cmp
+            percentage = (float(self.total_obtained) / float(denom)) * 100 if denom > 0 else 0
 
         # First, always calculate grade and GPA based on percentage
         if percentage >= 80:

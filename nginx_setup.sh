@@ -2,7 +2,18 @@
 cat <<'EOF' > /etc/nginx/sites-available/bdapp.live
 server {
     listen 80;
-    server_name bdapp.live www.bdapp.live;
+    server_name bdapp.live www.bdapp.live bdedu.bd www.bdedu.bd srhs.bdedu.bd *.bdedu.bd;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name bdapp.live www.bdapp.live bdedu.bd www.bdedu.bd srhs.bdedu.bd *.bdedu.bd;
+
+    ssl_certificate /etc/letsencrypt/live/bdedu.bd-0001/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/bdedu.bd-0001/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
     client_max_body_size 200M;
     client_body_timeout 300s;
@@ -16,10 +27,6 @@ server {
         log_not_found off;
     }
 
-    # CRITICAL: Service Worker + PWA Cache Buster
-    # Force the service worker script to always re-validate + instruct browser to clear its
-    # cache/storage when the service worker file changes. This is the #1 cause of "stuck UI"
-    # when new front-end code is deployed but browser keeps showing old code.
     location = /service-worker.js {
         alias /var/www/bdapp/frontend/build/service-worker.js;
         add_header Cache-Control "no-cache, no-store, must-revalidate, max-age=0";
@@ -27,9 +34,6 @@ server {
         add_header Pragma "no-cache";
     }
 
-    # CRITICAL: path must match Django settings STATIC_ROOT
-    # STATIC_ROOT = BASE_DIR / 'staticfiles'  where BASE_DIR = /var/www/bdapp
-    # So files live at /var/www/bdapp/staticfiles/
     location /static/ {
         alias /var/www/bdapp/staticfiles/;
         expires 0;
@@ -69,18 +73,12 @@ server {
         proxy_read_timeout 300s;
     }
 
-    # React SPA - serve static files from frontend/build, then fall back to index.html
     location / {
         root /var/www/bdapp/frontend/build;
         index index.html index.htm;
-
-        # EXTREMELY IMPORTANT: index.html must NEVER be cached long-term.
-        # If index.html is cached for hours, the browser keeps loading the OLD
-        # hashed filenames (main.50c3f1dd.js) which 404 / serve stale content.
         add_header Cache-Control "no-cache, no-store, must-revalidate, max-age=0";
         add_header Expires "0";
         add_header Pragma "no-cache";
-
         try_files $uri $uri/ /index.html;
     }
 }

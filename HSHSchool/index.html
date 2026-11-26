@@ -1,0 +1,2020 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>হযরত শাহজালাল উচ্চ বিদ্যালয় </title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+</head>
+<body>
+
+  <header style="background: #0275d8; color: #ffffff; padding: 15px 20px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; max-width: 1200px; margin: 0 auto;">
+      <div style="display: flex; align-items: center; gap: 15px; flex: 1; min-width: 280px;">
+        <img src="image/logo.png" alt="স্কুল লোগো" style="height: 85px; width: 85px; object-fit: contain; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">
+        <div>
+          <h1 style="font-size: 24px; margin: 0; color: #ffffff; font-weight: 700;">হযরত শাহজালাল উচ্চ বিদ্যালয়</h1>
+          <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">Hazrat Shahjalal High School</h2>
+          <p style="margin: 0; font-size: 13px; color: #e0f2fe;">মাস্টার বাজার, মতলব দ‌ক্ষিণ, চাঁদপুর। | স্থাপিত: ১৯৭০ ইং</p>
+        </div>
+      </div>
+      <div class="header-action-buttons" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; z-index: 100; pointer-events: auto;">
+        <a href="/school-admin/?school={{ school.id|default:1 }}" class="header-admin-btn" style="background: #b91c1c; color: white; padding: 9px 16px; border-radius: 25px; font-weight: 600; text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; position: relative; z-index: 101;">
+          <i class="fas fa-lock"></i> এডমিন লগইন
+        </a>
+        <a href="/school/{{ school.id|default:1 }}" class="header-software-btn" style="background: #16a34a; color: white; padding: 9px 16px; border-radius: 25px; font-weight: 600; text-decoration: none; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; position: relative; z-index: 101;">
+          <i class="fas fa-sign-in-alt"></i> সফটওয়ারে প্রবেশ
+        </a>
+      </div>
+    </div>
+  </header>
+
+
+<div class="container hero-flex">
+  <!-- বামপাশে ইমেজ -->
+  <div class="video-section">
+    <img src="image/2.jpeg" alt="হযরত শাহজালাল উচ্চ বিদ্যালয়" style="width: 100%; border-radius: 15px; box-shadow: var(--card-shadow); height: 400px; object-fit: contain; background-color: #f8fafc;">
+  </div>
+
+  <!-- মাঝখানে ইমেজ -->
+  <div class="middle-image">
+    <img src="image/9.jpeg" alt="হযরত শাহজালাল উচ্চ বিদ্যালয়" style="width: 100%; border-radius: 15px; box-shadow: var(--card-shadow); height: 400px; object-fit: cover;">
+  </div>
+
+  <!-- ডানপাশে নোটিশ -->
+<!-- Notice Board -->
+<div class="notice-section">
+  <h3 class="notice-title">📢 নোটিশ বোর্ড</h3>
+
+  <div class="notice-content">
+    <div class="scroll-wrapper">
+      <div class="scroll-text"><a href="pdfs/notice1.pdf" class="pdf-link">👉 ভর্তি বিজ্ঞপ্তি ২০২৬</a></div>
+      <div class="scroll-text"><a href="pdfs/rutine.jpg" class="pdf-link">👉 ক্লাস রুটিন</a></div>
+      <div class="scroll-text"><a href="pdfs/ELECTION%20(1).pdf" class="pdf-link">👉 ছুটির নোটিশ</a></div>
+      <div class="scroll-text"><a href="pdfs/notice4.pdf" class="pdf-link">👉 সাংস্কৃতিক অনুষ্ঠান</a></div>
+      <div class="scroll-text"><a href="pdfs/notice5.pdf" class="pdf-link">👉 এসএসসি ২০২৬ তথ্য</a></div>
+      <!-- চাইলে আরও নোটিশ যোগ করুন -->
+    </div>
+  </div>
+</div>
+
+
+</div>
+
+
+<!-- PDF Popup Modal -->
+<div id="pdfModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <iframe id="pdfFrame" src="" width="100%" height="600px"></iframe>
+  </div>
+</div>
+
+
+
+
+  <!-- Notice Ticker -->
+  <section class="card" aria-label="নোটিশ বোর্ড" style="padding: 15px;">
+    <div class="notice-ticker">
+      <span class="notice-icon pulse">📢</span>
+      <div class="notice-text">
+        <div>হযরত শাহজালাল উচ্চ বিদ্যালয় এর ওয়েবসাইটে আপনাকে স্বাগতম | হযরত শাহজালাল উচ্চ বিদ্যালয় একটি স্বনামধন্য শিক্ষাপ্রতিষ্ঠান। | ১৯৭০ সালে প্রতিষ্ঠিত এই প্রতিষ্ঠানটি সুনামের সঙ্গে শিক্ষার্থীদের সেবা দিয়ে আসছে। | এখানে বিজ্ঞান, মানবিক ও বাণিজ্য বিভাগে পাঠদান করা হয়। বিদ্যালয়ে দক্ষ ও অভিজ্ঞ শিক্ষকবৃন্দ পাঠদান করে থাকেন।</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- প্রতিষ্ঠান পরিচিতি -->
+  <section id="about" class="card" aria-label="প্রতিষ্ঠান পরিচিতি">
+    <h2><i class="fas fa-university"></i> প্রতিষ্ঠান পরিচিতি</h2>
+
+    <div class="schedule-box" style="background: #f0f7ff; border-left: 6px solid var(--secondary-color);">
+      <h4 style="color: var(--primary-color); margin-bottom: 10px;"><i class="fas fa-history"></i> প্রতিষ্ঠাকাল</h4>
+      <p style="margin: 0;">চাঁদপুর জেলার মতলব দক্ষিণ উপজেলার পিংড়া গ্রামে মাস্টার বাজারে অবস্থিত <strong>“হযরত শাহজালাল উচ্চ বিদ্যালয়”</strong> অত্র অঞ্চলের একটি অন্যতম প্রাচীন ও স্বনামধন্য শিক্ষা প্রতিষ্ঠান। প্রতিষ্ঠানটি ১৯৭০ সালে প্রতিষ্ঠিত হয় এবং ১৯৭৩ সালে মাধ্যমিক স্তরের স্বীকৃতি লাভ করে।</p>
+    </div>
+
+    <div class="schedule-box" style="background: #fdf4ff; border-left: 6px solid #d946ef;">
+      <h4 style="color: #701a75; margin-bottom: 10px;"><i class="fas fa-bullseye"></i> লক্ষ্য ও উদ্দেশ্য</h4>
+      <p style="margin: 0;">প্রতিষ্ঠালগ্ন থেকেই এই বিদ্যালয়টি শিক্ষার আলো ছড়িয়ে আসছে। আমাদের লক্ষ্য হলো শিক্ষার্থীদের মানসম্মত শিক্ষা প্রদানের মাধ্যমে সুনাগরিক হিসেবে গড়ে তোলা। বিদ্যালয়টিতে বর্তমানে বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা শাখায় পাঠদান করা হয়। দক্ষ ও অভিজ্ঞ শিক্ষক মণ্ডলীর তত্ত্বাবধানে শিক্ষার্থীরা নিয়মিত ভালো ফলাফল অর্জন করে আসছে।</p>
+    </div>
+
+    <div class="schedule-box" style="background: #fffbeb; border-left: 6px solid #f59e0b;">
+      <h4 style="color: #92400e; margin-bottom: 10px;"><i class="fas fa-building"></i> ভৌত অবকাঠামো</h4>
+      <p style="margin: 0;">বিদ্যালয়টিতে আধুনিক সুযোগ-সুবিধা সম্বলিত শ্রেণীকক্ষ, বিজ্ঞানাগার এবং একটি সমৃদ্ধ আইসিটি ল্যাব রয়েছে। শিক্ষার্থীদের সহশিক্ষা কার্যক্রমের জন্য রয়েছে বিশাল খেলার মাঠ।</p>
+    </div>
+
+    <img src="image/7.jpeg" alt="হযরত শাহজালাল উচ্চ বিদ্যালয়" class="about-img" />
+  </section>
+
+<!-- শুভেচ্ছা বার্তা সেকশন -->
+<section class="greeting-section" style="padding: 40px 20px; background: #fff;">
+  <h2 style="text-align: center; color: var(--primary-color); margin-bottom: 40px;">
+    <i class="fas fa-comments"></i> প্রতিষ্ঠানের বাণী ও শুভেচ্ছা
+  </h2>
+
+  <div class="greeting-wrapper" style="
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+    justify-content: center;
+    width: 100%;
+  ">
+    <!-- সভাপতির শুভেচ্ছা বার্তা -->
+    <div class="greeting-card" style="
+      flex: 1 1 450px;
+      background: #fffbf5;
+      padding: 30px;
+      border-top: 5px solid #e67300;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+      position: relative;
+    ">
+      <i class="fas fa-quote-left" style="position: absolute; top: 20px; right: 20px; font-size: 2rem; color: rgba(230, 115, 0, 0.1);"></i>
+      <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
+        <img src="image/logo.png" alt="সভাপতি" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid #e67300;">
+        <div>
+          <h3 style="color: #b35000; margin: 0;">সভাপতির শুভেচ্ছা বার্তা</h3>
+          <p style="margin: 0; color: #e67300; font-weight: bold;">মোহাম্মদ নেয়ামুল হোসাইন তুহিন</p>
+        </div>
+      </div>
+      <p style="font-size: 1.05rem; text-align: justify; color: #444; line-height: 1.7;">
+        হযরত শাহজালাল উচ্চ বিদ্যালয় প্রতিষ্ঠার পর থেকে শিক্ষার আলো ছড়িয়ে চলেছে এই প্রতিষ্ঠানটি।
+        আমি গর্বিত এই বিদ্যালয়ের সভাপতি হিসেবে দায়িত্ব পালন করার সুযোগ পেয়ে। শিক্ষার গুণগত মান
+        উন্নয়নের পাশাপাশি আমাদের লক্ষ্য হলো—প্রতিটি শিক্ষার্থীকে একজন দায়িত্বশীল, জ্ঞানী এবং 
+        মানবিক নাগরিক হিসেবে গড়ে তোলা। বিদ্যালয়ের উন্নয়ন শুধু প্রশাসনিক পর্যায়ে সীমাবদ্ধ না রেখে, 
+        আমরা অভিভাবক ও সমাজের সকল স্তরের সহযোগিতা প্রত্যাশা করি। সকলের সম্মিলিত প্রচেষ্টায় 
+        আমরা এই প্রতিষ্ঠানকে আরও সমৃদ্ধ ও আধুনিক করে গড়ে তুলতে পারি। আসুন, একসাথে শিক্ষার 
+        আলো ছড়িয়ে দিই সমাজের প্রতিটি স্তরে।
+      </p>
+      <div style="margin-top: 20px; border-top: 1px solid #ffe8cc; padding-top: 15px; font-size: 0.9rem; color: #666;">
+        <strong>সভাপতি</strong><br>
+        হযরত শাহজালাল উচ্চ বিদ্যালয়।<br>
+        মাস্টার বাজার, মতলব দক্ষিণ, চাঁদপুর।
+      </div>
+    </div>
+
+    <!-- প্রধান শিক্ষকের শুভেচ্ছা বার্তা -->
+    <div class="greeting-card" style="
+      flex: 1 1 450px;
+      background: #f5faff;
+      padding: 30px;
+      border-top: 5px solid var(--secondary-color);
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+      position: relative;
+    ">
+      <i class="fas fa-quote-left" style="position: absolute; top: 20px; right: 20px; font-size: 2rem; color: rgba(2, 117, 216, 0.1);"></i>
+      <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
+        <img src="image/nasir.jpeg" alt="প্রধান শিক্ষক" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--secondary-color);">
+        <div>
+          <h3 style="color: var(--primary-color); margin: 0;">প্রধান শিক্ষকের শুভেচ্ছা বার্তা</h3>
+          <p style="margin: 0; color: var(--secondary-color); font-weight: bold;">মোঃ নাসির উদ্দিন তপদার</p>
+        </div>
+      </div>
+      <p style="font-size: 1.05rem; text-align: justify; color: #444; line-height: 1.7;">
+        হযরত শাহজালাল উচ্চ বিদ্যালয় একটি আলোকিত বিদ্যাপীঠ, যেখানে জ্ঞানার্জনের মাধ্যমে শিক্ষার্থীরা গড়ে ওঠে মানবিক
+        গুণসম্পন্ন নাগরিক হিসেবে। আমি বিশ্বাস করি, সুশৃঙ্খল পরিবেশ, আন্তরিক পাঠদান এবং
+        শিক্ষার্থীদের প্রতি ভালবাসা ও দায়িত্ববোধই একটি সফল শিক্ষাপ্রতিষ্ঠানের মূল চাবিকাঠি।
+        আমাদের শিক্ষকরা শুধু পাঠদানেই সীমাবদ্ধ নন, তারা শিক্ষার্থীদের নৈতিকতা, মূল্যবোধ এবং
+        ভবিষ্যৎ গঠনের প্রতিও সমান যত্নশীল। আমি সকল অভিভাবক, শিক্ষক, শিক্ষার্থী ও শুভানুধ্যায়ীদের
+        আন্তরিক ধন্যবাদ জানাই আমাদের সঙ্গে থাকার জন্য। একসাথে আমরা গড়ে তুলবো একটি আদর্শ ও
+        প্রগতিশীল সমাজ। আমি সংশ্লিষ্ট সকলের উন্নতি ও সুস্বাস্থ্য কামনা করছি ।
+      </p>
+      <div style="margin-top: 20px; border-top: 1px solid #d9eefa; padding-top: 15px; font-size: 0.9rem; color: #666;">
+        <strong>প্রধান শিক্ষক</strong><br>
+        হযরত শাহজালাল উচ্চ বিদ্যালয়।
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+
+  <!-- মোবাইল রেস্পন্সিভ সাপোর্ট -->
+  <style>
+    @media (max-width: 768px) {
+      .greeting-wrapper > .greeting-card {
+        flex: 1 1 100% !important;
+      }
+    }
+    /* Statistics & Contact Sections */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .stats div {
+      background: linear-gradient(135deg, #f0faff 0%, #e0f2fe 100%);
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      transition: 0.3s;
+      border: 1px solid #bae6fd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats div:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--card-shadow);
+      background: white;
+    }
+
+    .stats i {
+      font-size: 2.5rem;
+      color: var(--primary-color);
+    }
+
+    .contact-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      background: #f8fafc;
+      border-radius: 12px;
+      transition: 0.3s;
+    }
+
+    .contact-item:hover {
+      background: #f1f5f9;
+      transform: translateX(10px);
+    }
+
+    .contact-item i {
+      font-size: 1.5rem;
+      color: var(--secondary-color);
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    /* Results & Search Enhancements */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .result-item {
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 12px;
+      border-left: 5px solid var(--primary-color);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+
+    .pass-rate-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .pass-rate-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--secondary-color), #10b981);
+    }
+
+    .board-results {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f0f9ff;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .board-links {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .board-btn {
+      background: white;
+      color: var(--primary-color);
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid var(--primary-color);
+      transition: 0.3s;
+    }
+
+    .board-btn:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .link-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .quick-link-card {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      text-decoration: none;
+      color: #334155;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      transition: 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-link-card:hover {
+      background: var(--primary-color);
+      color: white;
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .quick-link-card i {
+      font-size: 1.5rem;
+      color: var(--secondary-color);
+    }
+
+    .quick-link-card:hover i {
+      color: white;
+    }
+
+    /* Recognition, Students & Branches Styling */
+    .recognition-box {
+      background: #fffbea;
+      border: 1px solid #fef3c7;
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      color: #92400e;
+    }
+
+    .recognition-box i {
+      font-size: 2rem;
+      color: #f59e0b;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .info-card {
+      background: #f1f5f9;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      transition: 0.3s;
+    }
+
+    .info-card:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .info-card i {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      display: block;
+      color: var(--secondary-color);
+    }
+
+    .info-card:hover i {
+      color: white;
+    }
+
+    .info-card .count {
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .branch-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 15px;
+      justify-content: center;
+    }
+
+    .branch-item {
+      background: white;
+      border: 1px solid var(--primary-color);
+      color: var(--primary-color);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .branch-item i {
+      color: var(--secondary-color);
+    }
+
+    /* List and Card Enhancements */
+    .feature-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .feature-list li {
+      padding: 12px 15px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: 0.3s;
+      border-left: 4px solid var(--secondary-color);
+    }
+
+    .feature-list li:hover {
+      transform: translateX(5px);
+      background: #f1f5f9;
+    }
+
+    .feature-list i {
+      color: var(--secondary-color);
+      font-size: 1.1rem;
+    }
+
+    .schedule-box {
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .schedule-box h4 {
+      color: #166534;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+
+<!-- ব্যবস্থাপনা কমিটি -->
+
+
+<section id="management-committee" class="card" aria-label="ব্যবস্থাপনা কমিটির সদস্যগণ">
+    <h2><i class="fas fa-chalkboard-teacher"></i> ব্যবস্থাপনা কমিটিঃ</h2>
+    <div class="teacher-grid">
+      <div class="teacher-card" tabindex="0">
+        <img src="image/logo.png" alt="মোহাম্মদ নেয়ামুল হোসাইন তুহিন" />
+        <p><strong> <b>সভাপতিঃ<br /></b> মোহাম্মদ নেয়ামুল হোসাইন তুহিন </strong></p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/nasir.jpeg" alt="মোঃ নাসির উদ্দিন তপদার" />
+        <p><strong> <b>সদস্য সচিবঃ<br /></b> মোঃ নাসির উদ্দিন তপদার </strong></p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/logo.png" alt="আব্দুল হামিদ মজুমদার" />
+        <p><strong> <b>শিক্ষক প্রতিনিধিঃ<br /></b> আব্দুল হামিদ মজুমদার </strong></p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/logo.png" alt="আমেনা আক্তার মনি" />
+        <p><strong> <b>অভিভাবক প্রতিনিধিঃ<br /></b> আমেনা আক্তার মনি </strong></p>
+      </div>
+    </div>
+  </section>
+
+
+
+
+
+
+
+  <!-- অনুমোদন ও স্বীকৃতি -->
+  <section id="recognition" class="card" aria-label="পাঠদানের অনুমতি ও স্বীকৃতি">
+    <h2><i class="fas fa-certificate"></i> পাঠদানের অনুমতি ও স্বীকৃতি</h2>
+    <div class="recognition-box">
+      <i class="fas fa-award"></i>
+      <div>
+        <p style="margin:0; font-weight: bold; font-size: 1.1rem;">শিক্ষা মন্ত্রণালয় কর্তৃক অনুমোদিত ও স্বীকৃত</p>
+        <p style="margin:0;">EIIN: 103860 | প্রতিটি শ্রেণির জন্য নির্ধারিত পাঠ্যক্রম মেনে চলা হয়।</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- শ্রেণি ও শিক্ষার্থী সংখ্যা -->
+  <section id="students-info" class="card" aria-label="শ্রেণি ও শিক্ষার্থী সংখ্যা">
+    <h2><i class="fas fa-users"></i> শ্রেণি ও শিক্ষার্থী সংখ্যা</h2>
+    <p>বিদ্যালয়ে ৬ষ্ঠ থেকে ১০ম শ্রেণি পর্যন্ত শিক্ষা প্রদান করা হয়।</p>
+    <div class="info-grid">
+      <div class="info-card">
+        <i class="fas fa-user-graduate"></i>
+        <div class="count">৭৪৫ জন</div>
+        <div>মোট শিক্ষার্থী</div>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-male"></i>
+        <div class="count">৩০৯ জন</div>
+        <div>ছেলে</div>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-female"></i>
+        <div class="count">৪৩৬ জন</div>
+        <div>মেয়ে</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- অনুমোদিত শাখা -->
+  <section id="branches" class="card" aria-label="অনুমোদিত শাখা">
+    <h2><i class="fas fa-list-alt"></i> অনুমোদিত শাখা</h2>
+    <div class="info-grid">
+      <div class="info-card">
+        <i class="fas fa-microscope"></i>
+        <div class="count">বিজ্ঞান</div>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-book-open"></i>
+        <div class="count">মানবিক</div>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-calculator"></i>
+        <div class="count">ব্যবসায় শিক্ষা</div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- শিক্ষকমণ্ডলী -->
+  <section id="teachers" class="card" aria-label="শিক্ষকমণ্ডলী">
+    <h2><i class="fas fa-chalkboard-teacher"></i> শিক্ষকমণ্ডলী</h2>
+    <div class="teacher-grid">
+      <div class="teacher-card" tabindex="0">
+        <img src="image/nasir.jpeg" alt="মোঃ নাসির উদ্দিন তপদার" loading="lazy" />
+        <p><strong> মোঃ নাসির উদ্দিন তপদার </strong><br />প্রধান শিক্ষক<br />মোবাইল: 01716818122</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/nirmal.png" alt="নির্মাল মন্ডল" loading="lazy" />
+        <p><strong> নির্মাল মন্ডল </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/rubel.jpeg" alt="জনাব রুবেল" loading="lazy" />
+        <p><strong> জনাব রুবেল </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/robiul.jpeg" alt="জনাব রবিউল" loading="lazy" />
+        <p><strong> জনাব রবিউল </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/shampa.jpeg" alt="শামপা আক্তার" loading="lazy" />
+        <p><strong> শামপা আক্তার </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/shumon.jpeg" alt="জনাব সুমন" loading="lazy" />
+        <p><strong> জনাব সুমন </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/sobhan.jpeg" alt="জনাব সোবহান" loading="lazy" />
+        <p><strong> জনাব সোবহান </strong><br />সহকারী শিক্ষক</p>
+      </div>
+        <div class="teacher-card" tabindex="0">
+        <img src="image/habibur.jpeg" alt="জনাব হাবিবুর" loading="lazy" />
+        <p><strong> জনাব হাবিবুর </strong><br />সহকারী শিক্ষক</p>
+      </div>
+    </div>
+  </section>
+
+<!-- ক্লাস রুটিন -->
+<section id="routine" class="card" aria-label="ক্লাস রুটিন">
+  <h2><i class="fas fa-clock"></i> ক্লাস রুটিন</h2>
+  <p>সকাল ১০টা থেকে বিকাল ৪টা পর্যন্ত ক্লাস চলে। ক্লাসের সময়: প্রথম ঘণ্টা ৫০ মিনিট, অন্যান্য ঘণ্টা ৪৫ মিনিট এবং বিরতি ৫৫ মিনিট। শুক্র ও শনিবার সাপ্তাহিক ছুটি।</p>
+
+  <!-- রুটিন ডাউনলোড লিঙ্ক -->
+  <a href="pdfs/rutine.jpg" download class="download-button">
+    <i class="fas fa-download"></i> রুটিন ডাউনলোড করুন (PDF)
+  </a>
+</section>
+
+
+  <!-- ফলাফল -->
+  <section id="results" class="card" aria-label="ফলাফল">
+    <h2><i class="fas fa-clipboard-check"></i> ফলাফল</h2>
+    <p>সাম্প্রতিক পাবলিক পরীক্ষার ফলাফল (এসএসসি):</p>
+
+    <div class="results-grid">
+      <div class="result-item">
+        <div class="result-header">
+          <span>এসএসসি ২০২৪</span>
+          <span>৮৩%</span>
+        </div>
+        <div class="pass-rate-bar">
+          <div class="pass-rate-fill" style="width: 83%;"></div>
+        </div>
+      </div>
+
+      <div class="result-item">
+        <div class="result-header">
+          <span>এসএসসি ২০২৫</span>
+          <span>৭০%</span>
+        </div>
+        <div class="pass-rate-bar">
+          <div class="pass-rate-fill" style="width: 70%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-results">
+      <strong><i class="fas fa-external-link-alt"></i> ফলাফল দেখুনঃ কুমিল্লা বোর্ড</strong>
+      <div class="board-links">
+        <a href="https://result19.comillaboard.gov.bd/2025/individual/" class="board-btn" target="_blank">SSC Result</a>
+        <a href="https://hscresult.comillaboard.gov.bd/h24/" class="board-btn" target="_blank">HSC Result</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- অনুসন্ধানঃ প্রয়োজনীয় ওয়েবসাইটসমূহ -->
+  <section id="search" class="card" aria-label="অনুসন্ধান">
+    <h2><i class="fas fa-search"></i> প্রয়োজনীয় ওয়েবসাইটসমূহ (Quick Links)</h2>
+    <div class="link-grid">
+      <a href="https://comillaboard.portal.gov.bd/" class="quick-link-card" target="_blank">
+        <i class="fas fa-university"></i>
+        কুমিল্লা বোর্ড
+      </a>
+      <a href="https://dshe.gov.bd/" class="quick-link-card" target="_blank">
+        <i class="fas fa-graduation-cap"></i>
+        মাউশি (DSHE)
+      </a>
+      <a href="https://www.emis.gov.bd/emis" class="quick-link-card" target="_blank">
+        <i class="fas fa-database"></i>
+        EMIS Portal
+      </a>
+      <a href="https://banbeis.gov.bd/" class="quick-link-card" target="_blank">
+        <i class="fas fa-chart-line"></i>
+        Banbeis
+      </a>
+      <a href="https://hsp.pmeat.gov.bd/HSP-MIS/login" class="quick-link-card" target="_blank">
+        <i class="fas fa-hand-holding-usd"></i>
+        HSP-MIS (উপবৃত্তি)
+      </a>
+      <a href="https://nctb.gov.bd/" class="quick-link-card" target="_blank">
+        <i class="fas fa-book-open"></i>
+        NCTB (পাঠ্যপুস্তক)
+      </a>
+    </div>
+  </section>
+
+
+  <!-- ভর্তি তথ্য -->
+  <section id="admission" class="card" aria-label="ভর্তি তথ্য">
+    <h2><i class="fas fa-user-plus"></i> ভর্তি তথ্য</h2>
+    <div class="recognition-box" style="margin-bottom: 20px; background: #f0f9ff; border-color: #bee3f8; color: #2c5282;">
+      <i class="fas fa-calendar-check" style="color: #3182ce;"></i>
+      <div>
+        <p style="margin:0; font-weight: bold;">ভর্তি সময়কাল</p>
+        <p style="margin:0;">ষষ্ঠ শ্রেণিতে ডিসেম্বর মাসের শেষ সপ্তাহ থেকে ভর্তি কার্যক্রম শুরু হয়।</p>
+      </div>
+    </div>
+
+    <p><strong>ভর্তির জন্য প্রয়োজনীয় কাগজপত্র:</strong></p>
+    <ul class="feature-list">
+      <li><i class="fas fa-check-circle"></i> শিক্ষার্থীর জন্ম সনদের কপি</li>
+      <li><i class="fas fa-check-circle"></i> শিক্ষার্থীর ইংরেজী অনলাইন জন্ম সনদের কপি</li>
+      <li><i class="fas fa-check-circle"></i> পূর্ববর্তী শ্রেণির ফলাফলের কপি</li>
+      <li><i class="fas fa-check-circle"></i> শিক্ষার্থীর ২ কপি পাসপোর্ট সাইজ ছবি</li>
+      <li><i class="fas fa-check-circle"></i> পিতা-মাতার জাতীয় পরিচয় পত্রের ফটোকপি এবং পাসপোর্ট সাইজের ছবি</li>
+    </ul>
+  </section>
+
+  <!-- সহশিক্ষা কার্যক্রম -->
+  <section id="co-curricular" class="card" aria-label="সহশিক্ষা কার্যক্রম">
+    <h2><i class="fas fa-paint-brush"></i> সহশিক্ষা কার্যক্রম</h2>
+    <p>শিক্ষার্থীদের মানসিক ও শারীরিক বিকাশের জন্য আমাদের বিদ্যালয়ে বিভিন্ন সহশিক্ষা কার্যক্রম পরিচালিত হয়:</p>
+
+    <div class="info-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));">
+      <div class="info-card" style="text-align: left; padding: 20px;">
+        <i class="fas fa-running"></i>
+        <strong>ক্রীড়া ও স্কাউটিং</strong>
+        <p style="font-size: 0.9rem; margin-top: 5px;">বার্ষিক ক্রীড়া, স্কাউট, গার্লস গাইড এবং রেড ক্রিসেন্ট কার্যক্রম। দায়িত্বে: জনাব নাজমুল হাসান ও জনাব সেকান্তর আলী (স্কাউট), চন্দনা রাণী দাস (গার্লস গাইড)।</p>
+      </div>
+      <div class="info-card" style="text-align: left; padding: 20px;">
+        <i class="fas fa-microphone-alt"></i>
+        <strong>সাংস্কৃতিক ও বিতর্ক</strong>
+        <p style="font-size: 0.9rem; margin-top: 5px;">বই পড়া, বিতর্ক, চিত্রাঙ্কন ও সাংস্কৃতিক অনুষ্ঠান। নেতৃত্বে: জনাব ছালেহ আহাম্মাদ।</p>
+      </div>
+      <div class="info-card" style="text-align: left; padding: 20px;">
+        <i class="fas fa-pray"></i>
+        <strong>ধর্মীয় অনুষ্ঠান</strong>
+        <p style="font-size: 0.9rem; margin-top: 5px;">মিলাদ ও দোয়া মাহফিলসমূহ নিয়মিত পরিচালিত হয়। নেতৃত্বে: জনাব মুহাম্মদ আবদুর রহমান পাটওয়ারী।</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- পরীক্ষার সময়সূচি -->
+  <section id="exam-schedule" class="card" aria-label="পরীক্ষার সময়সূচি">
+    <h2><i class="fas fa-calendar-alt"></i> পরীক্ষার সময়সূচি</h2>
+
+    <div class="schedule-box">
+      <h4><i class="fas fa-star"></i> বিশেষ মূল্যায়ন</h4>
+      <p>ষ্মান্মাসিক পরীক্ষা এবং বার্ষিক পরীক্ষার পূর্ববর্তী সময়ে মোট দুবার বিশেষ মূল্যায়ন গ্রহণ করা হয়।</p>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <i class="fas fa-file-invoice"></i>
+        <div>ষ্মান্মাসিক পরীক্ষা</div>
+        <small>শিক্ষা মন্ত্রাণালয়ের নির্ধারিত সময়ে</small>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-user-edit"></i>
+        <div>নির্বাচনী পরীক্ষা</div>
+        <small>এসএসসি পরীক্ষার্থীদের জন্য</small>
+      </div>
+      <div class="info-card">
+        <i class="fas fa-file-alt"></i>
+        <div>বার্ষিক পরীক্ষা</div>
+        <small>শিক্ষা মন্ত্রাণালয়ের নির্ধারিত সময়ে</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- লাইব্রেরি তথ্য -->
+  <section id="library" class="card" aria-label="লাইব্রেরি তথ্য">
+    <h2><i class="fas fa-book"></i> লাইব্রেরি তথ্য</h2>
+    <div class="recognition-box" style="background: #fff; border-left: 6px solid var(--secondary-color); box-shadow: var(--card-shadow);">
+      <i class="fas fa-book-reader" style="font-size: 3rem; color: var(--secondary-color);"></i>
+      <div>
+        <p>লাইব্রেরিতে বিভিন্ন বিষয়ের পাঠ্যপুস্তক, উপন্যাস ও গবেষণামূলক বই রয়েছে। শিক্ষার্থীরা সাপ্তাহিক ভিত্তিতে বই ধার নিয়ে পাঠ করতে পারে।</p>
+        <p style="margin-top: 10px; font-weight: bold; color: var(--primary-color);">
+          <i class="fas fa-user-tie"></i> লাইব্রেরিয়ান: জনাব সঞ্জয় কুমার দাস
+        </p>
+      </div>
+    </div>
+  </section>
+<!-- কম্পিউটার ল্যাব তথ্য -->
+<section id="computer" class="card" aria-label="কম্পিউটার ল্যাব তথ্য">
+  <h2><i class="fas fa-desktop"></i> কম্পিউটার ল্যাব তথ্য</h2>
+
+  <!-- একাধিক ছবি -->
+  <div class="teacher-grid">
+    <div class="gallery-item" onclick="openPopup('pdfs/computerlab.png')">
+      <img src="pdfs/computerlab.png" alt="কম্পিউটার ল্যাব ১" style="width:100%; border-radius:15px;"/>
+    </div>
+    <div class="gallery-item" onclick="openPopup('image/1.jpeg')">
+      <img src="image/9.jpeg" alt="কম্পিউটার ল্যাব ২" style="width:100%; border-radius:15px;"/>
+    </div>
+    <div class="gallery-item" onclick="openPopup('image/2.jpeg')">
+      <img src="image/8.jpeg" alt="কম্পিউটার ল্যাব ৩" style="width:100%; border-radius:15px;"/>
+    </div>
+  </div>
+
+  <p style="margin-top:20px;">অত্র প্রতিষ্ঠানটি ২০১৫ ইং সালে একটি আধুনিক কম্পিউটার ল্যাব গড়ে তোলে। যেখানে ১৭টি কম্পিউটার,
+      প্রজেক্টর, মনিটরসহ মাল্টিমিডিয়া ক্লাসের জন্য উপযোগী একটি আইসিটিডি ডিজিটাল ল্যাব রয়েছে।
+      যেখানে অত্র প্রতিষ্ঠানের শিক্ষার্থীরা যুগপোযোগী শিক্ষার্থী হিসেবে গড়ে উঠছে। একজন যোগ্য কম্পিউটার ল্যাব অপারেটর
+      জনাব নির্মল কর্মরত আছেন।</p>
+</section>
+
+
+  <!-- শিক্ষার্থী অর্জন -->
+  <section id="achievements" class="card" aria-label="শিক্ষার্থী অর্জন">
+    <h2><i class="fas fa-trophy"></i> শিক্ষার্থী অর্জন</h2>
+    <div class="teacher-grid">
+      <div class="gallery-item" onclick="openPopup('image/10.jpeg')">
+        <img src="image/4.jpeg" alt="পুরস্কার গ্রহণ" style="width:100%; border-radius:15px;"/>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/11.jpeg')">
+        <img src="image/11.jpeg" alt="পুরস্কার প্রদান" style="width:100%; border-radius:15px;"/>
+      </div>
+    </div>
+    <ul style="margin-top:20px;">
+      <li>শীতকালীন জেলা ক্রিড়া প্রতিযোগীতার দৌড় প্রতিযোগীতায় ১ম স্থান-২০২৪</li>
+      <li>জেলা ক্রিড়া প্রতিযোগীতায়(ফুটবল) - রানার্সআপ-২০১৫</li>
+      <li>বিতর্ক প্রতিযোগীতায় ১ম স্থান(মেহেদী হাসান)-২০১৮</li>
+    </ul>
+  </section>
+
+  <!-- ছবি গ্যালারি -->
+  <section id="gallery" class="card" aria-label="ছবি গ্যালারি">
+    <h2><i class="fas fa-image"></i> ছবি গ্যালারি</h2>
+    <div class="gallery-grid">
+      <div class="gallery-item" onclick="openPopup('image/1.jpeg')">
+        <img src="image/1.jpeg" alt="School Activity 1" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/2.jpeg')">
+        <img src="image/2.jpeg" alt="School Activity 2" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/3.jpeg')">
+        <img src="image/3.jpeg" alt="School Activity 3" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/4.jpeg')">
+        <img src="image/4.jpeg" alt="School Activity 4" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/5.jpeg')">
+        <img src="image/5.jpeg" alt="School Activity 5" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/6.jpeg')">
+        <img src="image/6.jpeg" alt="School Activity 6" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/7.jpeg')">
+        <img src="image/7.jpeg" alt="School Activity 7" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/8.jpeg')">
+        <img src="image/8.jpeg" alt="School Activity 8" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/9.jpeg')">
+        <img src="image/9.jpeg" alt="School Activity 9" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/10.jpeg')">
+        <img src="image/10.jpeg" alt="School Activity 10" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('image/11.jpeg')">
+        <img src="image/11.jpeg" alt="School Activity 11" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+      <div class="gallery-item" onclick="openPopup('pdfs/gallery5.jpg')">
+        <img src="pdfs/gallery5.jpg" alt="Gallery 5" loading="lazy" />
+        <div class="gallery-overlay"><i class="fas fa-search-plus"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scroll to Top Button -->
+  <div id="scrollTop" onclick="window.scrollTo(0,0)"><i class="fas fa-chevron-up"></i></div>
+
+
+  <!-- অভিযোগ নিষ্পত্তি কর্মকর্তা -->
+  <section id="contact-officer" class="card" aria-label="অভিযোগ নিষ্পত্তি কর্মকর্তা">
+    <h2><i class="fas fa-user-shield"></i> অভিযোগ নিষ্পত্তি কর্মকর্তা</h2>
+    <div class="contact-item officer-card" style="width: 100%; padding: 30px; gap: 40px; background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%); border: 1px solid #e2e8f0; border-left: 8px solid var(--secondary-color); border-radius: 20px; display: flex; align-items: center;">
+        <img src="image/nasir.jpeg" alt="মোঃ নাসির উদ্দিন তপদার" style="width: 180px; height: 180px; border-radius: 20px; border: 5px solid white; box-shadow: 0 10px 25px rgba(0,0,0,0.1); object-fit: cover; flex-shrink: 0;">
+        <div style="flex: 1;">
+            <h3 style="color: var(--primary-color); margin-bottom: 8px; font-size: 1.8rem; border: none; padding: 0;">মোঃ নাসির উদ্দিন তপদার</h3>
+            <p style="margin-bottom: 20px; color: var(--secondary-color); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px;">প্রধান শিক্ষক</p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                <div style="display: flex; align-items: center; gap: 15px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #f1f5f9;">
+                    <i class="fas fa-phone-alt" style="color: var(--secondary-color); font-size: 1.5rem; width: 40px;"></i>
+                    <span><strong>মোবাইলঃ</strong><br><span style="font-size: 1.2rem; color: #334155;">01716818122</span></span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #f1f5f9;">
+                    <i class="fas fa-envelope" style="color: var(--secondary-color); font-size: 1.5rem; width: 40px;"></i>
+                    <span><strong>ই-মেইলঃ</strong><br><span style="font-size: 1.2rem; color: #334155;">hsjshschool@gmail.com</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+  </section>
+
+  <style>
+    @media (max-width: 768px) {
+      .officer-card {
+        flex-direction: column !important;
+        text-align: center;
+        gap: 20px !important;
+      }
+      .officer-card div {
+        width: 100%;
+      }
+    }
+  </style>
+
+  <!-- সর্বশেষ ফলাফল(ষষ্ঠ-দশম শ্রেণী) -->
+  <section id="downloads" class="card" aria-label="ডাউনলোডযোগ্য ফাইল">
+  <h2><i class="fas fa-file-download"></i> ফলাফল (ডাউনলোডযোগ্য ফাইল)</h2>
+  <table class="downloads">
+    <thead>
+      <tr>
+        <th>নাম</th>
+        <th>ফাইল</th>
+        <th>ডাউনলোড</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>ষষ্ঠ শ্রেণি</td>
+        <td>ফলাফল (পিডিএফ ফাইল)</td>
+        <td><a href="#" class="download-link-btn" onclick="openPopup('files/routine.pdf')"><i class="fas fa-download"></i> ডাউনলোড</a></td>
+      </tr>
+      <tr>
+        <td>সপ্তম শ্রেণী</td>
+        <td>ফলাফল (পিডিএফ ফাইল)</td>
+        <td><a href="#" class="download-link-btn" onclick="openPopup('files/admission-form.pdf')"><i class="fas fa-download"></i> ডাউনলোড</a></td>
+      </tr>
+      <tr>
+        <td>অষ্টম শ্রেণী</td>
+        <td>ফলাফল (ইমেজ ফাইল)</td>
+        <td><a href="#" class="download-link-btn" onclick="openPopup('files/ssc.jpg')"><i class="fas fa-download"></i> ডাউনলোড</a></td>
+      </tr>
+    <tr>
+        <td>নবম শ্রেণী</td>
+        <td>ফলাফল (ইমেজ ফাইল)</td>
+        <td><a href="#" class="download-link-btn" onclick="openPopup('files/ssc.jpg')"><i class="fas fa-download"></i> ডাউনলোড</a></td>
+      </tr>
+    <tr>
+        <td>দশম শ্রেণী</td>
+        <td>ফলাফল (ইমেজ ফাইল)</td>
+        <td><a href="#" class="download-link-btn" onclick="openPopup('files/ssc.jpg')"><i class="fas fa-download"></i> ডাউনলোড</a></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+
+
+
+  <!-- বিদ্যালয়ের পরিসংখ্যান -->
+  <section id="statistics" class="card" aria-label="বিদ্যালয়ের পরিসংখ্যান">
+    <h2><i class="fas fa-chart-bar"></i> বিদ্যালয়ের পরিসংখ্যান</h2>
+    <div class="stats">
+      <div>
+        <i class="fas fa-user-graduate"></i>
+        শিক্ষার্থীঃ ৭৪৫ জন
+      </div>
+      <div>
+        <i class="fas fa-chalkboard"></i>
+        শ্রেণিঃ ৬-১০
+      </div>
+      <div>
+        <i class="fas fa-user-tie"></i>
+        শিক্ষকঃ ১৬ জন
+      </div>
+
+      <div>
+        <i class="fas fa-building"></i>
+        ভবনঃ ২ টি
+      </div>
+    </div>
+  </section>
+
+  <!-- যোগাযোগ -->
+  <section id="contact" class="card" aria-label="যোগাযোগ">
+    <h2><i class="fas fa-phone"></i> যোগাযোগ</h2>
+    <div class="contact-info">
+      <div class="contact-item">
+        <i class="fas fa-map-marker-alt"></i>
+        <div>
+          <strong>ঠিকানা</strong>
+          <p style="margin:0;">পিংড়া, মাস্টার বাজার, মতলব দক্ষিণ, চাঁদপুর।</p>
+        </div>
+      </div>
+      <div class="contact-item">
+        <i class="fas fa-phone-alt"></i>
+        <div>
+          <strong>ফোন</strong>
+          <p style="margin:0;">+8801716818122</p>
+        </div>
+      </div>
+      <div class="contact-item">
+        <i class="fas fa-envelope"></i>
+        <div>
+          <strong>ই-মেইল</strong>
+          <p style="margin:0;">hsjshschool@gmail.com</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- গুগল ম্যাপ ইমেজ -->
+    <div style="margin-top: 30px; border-radius: 15px; overflow: hidden; box-shadow: var(--card-shadow); border: 2px solid #e2e8f0;">
+        <a href="https://www.google.com/maps/search/Hazrat+Shahjalal+High+School+Matlab+South+Chandpur" target="_blank" title="গুগল ম্যাপে দেখুন">
+            <img src="image/map.png"
+                 alt="Google Map Location"
+                 style="width: 100%; height: 400px; object-fit: cover; display: block;">
+            <div style="background: #f8fafc; padding: 10px; text-align: center; color: var(--primary-color); font-weight: 600; border-top: 1px solid #e2e8f0;">
+                <i class="fas fa-map-marked-alt"></i> গুগল ম্যাপে স্কুলের অবস্থান দেখতে এখানে ক্লিক করুন
+            </div>
+        </a>
+    </div>
+  </section>
+
+  <footer>
+    <p>© ২০২৫ হযরত শাহজালাল উচ্চ বিদ্যালয় | সকল অধিকার সংরক্ষিত</p>
+    <small>Developed by BDapp IT Firm</small>
+  </footer>
+
+<!-- JavaScript -->
+<script>
+function openPopup(fileUrl) {
+  const popup = document.getElementById("filePopup");
+  const previewArea = document.getElementById("previewArea");
+  const downloadBtn = document.getElementById("downloadBtn");
+
+  // Preview reset
+  previewArea.innerHTML = "";
+
+  // File type চেক করা
+  if (fileUrl.toLowerCase().endsWith(".pdf")) {
+    // PDF হলে iframe দেখাবে
+    const iframe = document.createElement("iframe");
+    iframe.src = fileUrl;
+    previewArea.appendChild(iframe);
+  } else if (fileUrl.toLowerCase().endsWith(".jpg") || fileUrl.toLowerCase().endsWith(".jpeg") || fileUrl.toLowerCase().endsWith(".png")) {
+    // Image হলে img দেখাবে
+    const img = document.createElement("img");
+    img.src = fileUrl;
+    previewArea.appendChild(img);
+  } else {
+    previewArea.innerHTML = "<p>এই ফাইল প্রিভিউ করা সম্ভব নয়।</p>";
+  }
+
+  // Download লিংক সেট করা
+  downloadBtn.href = fileUrl;
+
+  // Popup দেখাও
+  popup.style.display = "block";
+}
+
+function closePopup(event) {
+  document.getElementById("filePopup").style.display = "none";
+  document.getElementById("previewArea").innerHTML = "";
+}
+
+// Scroll to Top visibility
+window.onscroll = function() {
+  const btn = document.getElementById("scrollTop");
+  if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) {
+    btn.style.display = "flex";
+  } else {
+    btn.style.display = "none";
+  }
+};
+
+// Reveal-on-scroll animations for sections
+document.addEventListener('DOMContentLoaded', () => {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('inview');
+        // observer.unobserve(entry.target); // Keep observing if you want repeat animation
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.card').forEach((el) => observer.observe(el));
+});
+</script>
+
+</body>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+    :root {
+      --primary-color: #014a9e;
+      --secondary-color: #0275d8;
+      --accent-color: #ffc107;
+      --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      --card-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      --hover-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg-gradient);
+      color: #333;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Modern Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 10px; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      padding: 40px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+      animation: rotate 20s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    header h1 {
+      font-size: 3rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      margin-bottom: 10px;
+      animation: fadeInDown 1s ease;
+    }
+
+    nav {
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(15px);
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      gap: 10px;
+      transition: all 0.4s ease;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--primary-color);
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 30px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    nav a:hover, nav a:active {
+      background: var(--primary-color);
+      color: white;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .menu-toggle-wrapper {
+      display: none;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .header-admin-btn {
+      background: #b91c1c;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 8px 18px;
+      border-radius: 25px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: 0.3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .header-admin-btn:hover {
+      background: #991b1b;
+      color: white;
+    }
+
+    .header-logout-btn {
+      background: #b91c1c;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 8px 18px;
+      border-radius: 25px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: 0.3s;
+    }
+
+    .header-logout-btn:hover {
+      background: #991b1b;
+    }
+
+    .menu-toggle {
+      display: none;
+      cursor: pointer;
+      background: var(--primary-color);
+      color: white;
+      padding: 12px 25px;
+      border-radius: 30px;
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transition: 0.3s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .menu-toggle:active {
+      transform: scale(0.9);
+      background: var(--secondary-color);
+    }
+
+    .container {
+      max-width: 100%;
+      margin: 20px auto;
+      padding: 0 40px;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 40px;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .card.inview {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card:hover {
+      transform: translateY(-10px);
+      box-shadow: var(--hover-shadow);
+    }
+
+    h2 {
+      color: var(--primary-color);
+      margin-bottom: 25px;
+      border-bottom: 3px solid var(--accent-color);
+      display: inline-block;
+      padding-bottom: 5px;
+    }
+
+    /* Teacher & Committee Cards */
+    .teacher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 25px;
+    }
+
+    .teacher-card {
+      background: linear-gradient(to bottom, #ffffff, #f9f9f9);
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      border: 1px solid #eee;
+      transition: 0.3s;
+    }
+
+    .teacher-card img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid var(--secondary-color);
+      margin-bottom: 15px;
+      transition: 0.5s;
+    }
+
+    .teacher-card:hover img {
+      transform: scale(1.1) rotate(5deg);
+    }
+
+    /* Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+    }
+
+    .gallery-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 15px;
+      cursor: pointer;
+      height: 200px;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: 0.5s;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.1);
+      filter: brightness(70%);
+    }
+
+    .gallery-overlay {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(1, 74, 158, 0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: 0.3s;
+      color: white;
+      font-size: 2rem;
+    }
+
+    .gallery-item:hover .gallery-overlay {
+      opacity: 1;
+    }
+
+    /* Video & Notice Section */
+    .hero-flex {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .video-section {
+      flex: 0 0 calc(35% - 14px);
+    }
+    .middle-image {
+      flex: 0 0 calc(35% - 14px);
+    }
+    .notice-section {
+      flex: 0 0 calc(30% - 14px);
+      background: white;
+      border-radius: 20px;
+      box-shadow: var(--card-shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .notice-title {
+      background: var(--primary-color);
+      color: white;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .notice-content {
+      height: 280px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .scroll-wrapper {
+      animation: scrollUp 15s linear infinite;
+    }
+
+    .scroll-wrapper:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes scrollUp {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-50%); }
+    }
+
+    .scroll-text {
+      padding: 10px;
+      border-bottom: 1px dashed #ddd;
+    }
+
+    .pdf-link {
+      text-decoration: none;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: 0.3s;
+    }
+
+    .pdf-link:hover {
+      color: var(--secondary-color);
+      padding-left: 5px;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--primary-color);
+      color: white;
+      padding: 40px 20px;
+      text-align: center;
+      margin-top: 50px;
+      border-radius: 50% 50% 0 0 / 10% 10% 0 0;
+    }
+
+    /* Animations */
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* Floating Action Button */
+    #scrollTop {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--accent-color);
+      color: var(--primary-color);
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      z-index: 1001;
+      transition: 0.3s;
+    }
+
+    #scrollTop:hover { transform: scale(1.1); background: var(--primary-color); color: white; }
+
+    @media (max-width: 768px) {
+      header h1 { font-size: 2rem; padding: 0 10px; }
+      header h2 { font-size: 1.2rem; }
+
+      .menu-toggle-wrapper {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 10px !important;
+        flex-wrap: wrap !important;
+        margin: 8px 0 0 0 !important;
+      }
+      .menu-toggle {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        padding: 8px 22px;
+        border-radius: 25px;
+        font-size: 0.95rem;
+        backdrop-filter: blur(5px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      }
+
+      nav .admin-nav-item {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: #b91c1c !important;
+        color: white !important;
+        margin-top: 10px !important;
+        padding: 12px 20px;
+        border-radius: 30px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      nav {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        left: -300px; /* Start hidden */
+        width: 280px;
+        height: 100vh;
+        background: white;
+        padding: 60px 20px;
+        box-shadow: 5px 0 25px rgba(0,0,0,0.2);
+        overflow-y: auto;
+        justify-content: flex-start;
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1001;
+      }
+
+      nav.active {
+        transform: translateX(300px); /* Slide in */
+      }
+
+      nav a {
+        width: 100%;
+        padding: 15px 20px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        background: #f8fafc;
+        border: 1px solid #f1f5f9;
+        font-size: 1rem;
+      }
+
+      nav a i {
+        color: var(--secondary-color);
+        width: 25px;
+        text-align: center;
+      }
+
+      .container { padding: 0 15px; }
+      .hero-flex { flex-direction: column; gap: 15px; }
+      .video-section, .middle-image, .notice-section {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        animation: slideInUp 0.6s ease-out;
+      }
+
+      @keyframes slideInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .card { padding: 20px; margin-bottom: 20px; border-radius: 15px; }
+
+      .teacher-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .teacher-card { padding: 12px; }
+      .teacher-card img { width: 80px; height: 80px; }
+      .teacher-card p { font-size: 0.85rem; }
+
+      .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .stats div { padding: 15px; font-size: 0.9rem; }
+      .stats i { font-size: 1.8rem; }
+
+      .results-grid { grid-template-columns: 1fr; }
+
+      table.downloads { display: block; overflow-x: auto; font-size: 0.9rem; }
+
+      /* Active touch feedback for mobile */
+      .card:active, .teacher-card:active, .quick-link-card:active {
+        transform: scale(0.98);
+        background: #f1f5f9;
+      }
+    }
+
+    /* Notice Ticker Enhanced */
+    .notice-ticker {
+      display: flex;
+      align-items: center;
+      background: #fff9c4;
+      color: #5d4037;
+      padding: 12px 20px;
+      overflow: hidden;
+      position: relative;
+      border-left: 5px solid var(--accent-color);
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+    }
+
+    .notice-icon { font-size: 24px; margin-right: 15px; }
+    .notice-text { flex: 1; white-space: nowrap; overflow: hidden; position: relative; }
+    .notice-text div { display: inline-block; padding-left: 100%; animation: scroll-left 40s linear infinite; }
+    @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+    /* Modern Table Styling */
+    table.downloads {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 10px;
+      margin-top: 20px;
+    }
+
+    table.downloads th {
+      background: var(--primary-color);
+      color: white;
+      padding: 15px;
+      text-align: left;
+      border-radius: 10px 10px 0 0;
+    }
+
+    table.downloads tr {
+      background: white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      transition: 0.3s;
+    }
+
+    table.downloads tr:hover {
+      transform: scale(1.02);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    table.downloads td {
+      padding: 15px;
+      border: none;
+    }
+
+    table.downloads td:first-child { border-radius: 10px 0 0 10px; font-weight: bold; }
+    table.downloads td:last-child { border-radius: 0 10px 10px 0; }
+
+    .download-link-btn {
+      background: var(--secondary-color);
+      color: white;
+      padding: 8px 15px;
+      border-radius: 20px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .download-link-btn:hover {
+      background: var(--primary-color);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    }
+
+    /* Modal Styling */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(5px);
+    }
+    .modal-content {
+      background: white;
+      margin: 5% auto;
+      padding: 20px;
+      border-radius: 15px;
+      width: 80%;
+      max-width: 800px;
+      position: relative;
+    }
+    .modal .close {
+      position: absolute;
+      right: 20px; top: 10px;
+      font-size: 30px;
+      cursor: pointer;
+      color: #333;
+    }
+    .modal .close:hover { color: red; }
+
+    .about-img {
+      width: 100%;
+      height: auto;
+      border-radius: 15px;
+      margin-top: 20px;
+      box-shadow: var(--card-shadow);
+    }
+    /* Statistics & Contact Sections */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .stats div {
+      background: linear-gradient(135deg, #f0faff 0%, #e0f2fe 100%);
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      transition: 0.3s;
+      border: 1px solid #bae6fd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats div:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--card-shadow);
+      background: white;
+    }
+
+    .stats i {
+      font-size: 2.5rem;
+      color: var(--primary-color);
+    }
+
+    .contact-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      background: #f8fafc;
+      border-radius: 12px;
+      transition: 0.3s;
+    }
+
+    .contact-item:hover {
+      background: #f1f5f9;
+      transform: translateX(10px);
+    }
+
+    .contact-item i {
+      font-size: 1.5rem;
+      color: var(--secondary-color);
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    /* Results & Search Enhancements */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .result-item {
+      background: #f8fafc;
+      padding: 20px;
+      border-radius: 12px;
+      border-left: 5px solid var(--primary-color);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+
+    .pass-rate-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .pass-rate-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--secondary-color), #10b981);
+    }
+
+    .board-results {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f0f9ff;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .board-links {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+
+    .board-btn {
+      background: white;
+      color: var(--primary-color);
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid var(--primary-color);
+      transition: 0.3s;
+    }
+
+    .board-btn:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .link-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .quick-link-card {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      text-decoration: none;
+      color: #334155;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      transition: 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-link-card:hover {
+      background: var(--primary-color);
+      color: white;
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .quick-link-card i {
+      font-size: 1.5rem;
+      color: var(--secondary-color);
+    }
+
+    .quick-link-card:hover i {
+      color: white;
+    }
+
+    /* Recognition, Students & Branches Styling */
+    .recognition-box {
+      background: #fffbea;
+      border: 1px solid #fef3c7;
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      color: #92400e;
+    }
+
+    .recognition-box i {
+      font-size: 2rem;
+      color: #f59e0b;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .info-card {
+      background: #f1f5f9;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      transition: 0.3s;
+    }
+
+    .info-card:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .info-card i {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      display: block;
+      color: var(--secondary-color);
+    }
+
+    .info-card:hover i {
+      color: white;
+    }
+
+    .info-card .count {
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .branch-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 15px;
+      justify-content: center;
+    }
+
+    .branch-item {
+      background: white;
+      border: 1px solid var(--primary-color);
+      color: var(--primary-color);
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .branch-item i {
+      color: var(--secondary-color);
+    }
+
+    /* List and Card Enhancements */
+    .feature-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .feature-list li {
+      padding: 12px 15px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: 0.3s;
+      border-left: 4px solid var(--secondary-color);
+    }
+
+    .feature-list li:hover {
+      transform: translateX(5px);
+      background: #f1f5f9;
+    }
+
+    .feature-list i {
+      color: var(--secondary-color);
+      font-size: 1.1rem;
+    }
+
+    .schedule-box {
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .schedule-box h4 {
+      color: #166534;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</html>
