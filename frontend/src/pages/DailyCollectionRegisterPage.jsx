@@ -204,7 +204,7 @@ const DailyCollectionRegisterPage = () => {
         payUrl += `&year=${selectedYear}`;
       }
 
-      const payRes = await api.get(payUrl);
+      const payRes = await api.get(payUrl, { _skipCache: true });
       const datePayments = Array.isArray(payRes.data) ? payRes.data : payRes.data?.results || [];
       setRawPayments(datePayments);
 
@@ -220,7 +220,7 @@ const DailyCollectionRegisterPage = () => {
         const missingStudentIds = paidStudentIds.filter(id => !studentMap[id]);
         if (missingStudentIds.length > 0) {
           try {
-            const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${missingStudentIds.join(',')}&page_size=${missingStudentIds.length}`);
+            const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${missingStudentIds.join(',')}&page_size=${missingStudentIds.length}`, { _skipCache: true });
             const fetched = Array.isArray(studRes.data) ? studRes.data : studRes.data?.results || [];
             fetched.forEach(s => {
               const dn = s.display_name || s.full_name || `${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim() || s.user?.username || 'Student';
