@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Box,
@@ -26,7 +26,8 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
-  Alert
+  Alert,
+  Autocomplete
 } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
 import PhotoCamera from '@mui/icons-material/PhotoCamera';
@@ -38,6 +39,65 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import api from '../utils/api';
 import { useToast } from '../components/Toast';
 import { transliterateBangla } from '../utils/helpers';
+
+const SUBJECT_PRESETS = {
+  six_to_eight: [
+    "বাংলা প্রথম পত্র",
+    "বাংলা দ্বিতীয় পত্র",
+    "ইংরেজি প্রথম পত্র",
+    "ইংরেজি দ্বিতীয় পত্র",
+    "গণিত",
+    "বিজ্ঞান",
+    "তথ্য ও যোগাযোগ প্রযুক্তি (আইসিটি)",
+    "বাংলাদেশ ও বিশ্বপরিচয়",
+    "ইসলাম ও নৈতিক শিক্ষা",
+    "হিন্দুধর্ম ও নৈতিক শিক্ষা",
+    "খ্রিস্টধর্ম ও নৈতিক শিক্ষা",
+    "বৌদ্ধধর্ম ও নৈতিক শিক্ষা",
+    "কৃষি শিক্ষা",
+    "গার্হস্থ্য বিজ্ঞান",
+    "চারু ও কারুকলা",
+    "শারীরিক শিক্ষা ও স্বাস্থ্য",
+    "কর্ম ও জীবনমুখী শিক্ষা"
+  ],
+  nine_ten: [
+    "বাংলা প্রথম পত্র",
+    "বাংলা দ্বিতীয় পত্র",
+    "ইংরেজি প্রথম পত্র",
+    "ইংরেজি দ্বিতীয় পত্র",
+    "গণিত",
+    "পদার্থবিজ্ঞান",
+    "রসায়ন",
+    "জীববিজ্ঞান",
+    "উচ্চতর গণিত",
+    "বাংলাদেশ ও বিশ্বপরিচয়",
+    "বিজ্ঞান",
+    "হিসাববিজ্ঞান",
+    "ফিন্যান্স ও ব্যাংকিং",
+    "ব্যবসায় উদ্যোগ",
+    "বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা",
+    "ভূগোল ও পরিবেশ",
+    "পৌরনীতি ও নাগরিকতা",
+    "অর্থনীতি",
+    "তথ্য ও যোগাযোগ প্রযুক্তি (আইসিটি)",
+    "কৃষি শিক্ষা",
+    "গার্হস্থ্য বিজ্ঞান",
+    "ইসলাম ও নৈতিক শিক্ষা",
+    "হিন্দুধর্ম ও নৈতিক শিক্ষা",
+    "ক্যারিয়ার শিক্ষা"
+  ],
+  primary: [
+    "বাংলা",
+    "ইংরেজি",
+    "প্রাথমিক গণিত",
+    "প্রাথমিক বিজ্ঞান",
+    "বাংলাদেশ ও বিশ্বপরিচয়",
+    "ইসলাম ও নৈতিক শিক্ষা",
+    "হিন্দুধর্ম ও নৈতিক শিক্ষা",
+    "চিত্রাংকন",
+    "শারীরিক শিক্ষা"
+  ]
+};
 
 export default function SchoolSettings() {
   const { id } = useParams();
@@ -63,7 +123,7 @@ export default function SchoolSettings() {
     hw_max: 10
   });
 
-  const [buildingData, setBuildingData] = useState({}); // { 1: { count: 3, rooms: [{room_number: 1, room_name: "101"}, ...] } }
+  const [buildingData, setBuildingData] = useState({});
 
   const [logo, setLogo] = useState(null);
   const [signature, setSignature] = useState(null);
@@ -73,6 +133,7 @@ export default function SchoolSettings() {
 
   // State for Subject Mark Configs
   const [markConfigs, setMarkConfigs] = useState([]);
+  const [schoolSubjects, setSchoolSubjects] = useState([]);
   const [configForm, setConfigForm] = useState({
     category: 'six_to_eight',
     subject_name: '',
@@ -92,6 +153,15 @@ export default function SchoolSettings() {
     } catch (err) {
       console.error('Failed to fetch subject mark configs:', err);
     }
+  }, [id]);
+
+  const fetchSchoolSubjects = useCallback(async () => {
+    try {
+      const res = await api.get(`/api/academics/subjects/?school=${id}&page_size=1000`);
+      const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+      const names = list.map(s => s.name).filter(Boolean);
+      setSchoolSubjects(names);
+    } catch (_) {}
   }, [id]);
 
   const fetchBuildingData = useCallback(async () => {
@@ -158,7 +228,17 @@ export default function SchoolSettings() {
     fetchSchoolData();
     fetchBuildingData();
     fetchMarkConfigs();
-  }, [fetchSchoolData, fetchBuildingData, fetchMarkConfigs]);
+    fetchSchoolSubjects();
+  }, [fetchSchoolData, fetchBuildingData, fetchMarkConfigs, fetchSchoolSubjects]);
+
+  const currentSubjectOptions = useMemo(() => {
+    const categoryPresets = SUBJECT_PRESETS[configForm.category] || [
+      ...SUBJECT_PRESETS.six_to_eight,
+      ...SUBJECT_PRESETS.nine_ten
+    ];
+    const combined = Array.from(new Set([...schoolSubjects, ...categoryPresets]));
+    return combined;
+  }, [configForm.category, schoolSubjects]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -764,13 +844,31 @@ export default function SchoolSettings() {
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 3 }}>
-                  <TextField
-                    label="বিষয়ের নাম"
+                  <Autocomplete
+                    freeSolo
+                    options={currentSubjectOptions}
                     value={configForm.subject_name}
-                    onChange={(e) => setConfigForm({ ...configForm, subject_name: e.target.value })}
-                    fullWidth
-                    size="small"
-                    placeholder="যেমন: বাংলা দ্বিতীয় পত্র, আইসিটি"
+                    onInputChange={(event, newValue) => {
+                      setConfigForm(prev => ({ ...prev, subject_name: newValue || '' }));
+                    }}
+                    onChange={(event, newValue) => {
+                      if (typeof newValue === 'string') {
+                        setConfigForm(prev => ({ ...prev, subject_name: newValue }));
+                      } else if (newValue) {
+                        setConfigForm(prev => ({ ...prev, subject_name: newValue }));
+                      } else {
+                        setConfigForm(prev => ({ ...prev, subject_name: '' }));
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label="বিষয়ের নাম (বাছাই/লিখুন)"
+                        size="small"
+                        fullWidth
+                        placeholder="বাছাই করুন বা নাম লিখুন"
+                      />
+                    )}
                   />
                 </Grid>
 
