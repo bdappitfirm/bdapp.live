@@ -148,7 +148,7 @@ const DailyCollectionRegisterPage = () => {
       const [clsRes, secRes, studRes] = await Promise.all([
         api.get(`/api/academics/classrooms/?school=${schoolId}&page_size=1000`),
         api.get(`/api/academics/sections/?school=${schoolId}&page_size=1000`),
-        api.get(`/api/academics/students/?school=${schoolId}&page_size=1000`)
+        api.get(`/api/academics/students/?school=${schoolId}&page_size=5000`)
       ]);
 
       const clsData = Array.isArray(clsRes.data) ? clsRes.data : clsRes.data?.results || [];
@@ -250,19 +250,31 @@ const DailyCollectionRegisterPage = () => {
         });
 
         Object.entries(paymentsByStudent).forEach(([sId, payments]) => {
-          const studentObj = studentMap[sId];
+          let studentObj = studentMap[sId];
+          if (!studentObj) {
+            const latestPay = payments[payments.length - 1];
+            const pStud = latestPay.student && typeof latestPay.student === 'object' ? latestPay.student : {};
+            studentObj = {
+              id: String(sId),
+              display_name: latestPay.student_name || pStud.display_name || pStud.full_name || `${pStud.user?.first_name || ''} ${pStud.user?.last_name || ''}`.trim() || pStud.user?.username || `Student #${sId}`,
+              roll_number: latestPay.student_roll || pStud.roll_number || '—',
+              className: latestPay.classroom_name || pStud.classroom?.name || '—',
+              sectionName: latestPay.section_name || pStud.section?.name || '—'
+            };
+          }
+
           if (studentObj) {
             // Filter by selected class if specified
             if (selectedClass) {
-              const studentClassId = String(studentObj.classroom?.id || studentObj.classroom || '');
-              if (studentClassId !== String(selectedClass)) {
+              const studentClassId = String(studentObj.classroom_id || studentObj.classroom?.id || studentObj.classroom || '');
+              if (studentClassId && studentClassId !== String(selectedClass)) {
                 return;
               }
             }
             // Filter by selected section if specified
             if (selectedSection) {
-              const studentSecId = String(studentObj.section?.id || studentObj.section || '');
-              if (studentSecId !== String(selectedSection)) {
+              const studentSecId = String(studentObj.section_id || studentObj.section?.id || studentObj.section || '');
+              if (studentSecId && studentSecId !== String(selectedSection)) {
                 return;
               }
             }
