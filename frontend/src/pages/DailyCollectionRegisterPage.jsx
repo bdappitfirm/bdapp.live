@@ -323,7 +323,7 @@ const DailyCollectionRegisterPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [schoolId, reportMode, selectedDate, todayStr, selectedMonth, endMonth, selectedYear, selectedClass, selectedSection, sortStudentsClassWise]);
+  }, [schoolId, reportMode, selectedDate, todayStr, selectedMonth, endMonth, selectedYear, selectedClass, selectedSection, sortStudentsClassWise, allStudentsList]);
 
   useEffect(() => {
     if (hasAccess) {
@@ -339,7 +339,7 @@ const DailyCollectionRegisterPage = () => {
 
       loadSavedPaymentsForDate();
     }
-  }, [hasAccess, reportMode, selectedDate, selectedMonth, endMonth, selectedYear, loadSavedPaymentsForDate, allStudentsList.length]);
+  }, [hasAccess, reportMode, selectedDate, selectedMonth, endMonth, selectedYear, selectedClass, selectedSection, loadSavedPaymentsForDate, allStudentsList.length]);
 
   const availableSections = useMemo(() => {
     if (!selectedClass) return [];
