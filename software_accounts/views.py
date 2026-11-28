@@ -35,16 +35,15 @@ class SoftwareAccountsSummaryView(APIView):
 
     def get(self, request):
         try:
-            # 1. Total Software Income from manual records + SchoolBilling total_paid
+            # 1. Total Software Income from SoftwareIncome records
             manual_income_total = SoftwareIncome.objects.aggregate(total=Sum('amount'))['total'] or 0
-            billing_income_total = SchoolBilling.objects.aggregate(total=Sum('total_paid'))['total'] or 0
-            total_income = float(manual_income_total) + float(billing_income_total)
+            total_income = float(manual_income_total)
 
             # 2. Total Expenses
             total_expense = FirmExpense.objects.aggregate(total=Sum('amount'))['total'] or 0
             total_expense = float(total_expense)
 
-            # 3. Net Balance / Surplus (उद्धৃত্ত / উদ্ধুতি / জের)
+            # 3. Net Balance / Surplus (উদ্ধৃত্ত / জের)
             net_balance = total_income - total_expense
 
             # 4. Expense Breakdown by Category
@@ -68,29 +67,34 @@ class SoftwareAccountsSummaryView(APIView):
             for item in income_by_type:
                 item['total'] = float(item['total'] or 0)
 
-            # 6. School-wise billing & income status
-            schools = School.objects.annotate(
+            # 6. School-wise billing & income status (OPTIMIZED: Only schools with software income)
+            income_by_school = dict(
+                SoftwareIncome.objects.filter(school__isnull=False)
+                .values_list('school_id')
+                .annotate(total=Sum('amount'))
+            )
+
+            active_school_ids = list(income_by_school.keys())
+            active_schools = School.objects.filter(id__in=active_school_ids).annotate(
                 student_count_annotated=Count('students', distinct=True)
-            ).select_related('billing').order_by('name')
+            ).order_by('name')
 
             school_list = []
-            for s in schools:
-                paid = float(s.billing.total_paid) if hasattr(s, 'billing') and s.billing else 0.0
-                manual_sch_income = SoftwareIncome.objects.filter(school=s).aggregate(total=Sum('amount'))['total'] or 0.0
-                total_sch_paid = paid + float(manual_sch_income)
+            for s in active_schools:
+                paid = float(income_by_school.get(s.id, 0.0) or 0.0)
                 school_list.append({
                     'id': s.id,
                     'name': s.name,
                     'ein': s.ein,
                     'student_count': s.student_count_annotated,
-                    'total_paid': total_sch_paid,
-                    'link': f"https://bdapp.live/school/{s.id}"
+                    'total_paid': paid,
+                    'link': f"https://bdedu.bd/school/{s.id}"
                 })
 
             return Response({
                 'total_income': total_income,
                 'manual_income_total': float(manual_income_total),
-                'billing_income_total': float(billing_income_total),
+                'billing_income_total': 0.0,
                 'total_expense': total_expense,
                 'net_balance': net_balance,
                 'expense_by_category': expense_by_cat,

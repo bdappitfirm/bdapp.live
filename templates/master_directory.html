@@ -271,6 +271,137 @@
       .grid { grid-template-columns: 1fr; }
       .actions { grid-template-columns: 1fr; }
     }
+
+    /* Location Filter Bar CSS */
+    .filter-bar-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn-wrapper {
+      position: relative;
+    }
+
+    @keyframes pulseGlow {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+        transform: scale(1.02);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+        transform: scale(1);
+      }
+    }
+
+    .location-filter-btn {
+      background: white;
+      color: #1e3a8a;
+      border: 2px solid #3b82f6;
+      padding: 10px 18px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Hind Siliguri', sans-serif;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+      animation: pulseGlow 2.5s infinite ease-in-out;
+    }
+
+    .location-filter-btn:hover, .location-filter-btn.active {
+      background: #2563eb;
+      color: white;
+      border-color: #1d4ed8;
+      animation: none;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .location-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.2);
+      border: 1px solid #e2e8f0;
+      padding: 12px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .location-dropdown input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .location-dropdown input:focus {
+      border-color: #2563eb;
+    }
+
+    .dropdown-options-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dropdown-option-item {
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #334155;
+      transition: background 0.15s;
+    }
+
+    .dropdown-option-item:hover {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    .reset-location-btn {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      padding: 10px 16px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .reset-location-btn:hover {
+      background: #ef4444;
+      color: white;
+      border-color: #dc2626;
+    }
   </style>
 </head>
 <body>
@@ -321,19 +452,81 @@
   <div class="search-container">
     <div class="search-box-wrapper">
       <i class="fas fa-search search-icon"></i>
-      <input type="text" id="searchInput" class="search-box" placeholder="স্কুলের নাম, EIIN নম্বর বা ঠিকানা লিখে খুঁজুন..." onkeyup="filterSchools()">
+      <input type="text" id="searchInput" class="search-box" placeholder="স্কুলের নাম, EIIN নম্বর বা ঠিকানা লিখে খুঁজুন..." oninput="filterSchools()" onkeyup="filterSchools()" onpaste="filterSchools()">
+    </div>
+
+    <!-- Dynamic Location Filter Bar (Division -> District -> Upazila -> Union) -->
+    <div class="filter-bar-container">
+      <!-- Division Button & Dropdown -->
+      <div class="filter-btn-wrapper">
+        <button type="button" class="location-filter-btn active" id="btnDivisionFilter" onclick="toggleLocationDropdown('division')">
+          <i class="fas fa-map"></i> <span id="lblDivision">🗺️ বিভাগ: চট্টগ্রাম</span> <i class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+        </button>
+        <div class="location-dropdown" id="dropdownDivision">
+          <input type="text" id="searchDivisionInput" placeholder="বিভাগ খুঁজুন বা লিখুন..." onkeyup="filterDropdownOptions('division')">
+          <div class="dropdown-options-list" id="listDivision"></div>
+        </div>
+      </div>
+
+      <!-- District Button & Dropdown (Appears when Division is selected, active by default for Chattogram) -->
+      <div class="filter-btn-wrapper" id="wrapperDistrict">
+        <button type="button" class="location-filter-btn" id="btnDistrictFilter" onclick="toggleLocationDropdown('district')">
+          <i class="fas fa-map-marked-alt"></i> <span id="lblDistrict">জেলাভিত্তিক প্রতিষ্ঠান</span> <i class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+        </button>
+        <div class="location-dropdown" id="dropdownDistrict">
+          <input type="text" id="searchDistrictInput" placeholder="জেলা খুঁজুন বা লিখুন..." onkeyup="filterDropdownOptions('district')">
+          <div class="dropdown-options-list" id="listDistrict"></div>
+        </div>
+      </div>
+
+      <!-- Upazila Button (Appears when District is selected) -->
+      <div class="filter-btn-wrapper" id="wrapperUpazila" style="display: none;">
+        <button type="button" class="location-filter-btn" id="btnUpazilaFilter" onclick="toggleLocationDropdown('upazila')">
+          <i class="fas fa-building"></i> <span id="lblUpazila">উপজেলাভিত্তিক প্রতিষ্ঠান</span> <i class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+        </button>
+        <div class="location-dropdown" id="dropdownUpazila">
+          <input type="text" id="searchUpazilaInput" placeholder="উপজেলা খুঁজুন বা লিখুন..." onkeyup="filterDropdownOptions('upazila')">
+          <div class="dropdown-options-list" id="listUpazila"></div>
+        </div>
+      </div>
+
+      <!-- Union Button (Appears when Upazila is selected) -->
+      <div class="filter-btn-wrapper" id="wrapperUnion" style="display: none;">
+        <button type="button" class="location-filter-btn" id="btnUnionFilter" onclick="toggleLocationDropdown('union')">
+          <i class="fas fa-store-alt"></i> <span id="lblUnion">ইউনিয়নভিত্তিক প্রতিষ্ঠান</span> <i class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+        </button>
+        <div class="location-dropdown" id="dropdownUnion">
+          <input type="text" id="searchUnionInput" placeholder="ইউনিয়ন খুঁজুন বা লিখুন..." onkeyup="filterDropdownOptions('union')">
+          <div class="dropdown-options-list" id="listUnion"></div>
+        </div>
+      </div>
+
+      <!-- Reset Filter Button -->
+      <button type="button" class="reset-location-btn" id="btnResetFilters" onclick="resetLocationFilters()" style="display: inline-flex;">
+        <i class="fas fa-undo"></i> রিসেট (সকল বিভাগ)
+      </button>
     </div>
   </div>
 
   <div class="container">
     <div class="section-header">
       <h2 class="section-title"><i class="fas fa-university"></i> নিবন্ধিত শিক্ষা প্রতিষ্ঠানসমূহ</h2>
-      <span class="stats-badge" id="schoolCount">মোট {{ schools|length }} টি প্রতিষ্ঠান</span>
+      <span class="stats-badge" id="schoolCount">মোট {{ total_school_count|default:35804 }} টি প্রতিষ্ঠান</span>
     </div>
 
     <div class="grid" id="schoolGrid">
       {% for school in schools %}
-      <div class="school-card" data-name="{{ school.name|lower }} {{ school.name_en|lower }} {{ school.ein|default:'' }} {{ school.address|lower }}">
+      <div class="school-card"
+           data-name-bn="{{ school.name|lower }}"
+           data-name-en="{{ school.name_en|default:''|lower }}"
+           data-subdomain="{{ school.subdomain|default:''|lower }}"
+           data-ein="{{ school.ein|default:'' }}"
+           data-address="{{ school.address|default:''|lower }}"
+           data-search="{{ school.search_blob }}"
+           data-division="{{ school.division_name|upper }}"
+           data-district="{{ school.district_name|upper }}"
+           data-upazila="{{ school.upazila_name|upper }}"
+           data-union="{{ school.union_name|upper }}">
         <div>
           <div class="card-top">
             <span class="eiin-badge">EIIN: {{ school.ein|default:"N/A" }}</span>
@@ -553,30 +746,495 @@
     openAdminLoginModal();
     {% endif %}
 
-    function filterSchools() {
-      const input = document.getElementById('searchInput').value.toLowerCase().trim();
-      const cards = document.getElementsByClassName('school-card');
-      let visibleCount = 0;
+    const divisionNamesBn = {
+      'CHATTOGRAM': 'চট্টগ্রাম বিভাগ',
+      'DHAKA': 'ঢাকা বিভাগ',
+      'SYLHET': 'সিলেট বিভাগ',
+      'BARISHAL': 'বরিশাল বিভাগ',
+      'KHULNA': 'খুলনা বিভাগ',
+      'RAJSHAHI': 'রাজশাহী বিভাগ',
+      'RANGPUR': 'রংপুর বিভাগ',
+      'MYMENSINGH': 'ময়মনসিংহ বিভাগ',
+      'OTHER': 'অন্যান্য বিভাগ'
+    };
 
+    let currentDivision = "CHATTOGRAM";
+    let currentDistrict = "";
+    let currentUpazila = "";
+    let currentUnion = "";
+
+    let districtsByDivision = {};
+    let upazilasByDistrict = {};
+    let unionsByUpazila = {};
+
+    // ==========================================
+    // INDEXEDDB LOCAL-FIRST STORAGE & BATCH DOM RENDERER
+    // ==========================================
+    const DB_NAME = 'bdedu_directory_db';
+    const DB_VERSION = 1;
+    let db = null;
+
+    window.ALL_SCHOOLS = [];
+    window.CURRENT_MATCHES = [];
+    window.RENDER_OFFSET = 0;
+    const BATCH_SIZE = 40;
+
+    function openDirectoryDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('schools')) {
+            database.createObjectStore('schools', { keyPath: 'i' });
+          }
+          if (!database.objectStoreNames.contains('meta')) {
+            database.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    async function loadSchoolsFromDB() {
+      try {
+        if (!db) await openDirectoryDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(['schools', 'meta'], 'readonly');
+          const store = tx.objectStore('schools');
+          const metaStore = tx.objectStore('meta');
+
+          let schools = [];
+          let version = '';
+
+          store.getAll().onsuccess = (e) => {
+            schools = e.target.result || [];
+          };
+          metaStore.get('version').onsuccess = (e) => {
+            version = e.target.result ? e.target.result.val : '';
+          };
+
+          tx.oncomplete = () => {
+            resolve({ schools, version });
+          };
+        });
+      } catch (e) {
+        return { schools: [], version: '' };
+      }
+    }
+
+    async function saveSchoolsToDB(schools, version) {
+      try {
+        if (!db) await openDirectoryDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(['schools', 'meta'], 'readwrite');
+          const store = tx.objectStore('schools');
+          const metaStore = tx.objectStore('meta');
+
+          store.clear();
+          schools.forEach(s => store.put(s));
+          metaStore.put({ key: 'version', val: version });
+
+          tx.oncomplete = () => resolve();
+        });
+      } catch (e) {}
+    }
+
+    async function syncDirectoryData() {
+      readHTMLCardsIntoMemory();
+    }
+
+    function readHTMLCardsIntoMemory() {
+      const cards = document.getElementsByClassName('school-card');
+      const initialList = [];
+      let idx = 1;
       for (let card of cards) {
-        const text = card.getAttribute('data-name');
-        if (text.includes(input)) {
-          card.style.display = "";
-          visibleCount++;
-        } else {
-          card.style.display = "none";
+        initialList.push({
+          i: idx++,
+          n: card.getAttribute('data-name-bn') || '',
+          ne: card.getAttribute('data-name-en') || '',
+          sub: card.getAttribute('data-subdomain') || '',
+          ein: card.getAttribute('data-ein') || '',
+          addr: card.getAttribute('data-address') || '',
+          dv: card.getAttribute('data-division') || '',
+          dt: card.getAttribute('data-district') || '',
+          upz: card.getAttribute('data-upazila') || '',
+          uni: card.getAttribute('data-union') || '',
+          url: card.querySelector('.btn-web') ? card.querySelector('.btn-web').getAttribute('href') : '#',
+          sb: card.getAttribute('data-search') || ''
+        });
+      }
+      if (initialList.length > 0 && window.ALL_SCHOOLS.length === 0) {
+        window.ALL_SCHOOLS = initialList;
+        buildLocationMapsFromData(window.ALL_SCHOOLS);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncDirectoryData();
+    });
+
+    function buildLocationMapsFromData(schools) {
+      districtsByDivision = {};
+      upazilasByDistrict = {};
+      unionsByUpazila = {};
+
+      for (let s of schools) {
+        const dv = s.dv || 'OTHER';
+        const d = s.dt || '';
+        const u = s.upz || '';
+        const v = s.uni || '';
+
+        if (!districtsByDivision[dv]) districtsByDivision[dv] = new Set();
+        if (d) {
+          districtsByDivision[dv].add(d);
+          const keyDist = dv + '|||' + d;
+          if (!upazilasByDistrict[keyDist]) upazilasByDistrict[keyDist] = new Set();
+          if (u) {
+            upazilasByDistrict[keyDist].add(u);
+            const keyUpz = keyDist + '|||' + u;
+            if (!unionsByUpazila[keyUpz]) unionsByUpazila[keyUpz] = new Set();
+            if (v) unionsByUpazila[keyUpz].add(v);
+          }
         }
       }
 
+      const divList = ['CHATTOGRAM', 'DHAKA', 'SYLHET', 'BARISHAL', 'KHULNA', 'RAJSHAHI', 'RANGPUR', 'MYMENSINGH'];
+      populateDropdown('division', divList, (code) => divisionNamesBn[code] || code);
+      populateDropdown('district', DIVISION_DISTRICTS_BN['CHATTOGRAM']);
+    }
+
+    function populateDropdown(type, list, labelFormatter = (x) => x) {
+      const listElem = document.getElementById(`list${type.charAt(0).toUpperCase() + type.slice(1)}`);
+      if (!listElem) return;
+      listElem.innerHTML = "";
+
+      if (list.length === 0) {
+        listElem.innerHTML = `<div style="padding: 8px; color: #64748b; text-align: center; font-size: 0.88rem;">কোনো তথ্য পাওয়া যায়নি</div>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'dropdown-option-item';
+        div.innerText = labelFormatter(item);
+        div.onclick = (e) => {
+          e.stopPropagation();
+          selectLocationOption(type, item);
+        };
+        listElem.appendChild(div);
+      });
+    }
+
+    function toggleLocationDropdown(type) {
+      const targetId = `dropdown${type.charAt(0).toUpperCase() + type.slice(1)}`;
+      ['dropdownDivision', 'dropdownDistrict', 'dropdownUpazila', 'dropdownUnion'].forEach(id => {
+        if (id !== targetId) {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        }
+      });
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.style.display = target.style.display === 'block' ? 'none' : 'block';
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.filter-btn-wrapper')) {
+        ['dropdownDivision', 'dropdownDistrict', 'dropdownUpazila', 'dropdownUnion'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'none';
+        });
+      }
+    });
+
+    function filterDropdownOptions(type) {
+      const input = document.getElementById(`search${type.charAt(0).toUpperCase() + type.slice(1)}Input`).value.toLowerCase();
+      const listElem = document.getElementById(`list${type.charAt(0).toUpperCase() + type.slice(1)}`);
+      const items = listElem.getElementsByClassName('dropdown-option-item');
+
+      for (let item of items) {
+        if (item.innerText.toLowerCase().includes(input)) {
+          item.style.display = "";
+        } else {
+          item.style.display = "none";
+        }
+      }
+    }
+
+    const DIVISION_DISTRICTS_BN = {
+      'CHATTOGRAM': ['চট্টগ্রাম (CHATTOGRAM)', 'কুমিল্লা (CUMILLA)', 'চাঁদপুর (CHANDPUR)', 'নোয়াখালী (NOAKHALI)', 'ফেনী (FENI)', 'লক্ষ্মীপুর (LAKSHMIPUR)', 'ব্রাহ্মণবাড়িয়া (BRAHMANBARIA)', 'কক্সবাজার (COX\'S BAZAR)', 'খাগড়াছড়ি (KHAGRACHARI)', 'রাঙ্গামাটি (RANGAMATI)', 'বান্দরবান (BANDARBAN)'],
+      'DHAKA': ['ঢাকা (DHAKA)', 'গাজীপুর (GAZIPUR)', 'ফরিদপুর (FARIDPUR)', 'গোপালগঞ্জ (GOPALGANJ)', 'কিশোরগঞ্জ (KISHOREGANJ)', 'মাদারীপুর (MADARIPUR)', 'মানিকগঞ্জ (MANIKGANJ)', 'মুন্সীগঞ্জ (MUNSHIGANJ)', 'নারায়ণগঞ্জ (NARAYANGANJ)', 'নরসিংদী (NARSINGDI)', 'রাজবাড়ী (RAJBARI)', 'শরীয়তপুর (SHARIATPUR)', 'টাঙ্গাইল (TANGAIL)'],
+      'SYLHET': ['সিলেট (SYLHET)', 'মৌলভীবাজার (MOULVIBAZAR)', 'হবিগঞ্জ (HABIGANJ)', 'সুনামগঞ্জ (SUNAMGANJ)'],
+      'BARISHAL': ['বরিশাল (BARISHAL)', 'বরগুনা (BARGUNA)', 'ভোলা (BHOLA)', 'ঝালকাঠি (JHALOKATI)', 'পটুয়াখালী (PATUAKHALI)', 'পিরোজপুর (PIROJPUR)'],
+      'KHULNA': ['খুলনা (KHULNA)', 'বাগেরহাট (BAGERHAT)', 'চুয়াডাঙ্গা (CHUADANGA)', 'যশোর (JESSORE)', 'ঝিনাইদহ (JHENAIDAH)', 'কুষ্টিয়া (KUSHTIA)', 'মাগুরা (MAGURA)', 'মেহেরপুর (MEHERPUR)', 'নড়াইল (NARAIL)', 'সাতক্ষীরা (SATKHIRA)'],
+      'RAJSHAHI': ['রাজশাহী (RAJSHAHI)', 'বগুড়া (BOGURA)', 'জয়পুরহাট (JOYPURHAT)', 'নওগাঁ (NAOGAON)', 'নাটোর (NATORE)', 'চাঁপাইনবাবগঞ্জ (CHAPAINABABGANJ)', 'পাবনা (PABNA)', 'সিরাজগঞ্জ (SIRAJGANJ)'],
+      'RANGPUR': ['রংপুর (RANGPUR)', 'দিনাজপুর (DINAJPUR)', 'গাইবান্ধা (GAIBANDHA)', 'কুড়িগ্রাম (KURIGRAM)', 'লালমনিরহাট (LALMONIRHAT)', 'নীলফামারী (NILPHAMARI)', 'পঞ্চগড় (PANCHAGARH)', 'ঠাকুরগাঁও (THAKURGAON)'],
+      'MYMENSINGH': ['ময়মনসিংহ (MYMENSINGH)', 'জামালপুর (JAMALPUR)', 'নেত্রকোণা (NETROKONA)', 'শেরপুর (SHERPUR)']
+    };
+
+    function getDistrictCode(str) {
+      if (!str) return '';
+      const m = str.match(/\(([^)]+)\)/);
+      return m ? m[1].trim() : str.trim();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const divList = ['CHATTOGRAM', 'DHAKA', 'SYLHET', 'BARISHAL', 'KHULNA', 'RAJSHAHI', 'RANGPUR', 'MYMENSINGH'];
+      populateDropdown('division', divList, (code) => divisionNamesBn[code] || code);
+      populateDropdown('district', DIVISION_DISTRICTS_BN['CHATTOGRAM']);
+    });
+
+    function selectLocationOption(type, value) {
+      const targetId = `dropdown${type.charAt(0).toUpperCase() + type.slice(1)}`;
+      const target = document.getElementById(targetId);
+      if (target) target.style.display = 'none';
+
+      if (type === 'division') {
+        currentDivision = value;
+        currentDistrict = "";
+        currentUpazila = "";
+        currentUnion = "";
+
+        const divBnName = divisionNamesBn[value] || value;
+        document.getElementById('lblDivision').innerText = `🗺️ বিভাগ: ${divBnName}`;
+        document.getElementById('btnDivisionFilter').classList.add('active');
+
+        const distList = DIVISION_DISTRICTS_BN[value] || [];
+        populateDropdown('district', distList);
+
+        document.getElementById('wrapperDistrict').style.display = 'inline-block';
+        document.getElementById('lblDistrict').innerText = 'জেলাভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnDistrictFilter').classList.remove('active');
+
+        document.getElementById('wrapperUpazila').style.display = 'none';
+        document.getElementById('lblUpazila').innerText = 'উপজেলাভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnUpazilaFilter').classList.remove('active');
+
+        document.getElementById('wrapperUnion').style.display = 'none';
+        document.getElementById('lblUnion').innerText = 'ইউনিয়নভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnUnionFilter').classList.remove('active');
+
+        document.getElementById('btnResetFilters').style.display = 'inline-flex';
+      }
+      else if (type === 'district') {
+        currentDistrict = getDistrictCode(value);
+        currentUpazila = "";
+        currentUnion = "";
+
+        document.getElementById('lblDistrict').innerText = `📍 জেলা: ${value}`;
+        document.getElementById('btnDistrictFilter').classList.add('active');
+
+        document.getElementById('wrapperUpazila').style.display = 'inline-block';
+        document.getElementById('lblUpazila').innerText = 'উপজেলাভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnUpazilaFilter').classList.remove('active');
+
+        document.getElementById('wrapperUnion').style.display = 'none';
+        document.getElementById('lblUnion').innerText = 'ইউনিয়নভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnUnionFilter').classList.remove('active');
+      }
+      else if (type === 'upazila') {
+        currentUpazila = value;
+        currentUnion = "";
+
+        document.getElementById('lblUpazila').innerText = `🏛️ উপজেলা: ${value}`;
+        document.getElementById('btnUpazilaFilter').classList.add('active');
+
+        const keyUpz = currentDivision + '|||' + currentDistrict + '|||' + value;
+        const unionSet = unionsByUpazila[keyUpz] ? Array.from(unionsByUpazila[keyUpz]).sort() : [];
+        populateDropdown('union', unionSet);
+
+        document.getElementById('wrapperUnion').style.display = 'inline-block';
+        document.getElementById('lblUnion').innerText = 'ইউনিয়নভিত্তিক প্রতিষ্ঠান';
+        document.getElementById('btnUnionFilter').classList.remove('active');
+      }
+      else if (type === 'union') {
+        currentUnion = value;
+        document.getElementById('lblUnion').innerText = `🏡 ইউনিয়ন: ${value}`;
+        document.getElementById('btnUnionFilter').classList.add('active');
+      }
+
+      filterSchools();
+    }
+
+    function resetLocationFilters() {
+      currentDivision = "";
+      currentDistrict = "";
+      currentUpazila = "";
+      currentUnion = "";
+
+      document.getElementById('lblDivision').innerText = 'বিভাগভিত্তিক প্রতিষ্ঠান';
+      document.getElementById('btnDivisionFilter').classList.remove('active');
+
+      document.getElementById('wrapperDistrict').style.display = 'inline-block';
+      populateDropdown('district', DIVISION_DISTRICTS_BN['CHATTOGRAM']);
+
+      document.getElementById('lblDistrict').innerText = 'জেলাভিত্তিক প্রতিষ্ঠান';
+      document.getElementById('btnDistrictFilter').classList.remove('active');
+
+      document.getElementById('wrapperUpazila').style.display = 'none';
+      document.getElementById('lblUpazila').innerText = 'উপজেলাভিত্তিক প্রতিষ্ঠান';
+      document.getElementById('btnUpazilaFilter').classList.remove('active');
+
+      document.getElementById('wrapperUnion').style.display = 'none';
+      document.getElementById('lblUnion').innerText = 'ইউনিয়নভিত্তিক প্রতিষ্ঠান';
+      document.getElementById('btnUnionFilter').classList.remove('active');
+
+      document.getElementById('btnResetFilters').style.display = 'none';
+
+      filterSchools();
+    }
+
+    const bnToEngMap = {
+      'ক':'k', 'খ':'kh', 'গ':'g', 'ঘ':'gh', 'ঙ':'ng',
+      'চ':'c', 'ছ':'ch', 'জ':'j', 'ঝ':'jh', 'ঞ':'n',
+      'ট':'t', 'ঠ':'th', 'ড':'d', 'ঢ':'dh', 'ণ':'n',
+      'ত':'t', 'থ':'th', 'দ':'d', 'ধ':'dh', 'ন':'n',
+      'প':'p', 'ফ':'f', 'ব':'b', 'ভ':'v', 'ম':'m',
+      'য':'y', 'র':'r', 'ল':'l', 'শ':'s', 'ষ':'s', 'স':'s', 'হ':'h',
+      'ড়':'r', 'ঢ়':'rh', 'য়':'y',
+      '০':'0', '১':'1', '২':'2', '৩':'3', '৪':'4', '৫':'5', '৬':'6', '৭':'7', '৮':'8', '৯':'9'
+    };
+
+    const engToBnMap = {
+      '0':'০', '1':'১', '2':'২', '3':'৩', '4':'৪', '5':'৫', '6':'৬', '7':'৭', '8':'৮', '9':'৯',
+      'd':'ড', 'n':'ন', 'k':'ক', 'g':'গ', 'm':'ম', 'p':'প', 'b':'ব', 'r':'র', 's':'স', 't':'ত', 'l':'ল', 'f':'ফ', 'j':'জ'
+    };
+
+    function normalizeQuery(input) {
+      if (!input) return [];
+      const orig = input.toLowerCase().trim();
+      if (!orig) return [];
+
+      const clean = orig.replace(/[^\w\s\u0980-\u09FF]/g, ' ').replace(/\s+/g, ' ').trim();
+      const noSpace = orig.replace(/[^\w\u0980-\u09FF]/g, '');
+
+      let transEn = '';
+      for (let char of clean) {
+        transEn += bnToEngMap[char] || char;
+      }
+
+      let transBn = '';
+      for (let char of clean) {
+        transBn += engToBnMap[char] || char;
+      }
+
+      const variants = new Set([orig, clean, noSpace, transEn, transBn]);
+      return Array.from(variants).filter(v => v.length > 0);
+    }
+
+    function isBanglaText(str) {
+      return /[\u0980-\u09FF]/.test(str);
+    }
+
+    function createCardHTML(s) {
+      return `
+      <div class="school-card"
+           data-name-bn="${(s.n || '').toLowerCase()}"
+           data-name-en="${(s.ne || '').toLowerCase()}"
+           data-subdomain="${(s.sub || '').toLowerCase()}"
+           data-ein="${s.ein || ''}"
+           data-address="${(s.addr || '').toLowerCase()}"
+           data-search="${s.sb || ''}"
+           data-division="${s.dv || ''}"
+           data-district="${s.dt || ''}"
+           data-upazila="${s.upz || ''}"
+           data-union="${s.uni || ''}">
+        <div>
+          <div class="card-top">
+            <span class="eiin-badge">EIIN: ${s.ein || "N/A"}</span>
+          </div>
+          <h3 class="school-name">${s.n}</h3>
+          <p class="school-address">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>${s.addr || "বাংলাদেশ"}</span>
+          </p>
+        </div>
+        <div class="actions">
+          <a href="${s.url}" class="btn btn-web" target="_blank">
+            <i class="fas fa-globe"></i> ওয়েবসাইট
+          </a>
+          <a href="/school/${s.i}" class="btn btn-software">
+            <i class="fas fa-laptop-code"></i> সফটওয়্যার
+          </a>
+        </div>
+      </div>`;
+    }
+
+    function renderNextBatch() {
+      const grid = document.getElementById('schoolGrid');
+      if (!grid) return;
+
+      const nextBatch = window.CURRENT_MATCHES.slice(window.RENDER_OFFSET, window.RENDER_OFFSET + BATCH_SIZE);
+      if (nextBatch.length === 0) return;
+
+      const html = nextBatch.map(s => createCardHTML(s)).join('');
+      grid.insertAdjacentHTML('beforeend', html);
+      window.RENDER_OFFSET += BATCH_SIZE;
+    }
+
+    window.addEventListener('scroll', () => {
+      if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 800) {
+        if (window.RENDER_OFFSET < window.CURRENT_MATCHES.length) {
+          renderNextBatch();
+        }
+      }
+    });
+
+    let searchTimeout = null;
+
+    async function filterSchools() {
+      const input = document.getElementById('searchInput').value.trim();
+      const grid = document.getElementById('schoolGrid');
       const noResults = document.getElementById('noResults');
       const countBadge = document.getElementById('schoolCount');
 
-      if (visibleCount === 0) {
-        noResults.style.display = "block";
-      } else {
-        noResults.style.display = "none";
+      if (!input && !currentDistrict && !currentUpazila && !currentUnion && (currentDivision === 'CHATTOGRAM' || !currentDivision)) {
+        countBadge.innerText = 'মোট {{ total_school_count|default:35804 }} টি প্রতিষ্ঠান';
+        if (noResults) noResults.style.display = 'none';
+        return;
       }
-      countBadge.innerText = `মোট ${visibleCount} টি প্রতিষ্ঠান`;
+
+      try {
+        const url = `/api/schools/search_location/?division=${encodeURIComponent(currentDivision || '')}&district=${encodeURIComponent(currentDistrict || '')}&upazila=${encodeURIComponent(currentUpazila || '')}&union=${encodeURIComponent(currentUnion || '')}&q=${encodeURIComponent(input)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status === 'ok' && grid) {
+          grid.innerHTML = data.schools.map(s => createCardHTML(s)).join('');
+
+          if (data.upazilas && data.upazilas.length > 0) {
+            populateDropdown('upazila', data.upazilas);
+          }
+          if (data.unions && data.unions.length > 0) {
+            populateDropdown('union', data.unions);
+          }
+
+          if (data.schools.length === 0) {
+            if (noResults) noResults.style.display = 'block';
+          } else {
+            if (noResults) noResults.style.display = 'none';
+          }
+          if (input || currentDistrict) {
+            countBadge.innerText = `মোট ${data.count} টি প্রতিষ্ঠান`;
+          } else {
+            countBadge.innerText = 'মোট {{ total_school_count|default:35804 }} টি প্রতিষ্ঠান';
+          }
+        }
+      } catch (e) {
+        console.error('Search error:', e);
+      }
+    }
+
+    function onSearchInputChange() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        filterSchools();
+      }, 150);
     }
   </script>
 </body>

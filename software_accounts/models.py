@@ -36,7 +36,10 @@ class SoftwareIncome(models.Model):
 class FirmExpense(models.Model):
     EXPENSE_CATEGORIES = [
         ('vps', 'VPS & Server (ভিপিএস)'),
+        ('domain', 'Domain Name (ডোমেইন)'),
         ('internet', 'Internet Bill (ইন্টারনেট)'),
+        ('mobile_bill', 'Mobile Bill (মোবাইল বিল)'),
+        ('ai_service', 'AI Service (এআই সার্ভিস)'),
         ('office_rent', 'Office Rent (অফিসভাড়া)'),
         ('electricity', 'Electricity Bill (বিদ্যুৎ বিল)'),
         ('salary', 'Staff/Officer Salary (বেতন)'),

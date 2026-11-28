@@ -29,7 +29,7 @@
         <img src="{% if school.logo %}{{ school.logo.url }}{% else %}/static/image/default_school.png{% endif %}" alt="স্কুল লোগো" style="height: 85px; width: 85px; object-fit: contain; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">
         <div>
           <h1 style="font-size: 24px; margin: 0; color: #ffffff; font-weight: 700;">{{ school.name }}</h1>
-          <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">Hazrat Shahjalal High School</h2>
+          <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">{% if school.name_en %}{{ school.name_en }}{% else %}{{ school.subdomain|upper|default:school.name }}{% endif %}</h2>
           <p style="margin: 0; font-size: 13px; color: #e0f2fe;">{{ school.address }} | স্থাপিত: ১৯৭০ ইং</p>
         </div>
       </div>
@@ -54,43 +54,40 @@
 
 
 <div class="container hero-flex">
-  <!-- বামপাশে ইমেজ -->
+  <!-- ১ম ছবি (Picture 1) -->
   <div class="video-section">
     <img src="{% if school.hero_image_left %}{{ school.hero_image_left.url }}{% else %}/static/image/2.jpeg{% endif %}" alt="{{ school.name }}" style="width: 100%; border-radius: 15px; box-shadow: var(--card-shadow); height: 400px; object-fit: contain; background-color: #f8fafc;">
   </div>
 
-  <!-- মাঝখানে ইমেজ -->
+  <!-- নোটিশ বোর্ড (Notice Board) -->
+  <div class="notice-section">
+    <h3 class="notice-title">📢 নোটিশ বোর্ড</h3>
+    {% if is_admin %}
+    <div style="margin-bottom: 10px; text-align: center;">
+      <button onclick="openInfoModal(); switchTab('noticeTab');" style="background: var(--secondary-color); color: white; border: none; padding: 6px 12px; border-radius: 15px; cursor: pointer; font-size: 0.85rem; font-family: inherit;"><i class="fas fa-plus"></i> নোটিশ ম্যানেজ করুন</button>
+    </div>
+    {% endif %}
+    <div class="notice-content">
+      <div class="scroll-wrapper">
+        {% for notice in school.notices.all %}
+        <div class="scroll-text">
+          {% if notice.file %}
+          <a href="{{ notice.file.url }}" class="pdf-link" target="_blank">👉 {{ notice.title }}</a>
+          {% else %}
+          <a href="#" class="pdf-link">👉 {{ notice.title }}</a>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="scroll-text"><span class="pdf-link">👉 কোনো নোটিশ নেই</span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ২য় ছবি (Picture 2) -->
   <div class="middle-image">
     <img src="{% if school.hero_image_middle %}{{ school.hero_image_middle.url }}{% else %}/static/image/9.jpeg{% endif %}" alt="{{ school.name }}" style="width: 100%; border-radius: 15px; box-shadow: var(--card-shadow); height: 400px; object-fit: cover;">
   </div>
-
-  <!-- ডানপাশে নোটিশ -->
-
-<!-- Notice Board -->
-<div class="notice-section">
-  <h3 class="notice-title">📢 নোটিশ বোর্ড</h3>
-  {% if is_admin %}
-  <div style="margin-bottom: 10px; text-align: center;">
-    <button onclick="openInfoModal(); switchTab('noticeTab');" style="background: var(--secondary-color); color: white; border: none; padding: 6px 12px; border-radius: 15px; cursor: pointer; font-size: 0.85rem; font-family: inherit;"><i class="fas fa-plus"></i> নোটিশ ম্যানেজ করুন</button>
-  </div>
-  {% endif %}
-  <div class="notice-content">
-    <div class="scroll-wrapper">
-      {% for notice in school.notices.all %}
-      <div class="scroll-text">
-        {% if notice.file %}
-        <a href="{{ notice.file.url }}" class="pdf-link" target="_blank">👉 {{ notice.title }}</a>
-        {% else %}
-        <a href="#" class="pdf-link">👉 {{ notice.title }}</a>
-        {% endif %}
-      </div>
-      {% empty %}
-      <div class="scroll-text"><span class="pdf-link">👉 কোনো নোটিশ নেই</span></div>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-
 </div>
 
 
@@ -1136,9 +1133,14 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <div id="infoModal" class="modal">
-  <div class="modal-content" style="max-width: 750px; max-height: 85vh; overflow-y: auto;">
+  <div class="modal-content" style="max-width: 800px; max-height: 88vh; overflow-y: auto; position: relative;">
     <span class="close" onclick="closeInfoModal()">&times;</span>
-    <h3 style="color: var(--primary-color); margin-bottom: 15px;"><i class="fas fa-cogs"></i> স্কুল ওয়েবসাইট ম্যানেজমেন্ট প্যানেল (সকল সেকশন)</h3>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; background: #f0fdf4; padding: 12px 15px; border-radius: 8px; border: 1px solid #bbf7d0;">
+      <h3 style="color: var(--primary-color); margin: 0; font-size: 1.15rem;"><i class="fas fa-cogs"></i> স্কুল ওয়েবসাইট ম্যানেজমেন্ট প্যানেল</h3>
+      <button type="button" class="btn-save-all-settings" onclick="saveAllWebsiteSettings()" style="background: #16a34a; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 0.95rem; box-shadow: 0 3px 8px rgba(22,163,74,0.3); transition: background 0.2s; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fas fa-save"></i> সব তথ্য একসাথে সেভ করুন
+      </button>
+    </div>
 
     <!-- Tab Navigation -->
     <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; flex-wrap: wrap;">
@@ -1334,6 +1336,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     <!-- Tab 4: Logo & Images -->
     <div id="logoTab" class="cms-tab" style="display: none; padding: 10px 0;">
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+        <div style="font-weight: bold; color: #166534; font-size: 0.95rem;">
+          📸 নতুন কোনো ছবি বা লোগো ফাইল বেছে নিয়ে নিচে বা ডানে ”সব তথ্য একসাথে সেভ করুন” বাটনে চাপুন
+        </div>
+        <button type="button" class="btn-save-all-settings" onclick="saveAllWebsiteSettings()" style="background: #16a34a; color: white; border: none; padding: 9px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 8px rgba(22,163,74,0.3);">
+          <i class="fas fa-save"></i> সব তথ্য ও ছবি একসাথে সেভ করুন
+        </button>
+      </div>
       <h4 style="margin-bottom: 15px; text-align: center;">স্কুলের লোগো ম্যানেজমেন্ট</h4>
       <div style="text-align: center; margin-bottom: 25px;">
         {% if school.logo %}
@@ -1444,6 +1454,16 @@ document.addEventListener('DOMContentLoaded', () => {
         </form>
       </div>
 
+      <!-- Save All Photos Button Banner -->
+      <div style="text-align: center; margin: 20px 0 25px 0; background: #ecfdf5; padding: 15px; border-radius: 8px; border: 1.5px solid #a7f3d0;">
+        <p style="margin: 0 0 10px 0; font-weight: bold; color: #047857; font-size: 0.95rem;">
+          💡 উপরের ছবিগুলো আলাদা আপলোড না করে ফাইল সিলেক্ট করে একসাথে সেভ করতে বাটনে ক্লিক করুন:
+        </p>
+        <button type="button" class="btn-save-all-settings" onclick="saveAllWebsiteSettings()" style="background: #16a34a; color: white; border: none; padding: 10px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 1rem; box-shadow: 0 4px 12px rgba(22,163,74,0.3); display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fas fa-save"></i> সব তথ্য ও ছবি একসাথে সেভ করুন
+        </button>
+      </div>
+
       <h4 style="margin-bottom: 10px; border-top: 1px solid #e2e8f0; padding-top: 15px;">গ্যালারি ও অন্যান্য ছবি আপলোড</h4>
       <form method="POST" enctype="multipart/form-data" style="background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 15px;">
         {% csrf_token %}
@@ -1518,6 +1538,16 @@ document.addEventListener('DOMContentLoaded', () => {
         <p style="color: #64748b; text-align: center; margin: 10px 0;">কোনো নোটিশ নেই</p>
         {% endfor %}
       </div>
+    </div>
+
+    <!-- Sticky Bottom Footer Bar: Save All Button -->
+    <div style="position: sticky; bottom: -1px; background: #ffffff; padding: 12px 15px; border-top: 2px solid #e2e8f0; margin-top: 25px; display: flex; justify-content: space-between; align-items: center; z-index: 100; box-shadow: 0 -4px 15px rgba(0,0,0,0.08); border-radius: 0 0 8px 8px; flex-wrap: wrap; gap: 10px;">
+      <span style="font-size: 0.9rem; color: #334155; font-weight: bold;">
+        🟢 যেকোনো তথ্য বা ছবি এডিট করার পর এক ক্লিকে সেভ করুন:
+      </span>
+      <button type="button" class="btn-save-all-settings" onclick="saveAllWebsiteSettings()" style="background: #16a34a; color: white; border: none; padding: 10px 22px; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 1rem; box-shadow: 0 4px 10px rgba(22,163,74,0.3); display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fas fa-save"></i> সব তথ্য ও ছবি একসাথে সেভ করুন
+      </button>
     </div>
   </div>
 </div>
@@ -1655,6 +1685,92 @@ document.addEventListener('DOMContentLoaded', () => {
       location.reload();
     }).catch(err => {
       alert('সংরক্ষণে সমস্যা হয়েছে!');
+    });
+  }
+
+  function saveAllWebsiteSettings() {
+    const btns = document.querySelectorAll('.btn-save-all-settings');
+    btns.forEach(b => {
+      b.disabled = true;
+      b.dataset.orig = b.innerHTML;
+      b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> সেভ হচ্ছে...';
+    });
+
+    const formData = new FormData();
+    formData.append('save_all_website_settings', '1');
+
+    const textMap = {
+      'name': document.getElementById('editName')?.value || '',
+      'name_en': document.getElementById('editNameEn')?.value || '',
+      'ein': document.getElementById('editEin')?.value || '',
+      'phone_number': document.getElementById('editPhone')?.value || '',
+      'email': document.getElementById('editEmail')?.value || '',
+      'address': document.getElementById('editAddress')?.value || '',
+      'principal_name': document.getElementById('editPrincipalName')?.value || '',
+      'principal_message': document.getElementById('editPrincipalMessage')?.value || '',
+      'president_name': document.getElementById('editPresidentName')?.value || '',
+      'president_message': document.getElementById('editPresidentMessage')?.value || '',
+      'welcome_ticker': document.getElementById('editWelcomeTicker')?.value || '',
+      'about_establishment': document.getElementById('editAboutEstablishment')?.value || '',
+      'about_objective': document.getElementById('editAboutObjective')?.value || '',
+      'about_infrastructure': document.getElementById('editAboutInfrastructure')?.value || '',
+      'library_info': document.getElementById('editLibraryInfo')?.value || '',
+      'computer_lab_info': document.getElementById('editComputerLabInfo')?.value || '',
+      'achievements_info': document.getElementById('editAchievementsInfo')?.value || '',
+      'total_students': document.getElementById('editTotalStudents')?.value || '',
+      'boy_students': document.getElementById('editBoyStudents')?.value || '',
+      'girl_students': document.getElementById('editGirlStudents')?.value || '',
+      'teacher_count': document.getElementById('editTeacherCount')?.value || '',
+      'building_count': document.getElementById('editBuildingCount')?.value || '',
+      'ssc_2024_pass_rate': document.getElementById('editSsc2024')?.value || '',
+      'ssc_2025_pass_rate': document.getElementById('editSsc2025')?.value || ''
+    };
+
+    for(const [k, v] of Object.entries(textMap)) {
+      formData.append(k, v);
+    }
+
+    const fileInputs = [
+      { key: 'logo', elem: document.getElementById('modalLogoUpload') },
+      { key: 'principal_photo', elem: document.querySelector('input[type="file"][name="principal_photo"]') },
+      { key: 'president_photo', elem: document.querySelector('input[type="file"][name="president_photo"]') },
+      { key: 'about_photo', elem: document.querySelector('input[type="file"][name="about_photo"]') },
+      { key: 'hero_image_left', elem: document.querySelector('input[type="file"][name="hero_image_left"]') },
+      { key: 'hero_image_middle', elem: document.querySelector('input[type="file"][name="hero_image_middle"]') }
+    ];
+
+    fileInputs.forEach(item => {
+      if(item.elem && item.elem.files && item.elem.files[0]) {
+        formData.append(item.key, item.elem.files[0]);
+      }
+    });
+
+    fetch(window.location.href, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken') || '{{ csrf_token }}'
+      },
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      if(data.success) {
+        alert('🎉 সকল সেকশনের তথ্য ও ছবি একসাথে সফলভাবে সংরক্ষণ করা হয়েছে!');
+        location.reload();
+      } else {
+        alert('ত্রুটি: ' + (data.error || 'সংরক্ষণ ব্যর্থ হয়েছে!'));
+        btns.forEach(b => {
+          b.disabled = false;
+          if(b.dataset.orig) b.innerHTML = b.dataset.orig;
+        });
+      }
+    })
+    .catch(err => {
+      alert('সংরক্ষণ ব্যর্থ হয়েছে!');
+      btns.forEach(b => {
+        b.disabled = false;
+        if(b.dataset.orig) b.innerHTML = b.dataset.orig;
+      });
     });
   }
 </script>
@@ -2578,4 +2694,87 @@ document.addEventListener('DOMContentLoaded', () => {
       gap: 8px;
     }
   </style>
+
+{% if is_admin and not is_master_admin %}
+<!-- Admin Device Registration Modal -->
+<div id="adminDeviceModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:999999; justify-content:center; align-items:center; padding:15px;">
+  <div style="background:white; max-width:480px; width:100%; border-radius:16px; padding:25px; box-shadow:0 15px 35px rgba(0,0,0,0.3); font-family: sans-serif;">
+    <div style="text-align:center; margin-bottom:15px;">
+      <div style="width:50px; height:50px; background:#10b981; color:white; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:10px;">📱</div>
+      <h3 style="margin:0; color:#1e293b; font-size:20px; font-weight:bold;">সফটওয়্যার ব্যবহারে যোগাযোগের তথ্য</h3>
+      <p style="margin:8px 0 0 0; color:#64748b; font-size:14px; line-height:1.5;">সম্মানিত শিক্ষক / এডমিন, আপনার স্কুলের সফটওয়্যার সেবার বিলিং ও সাপোর্টের জন্য আপনার যোগাযোগের তথ্য প্রদান করুন। (এটি কেবল এই ডিভাইসে একবারই দিতে হবে)</p>
+    </div>
+    <form id="adminDeviceForm">
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-weight:bold; color:#334155; margin-bottom:5px; font-size:14px;">আপনার নাম <span style="color:red;">*</span></label>
+        <input type="text" id="admRegName" required placeholder="যেমন: মো: রফিকুল ইসলাম" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-weight:bold; color:#334155; margin-bottom:5px; font-size:14px;">পদবী <span style="color:red;">*</span></label>
+        <input type="text" id="admRegDesig" required placeholder="যেমন: প্রধান শিক্ষক / আইসিটি শিক্ষক" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:20px;">
+        <label style="display:block; font-weight:bold; color:#334155; margin-bottom:5px; font-size:14px;">মোবাইল নম্বর <span style="color:red;">*</span></label>
+        <input type="tel" id="admRegMobile" required placeholder="যেমন: 01712345678" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; box-sizing:border-box;">
+      </div>
+      <button type="submit" style="width:100%; background:#059669; color:white; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">
+        তথ্য জমা দিন ও প্রবেশ করুন ➔
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var schoolId = "{{ school.id }}";
+  var storageKey = 'bdapp_admin_registered_' + schoolId;
+
+  if (!localStorage.getItem(storageKey)) {
+    var modal = document.getElementById('adminDeviceModal');
+    if (modal) {
+      modal.style.display = 'flex';
+    }
+  }
+
+  var form = document.getElementById('adminDeviceForm');
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var name = document.getElementById('admRegName').value.trim();
+      var desig = document.getElementById('admRegDesig').value.trim();
+      var mobile = document.getElementById('admRegMobile').value.trim();
+
+      if (!name || !desig || !mobile) {
+        alert('অনুগ্রহ করে সকল তথ্য সঠিকভাবে পূরণ করুন');
+        return;
+      }
+
+      fetch('/api/v1/schools/register-admin-device/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          school_id: schoolId,
+          name: name,
+          designation: desig,
+          mobile: mobile
+        })
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        localStorage.setItem(storageKey, 'true');
+        var modal = document.getElementById('adminDeviceModal');
+        if (modal) modal.style.display = 'none';
+      })
+      .catch(function(err) {
+        localStorage.setItem(storageKey, 'true');
+        var modal = document.getElementById('adminDeviceModal');
+        if (modal) modal.style.display = 'none';
+      });
+    });
+  }
+});
+</script>
+{% endif %}
 </html>

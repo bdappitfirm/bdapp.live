@@ -248,6 +248,24 @@ class SchoolTeacher(models.Model):
     phone = models.CharField(max_length=20, blank=True, null=True)
     photo = models.ImageField(upload_to='teacher_photos/', blank=True, null=True)
 
+
+class SchoolAdminRegistration(models.Model):
+    school = models.ForeignKey(School, on_delete=models.CASCADE, related_name='admin_registrations')
+    name = models.CharField(max_length=255, verbose_name="অ্যাডমিন ব্যবহারকারীর নাম")
+    designation = models.CharField(max_length=255, verbose_name="পদবী (যেমন: প্রধান শিক্ষক / আইসিটি শিক্ষক)")
+    mobile = models.CharField(max_length=20, verbose_name="মোবাইল নম্বর")
+    ip_address = models.CharField(max_length=50, blank=True, null=True)
+    user_agent = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = "স্কুল অ্যাডমিন রেজিস্ট্রেশন"
+        verbose_name_plural = "স্কুল অ্যাডমিন রেজিস্ট্রেশনসমূহ"
+
+    def __str__(self):
+        return f"{self.name} ({self.designation}) - {self.school.name} [{self.mobile}]"
+
     def __str__(self):
         return f"{self.name} ({self.designation})"
 

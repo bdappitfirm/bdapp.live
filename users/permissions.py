@@ -35,7 +35,15 @@ def is_effective_admin(user, request=None):
     # Target school resolution
     target_school_id = None
     if request:
-        target_school_id = request.query_params.get('school') or request.query_params.get('school_id')
+        qp = getattr(request, 'query_params', getattr(request, 'GET', {}))
+        target_school_id = qp.get('school') or qp.get('school_id')
+        if not target_school_id and request.method not in permissions.SAFE_METHODS:
+            data = getattr(request, 'data', getattr(request, 'POST', {}))
+            target_school_id = data.get('school') or data.get('school_id')
+        if not target_school_id:
+            current_school = getattr(request, 'current_school', None)
+            if current_school and hasattr(current_school, 'id'):
+                target_school_id = current_school.id
         if not target_school_id:
             try:
                 view = getattr(request, 'parser_context', {}).get('view')
@@ -79,7 +87,8 @@ def get_user_school_id(user, request=None):
     sid = None
     if request:
         # 1. Check query params first (GET/DELETE)
-        sid = request.query_params.get('school') or request.query_params.get('school_id')
+        qp = getattr(request, 'query_params', getattr(request, 'GET', {}))
+        sid = qp.get('school') or qp.get('school_id')
 
         # 2. Check HTTP Headers (X-School-ID / HTTP_X_SCHOOL_ID)
         if not sid and hasattr(request, 'META'):
@@ -152,7 +161,8 @@ class IsSchoolMember(permissions.BasePermission):
             return False
 
         user_school_id = str(profile.school_id)
-        target_school_id = request.query_params.get('school') or request.query_params.get('school_id')
+        qp = getattr(request, 'query_params', getattr(request, 'GET', {}))
+        target_school_id = qp.get('school') or qp.get('school_id')
         if not target_school_id:
             try:
                 view = getattr(request, 'parser_context', {}).get('view')
@@ -160,8 +170,14 @@ class IsSchoolMember(permissions.BasePermission):
                     target_school_id = view.kwargs.get('school_id') or view.kwargs.get('school_pk') or view.kwargs.get('id')
             except Exception:
                 pass
-        if not target_school_id and request.method not in permissions.SAFE_METHODS and hasattr(request, 'data') and isinstance(request.data, dict):
-            target_school_id = request.data.get('school') or request.data.get('school_id')
+        if not target_school_id and request.method not in permissions.SAFE_METHODS:
+            data = getattr(request, 'data', getattr(request, 'POST', {}))
+            if isinstance(data, dict) or hasattr(data, 'get'):
+                target_school_id = data.get('school') or data.get('school_id')
+        if not target_school_id:
+            current_school = getattr(request, 'current_school', None)
+            if current_school and hasattr(current_school, 'id'):
+                target_school_id = current_school.id
 
         if target_school_id and str(target_school_id) != user_school_id:
             return False

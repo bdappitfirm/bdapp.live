@@ -27,7 +27,7 @@ class SchoolSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = School
-        fields = ['id', 'name', 'name_en', 'ein', 'email', 'phone_number', 'address', 'address_en', 'principal_name', 'principal_name_en', 'logo', 'logo_thumbnail', 'logo_thumbnail_url', 'principal_signature', 'school_seal', 'number_of_buildings', 'student_count', 'billing', 'enable_annual_result', 'ca_max', 'hw_max', 'subject_mark_configs']
+        fields = ['id', 'name', 'name_en', 'ein', 'subdomain', 'email', 'phone_number', 'address', 'address_en', 'principal_name', 'principal_name_en', 'logo', 'logo_thumbnail', 'logo_thumbnail_url', 'principal_signature', 'school_seal', 'number_of_buildings', 'student_count', 'billing', 'enable_annual_result', 'ca_max', 'hw_max', 'subject_mark_configs']
 
     
     def get_student_count(self, obj):

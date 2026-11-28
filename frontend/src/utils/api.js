@@ -304,11 +304,43 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Request interceptor: Add auth token header
+// Fast In-Memory Cache for Instant Page Transitions & Back Button Clicks (0ms Load)
+const fastMemoryCache = new Map();
+
+export const clearFastMemoryCache = (pattern) => {
+  if (!pattern) {
+    fastMemoryCache.clear();
+    return;
+  }
+  for (const key of fastMemoryCache.keys()) {
+    if (key.includes(pattern)) {
+      fastMemoryCache.delete(key);
+    }
+  }
+};
+
+// Request interceptor: Add auth token header & Serve Instant Fast Memory Cache
 api.interceptors.request.use(
   (config) => {
     const token = getAccessToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
+
+    const method = config.method?.toLowerCase();
+    if (method === 'get' && !config._skipCache && !config._forceRefresh) {
+      const cacheKey = getCacheKey(config);
+      const cached = fastMemoryCache.get(cacheKey);
+      // Fast in-memory cache valid for 3 minutes for instant navigation
+      if (cached && (Date.now() - cached.timestamp < 180000)) {
+        config.adapter = () => Promise.resolve({
+          data: cached.data,
+          status: 200,
+          statusText: 'OK (From Fast Memory Cache)',
+          headers: { 'x-from-fast-cache': 'true' },
+          config: config,
+          request: {}
+        });
+      }
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -323,6 +355,9 @@ api.interceptors.response.use(
     if (method === 'get') {
       if (!response.config._skipCache) {
         const cacheKey = getCacheKey(response.config);
+        if (response.data) {
+          fastMemoryCache.set(cacheKey, { data: response.data, timestamp: Date.now() });
+        }
         // Local ক্যাশ লেখা ব্যাকগ্রাউন্ডে নন-ব্লকিংভাবে চালাই — যাতে UI থ্রেড হ্যাং না করে।
         try {
           if (response.data && (typeof response.data !== 'object' || Object.keys(response.data).length > 0)) {
@@ -346,7 +381,8 @@ api.interceptors.response.use(
         }
       }
     } else if (['post', 'put', 'patch', 'delete'].includes(method)) {
-      // Successful mutation on server: update local Dexie store and clear stale generic caches
+      // Successful mutation on server: clear fast memory cache and update local Dexie store
+      fastMemoryCache.clear();
       await optimisticallySaveMutation(url, method, response.data);
       if (url.includes('/api/schools/') || url.includes('/api/academics/buildings/') || url.includes('/api/academics/rooms/')) {
         try {

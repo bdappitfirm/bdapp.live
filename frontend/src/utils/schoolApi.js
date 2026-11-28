@@ -1,9 +1,9 @@
 // src/utils/schoolApi.js
 import api from './api';
 
-// Helper that injects ?school=ID and a cache buster _t into GETs
+// Helper that injects ?school=ID into GETs
 export function scopedGet(path, schoolId, extraParams = {}, config = {}) {
-  const params = { ...(extraParams || {}), _t: Date.now() };
+  const params = { ...(extraParams || {}) };
   if (schoolId && !('school' in params) && !/\bschool=/.test(path)) {
     params.school = schoolId;
   }

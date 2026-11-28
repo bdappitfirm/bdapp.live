@@ -1,19 +1,55 @@
 #!/bin/bash
-cat <<'EOF' > /etc/nginx/sites-available/bdapp.live
+
+BACKEND_DIR="/var/www/bdapp"
+
+# Find available SSL certificate
+SSL_CERT=""
+SSL_KEY=""
+
+if [ -f "/etc/letsencrypt/live/bdedu.bd/fullchain.pem" ]; then
+    SSL_CERT="/etc/letsencrypt/live/bdedu.bd/fullchain.pem"
+    SSL_KEY="/etc/letsencrypt/live/bdedu.bd/privkey.pem"
+else
+    FOUND_CERT=$(find /etc/letsencrypt/live/ -name "fullchain.pem" 2>/dev/null | head -n 1)
+    if [ -n "$FOUND_CERT" ]; then
+        SSL_CERT="$FOUND_CERT"
+        SSL_KEY="$(dirname $FOUND_CERT)/privkey.pem"
+    fi
+fi
+
+NGINX_SERVER_NAMES="bdedu.bd www.bdedu.bd *.bdedu.bd"
+
+if [ -n "$SSL_CERT" ] && [ -f "$SSL_CERT" ]; then
+cat <<EOF > /etc/nginx/sites-available/bdapp.live
+# Port 80: HTTP -> HTTPS Automatic 301 Redirect
 server {
     listen 80;
-    server_name bdapp.live www.bdapp.live bdedu.bd www.bdedu.bd srhs.bdedu.bd *.bdedu.bd;
-    return 301 https://$host$request_uri;
+    listen [::]:80;
+    server_name $NGINX_SERVER_NAMES;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    location / {
+        if (\$host ~* ^www\.(.+\.bdedu\.bd)$) {
+            return 301 https://\$1\$request_uri;
+        }
+        return 301 https://\$host\$request_uri;
+    }
 }
 
+# Port 443: SSL HTTPS Server
 server {
     listen 443 ssl;
-    server_name bdapp.live www.bdapp.live bdedu.bd www.bdedu.bd srhs.bdedu.bd *.bdedu.bd;
+    listen [::]:443 ssl;
+    ssl_certificate $SSL_CERT;
+    ssl_certificate_key $SSL_KEY;
+    server_name $NGINX_SERVER_NAMES;
 
-    ssl_certificate /etc/letsencrypt/live/bdedu.bd-0001/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/bdedu.bd-0001/privkey.pem;
-    include /etc/letsencrypt/options-ssl-nginx.conf;
-    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    if (\$host ~* ^www\.(.+\.bdedu\.bd)$) {
+        return 301 https://\$1\$request_uri;
+    }
 
     client_max_body_size 200M;
     client_body_timeout 300s;
@@ -56,13 +92,45 @@ server {
         add_header Cache-Control "public";
     }
 
+    # Django Server-Rendered Endpoints:
+    location = / {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+        proxy_connect_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_read_timeout 300s;
+    }
+
+    location /website/ {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+        proxy_connect_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_read_timeout 300s;
+    }
+
+    location /school-admin {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+        proxy_connect_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_read_timeout 300s;
+    }
+
+    location /portal-admin/ {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+        proxy_connect_timeout 300s;
+        proxy_send_timeout 300s;
+        proxy_read_timeout 300s;
+    }
+
     location /api/ {
         include proxy_params;
         proxy_pass http://unix:/run/gunicorn.sock;
         proxy_connect_timeout 300s;
         proxy_send_timeout 300s;
         proxy_read_timeout 300s;
-        proxy_buffering off;
     }
 
     location /admin/ {
@@ -73,17 +141,52 @@ server {
         proxy_read_timeout 300s;
     }
 
+    # React SPA Fallback:
     location / {
         root /var/www/bdapp/frontend/build;
         index index.html index.htm;
         add_header Cache-Control "no-cache, no-store, must-revalidate, max-age=0";
         add_header Expires "0";
         add_header Pragma "no-cache";
-        try_files $uri $uri/ /index.html;
+        try_files \$uri \$uri/ /index.html;
     }
 }
 EOF
+else
+cat <<EOF > /etc/nginx/sites-available/bdapp.live
+server {
+    listen 80;
+    server_name $NGINX_SERVER_NAMES;
 
-ln -sf /etc/nginx/sites-available/bdapp.live /etc/nginx/sites-enabled/
-rm -f /etc/nginx/sites-enabled/default
+    client_max_body_size 200M;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    location = / {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+    }
+
+    location /website {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+    }
+
+    location /school-admin {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+    }
+
+    location / {
+        root /var/www/bdapp/frontend/build;
+        try_files \$uri \$uri/ /index.html;
+    }
+}
+EOF
+fi
+
+rm -rf /etc/nginx/sites-enabled/*
+ln -sf /etc/nginx/sites-available/bdapp.live /etc/nginx/sites-enabled/bdapp.live
 nginx -t && systemctl restart nginx && echo "nginx restarted OK"

@@ -32,9 +32,15 @@ api_v1_patterns = [
     path('employees/', include('employees.urls')),
 ]
 
-from schools.views import school_portal_view
+from schools.views import school_portal_view, school_search_location_api, register_admin_device_api, registered_admin_devices_api
 
 urlpatterns = [
+    path('api/schools/search_location/', school_search_location_api),
+    path('api/v1/schools/search_location/', school_search_location_api),
+    path('api/schools/register-admin-device/', register_admin_device_api),
+    path('api/v1/schools/register-admin-device/', register_admin_device_api),
+    path('api/schools/registered-admin-devices/', registered_admin_devices_api),
+    path('api/v1/schools/registered-admin-devices/', registered_admin_devices_api),
     path('api/ping/', ping_view), # Add the ping endpoint
     path('api/v1/ping/', ping_view),
     path('api/v1/', include(api_v1_patterns)),

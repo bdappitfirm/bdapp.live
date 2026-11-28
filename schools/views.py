@@ -1,3 +1,5 @@
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.cache import never_cache
 from rest_framework import viewsets, permissions, status
 from users.permissions import AdminOrReadOnly, get_user_school_id
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -13,7 +15,7 @@ from attendance.models import AttendanceRecord
 from fees.models import Payment, StudentFeeAssignment
 from datetime import datetime, timedelta
 from rest_framework.views import APIView
-import math
+import math, re
 
 class BanbeisDetailView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -326,7 +328,236 @@ def sync_school_teachers(school):
     except Exception as e:
         print(f"Error syncing school teachers for {school}: {e}")
 
-from django.views.decorators.cache import never_cache
+DIVISION_DISTRICT_MAP = {
+    'CHATTOGRAM': ['CHATTOGRAM', 'CHITTAGONG', 'CUMILLA', 'COMILLA', 'CHANDPUR', 'NOAKHALI', 'FENI', 'LAKSHMIPUR', 'BRAHMANBARIA', 'BRAHAMANBARIA', 'COX\'S BAZAR', 'COXS BAZAR', 'KHAGRACHARI', 'RANGAMATI', 'BANDARBAN', 'চট্টগ্রাম', 'কুমিল্লা', 'চাঁদপুর', 'নোয়াখালী', 'ফেনী', 'লক্ষ্মীপুর', 'ব্রাহ্মণবাড়িয়া', 'কক্সবাজার', 'খাগড়াছড়ি', 'রাঙ্গামাটি', 'বান্দরবান'],
+    'DHAKA': ['DHAKA', 'GAZIPUR', 'FARIDPUR', 'GOPALGANJ', 'KISHOREGANJ', 'KISHOREGONJ', 'MADARIPUR', 'MANIKGANJ', 'MUNSHIGANJ', 'MUNSHIGONJ', 'NARAYANGANJ', 'NARSINGDI', 'RAJBARI', 'SHARIATPUR', 'TANGAIL', 'ঢাকা', 'গাজীপুর', 'ফরিদপুর', 'গোপালগঞ্জ', 'কিশোরগঞ্জ', 'মাদারীপুর', 'মানিকগঞ্জ', 'মুন্সীগঞ্জ', 'নারায়ণগঞ্জ', 'নরসিংদী', 'রাজবাড়ী', 'শরীয়তপুর', 'টাঙ্গাইল'],
+    'SYLHET': ['SYLHET', 'MOULVIBAZAR', 'MOULVI BAZAR', 'HABIGANJ', 'HABIGONJ', 'SUNAMGANJ', 'SUNAMGONJ', 'সিলেট', 'মৌলভীবাজার', 'হবিগঞ্জ', 'সুনামগঞ্জ'],
+    'BARISHAL': ['BARISHAL', 'BARISAL', 'BARGUNA', 'BHOLA', 'JHALOKATI', 'PATUAKHALI', 'PIROJPUR', 'বরিশাল', 'বরগুনা', 'ভোলা', 'ঝালকাঠি', 'পটুয়াখালী', 'পিরোজপুর'],
+    'KHULNA': ['KHULNA', 'BAGERHAT', 'CHUADANGA', 'JESSORE', 'JHENAIDAH', 'KHUSTIA', 'KUSHTIA', 'MAGURA', 'MEHERPUR', 'NARAIL', 'SATKHIRA', 'খুলনা', 'বাগেরহাট', 'চুয়াডাঙ্গা', 'যশোর', 'ঝিনাইদহ', 'কুষ্টিয়া', 'মাগুরা', 'মেহেরপুর', 'নড়াইল', 'সাতক্ষীরা'],
+    'RAJSHAHI': ['RAJSHAHI', 'BOGURA', 'BOGRA', 'JOYPURHAT', 'NAOGAON', 'NATORE', 'CHAPAINABABGANJ', 'NAWABGANJ', 'PABNA', 'SIRAJGANJ', 'রাজশাহী', 'বগুড়া', 'জয়পুরহাট', 'নওগাঁ', 'নাটোর', 'চাঁপাইনবাবগঞ্জ', 'পাবনা', 'সিরাজগঞ্জ'],
+    'RANGPUR': ['RANGPUR', 'DINAJPUR', 'GAIBANDHA', 'KURIGRAM', 'LALMONIRHAT', 'NILPHAMARI', 'PANCHAGARH', 'THAKURGAON', 'রংপুর', 'দিনাজপুর', 'গাইবান্ধা', 'কুড়িগ্রাম', 'লালমনিরহাট', 'নীলফামারী', 'পঞ্চগড়', 'ঠাকুরগাঁও'],
+    'MYMENSINGH': ['MYMENSINGH', 'JAMALPUR', 'NETROKONA', 'SHERPUR', 'ময়মনসিংহ', 'জামালপুর', 'নেত্রকোণা', 'শেরপুর']
+}
+
+DISTRICT_TO_DIVISION = {}
+for div, dists in DIVISION_DISTRICT_MAP.items():
+    for d in dists:
+        DISTRICT_TO_DIVISION[d.upper()] = div
+
+def parse_school_location(address):
+    if not address:
+        return 'CHATTOGRAM', 'CHANDPUR', 'HAJIGANJ', 'HAJIGANJ'
+    parts = [p.strip().strip('.').upper() for p in address.split(',') if p.strip()]
+    if not parts:
+        return 'CHATTOGRAM', 'CHANDPUR', 'HAJIGANJ', 'HAJIGANJ'
+
+    district = ''
+    division = 'OTHER'
+
+    for part in reversed(parts):
+        if part in DISTRICT_TO_DIVISION:
+            district = part
+            division = DISTRICT_TO_DIVISION[part]
+            break
+
+    if not district:
+        district = parts[-1]
+        division = DISTRICT_TO_DIVISION.get(district, 'CHATTOGRAM' if ('CUMILLA' in address.upper() or 'COMILLA' in address.upper() or 'CHANDPUR' in address.upper() or 'হাজীগঞ্জ' in address or 'কুমিল্লা' in address) else 'OTHER')
+
+    upazila = parts[-2] if len(parts) >= 2 else district
+    union = parts[-3] if len(parts) >= 3 else upazila
+
+    return division, district, upazila, union
+
+BANGLA_TO_ENG = {
+    'ক':'k', 'খ':'kh', 'গ':'g', 'ঘ':'gh', 'ঙ':'ng',
+    'চ':'c', 'ছ':'ch', 'জ':'j', 'ঝ':'jh', 'ঞ':'n',
+    'ট':'t', 'ঠ':'th', 'ড':'d', 'ঢ':'dh', 'ণ':'n',
+    'ত':'t', 'থ':'th', 'দ':'d', 'ধ':'dh', 'ন':'n',
+    'প':'p', 'ফ':'f', 'ব':'b', 'ভ':'v', 'ম':'m',
+    'য':'y', 'র':'r', 'ল':'l', 'শ':'s', 'ষ':'s', 'স':'s', 'হ':'h',
+    'ড়':'r', 'ঢ়':'rh', 'য়':'y',
+    '০':'0', '১':'1', '২':'2', '৩':'3', '৪':'4', '৫':'5', '৬':'6', '৭':'7', '৮':'8', '৯':'9'
+}
+
+ENG_TO_BN_DIGITS = str.maketrans('0123456789', '০১২৩৪৫৬৭৮৯')
+
+def generate_search_blob(s):
+    name_bn = s.name or ''
+    name_en = s.name_en or ''
+    ein = str(s.ein or '')
+    addr = s.address or ''
+
+    clean_bn = re.sub(r'[^\w\s]', ' ', name_bn)
+    clean_en = re.sub(r'[^\w\s]', ' ', name_en)
+    clean_addr = re.sub(r'[^\w\s]', ' ', addr)
+
+    trans_en = ''.join(BANGLA_TO_ENG.get(c, c) for c in clean_bn.lower())
+    ein_bn = ein.translate(ENG_TO_BN_DIGITS)
+
+    blob = f"{name_bn} {name_en} {clean_bn} {clean_en} {trans_en} {ein} {ein_bn} {addr} {clean_addr}".lower()
+    return re.sub(r'\s+', ' ', blob).strip()
+
+TOP_7_IDS = [62, 19, 63, 57, 12, 11, 6]
+ORIGINAL_SCHOOL_IDS = set([6, 7, 8, 9, 10, 11, 12, 14, 16, 19, 43, 47, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76])
+
+def get_top7_schools():
+    schools_map = {s.id: s for s in School.objects.filter(id__in=TOP_7_IDS)}
+    top7 = [schools_map[sid] for sid in TOP_7_IDS if sid in schools_map]
+    for s in top7:
+        s.portal_url = f"/website/?school={s.id}"
+        div, dist, upz, uni = parse_school_location(s.address)
+        s.division_name = div
+        s.district_name = dist
+        s.upazila_name = upz
+        s.union_name = uni
+        s.is_baseline_school = True
+        s.search_blob = generate_search_blob(s)
+    return top7
+
+DISTRICT_SEARCH_SYNONYMS = {
+    'KHAGRACHARI': ['KHAGRACHARI', 'KHAGRACHHARI', 'খাগড়াছড়ি', 'খাগড়াছড়ি'],
+    'CHANDPUR': ['CHANDPUR', 'চাঁদপুর', 'চান্দপুর'],
+    'CUMILLA': ['CUMILLA', 'COMILLA', 'কুমিল্লা'],
+    'COMILLA': ['CUMILLA', 'COMILLA', 'কুমিল্লা'],
+    'COX\'S BAZAR': ['COX\'S BAZAR', 'COXS BAZAR', 'কক্সবাজার'],
+    'BRAHMANBARIA': ['BRAHMANBARIA', 'BRAHAMANBARIA', 'ব্রাহ্মণবাড়িয়া'],
+    'KISHOREGANJ': ['KISHOREGANJ', 'KISHOREGONJ', 'কিশোরগঞ্জ'],
+    'MUNSHIGANJ': ['MUNSHIGANJ', 'MUNSHIGONJ', 'মুন্সীগঞ্জ'],
+    'HABIGANJ': ['HABIGANJ', 'HABIGONJ', 'হবিগঞ্জ'],
+    'SUNAMGANJ': ['SUNAMGANJ', 'SUNAMGONJ', 'সুনামগঞ্জ'],
+    'BARISHAL': ['BARISHAL', 'BARISAL', 'বরিশাল'],
+    'KUSHTIA': ['KUSHTIA', 'KHUSTIA', 'কুষ্টিয়া'],
+    'BOGURA': ['BOGURA', 'BOGRA', 'বগুড়া'],
+    'CHAPAINABABGANJ': ['CHAPAINABABGANJ', 'NAWABGANJ', 'চাঁপাইনবাবগঞ্জ']
+}
+
+def district_matches(dist_q, parsed_dist):
+    if not dist_q or not parsed_dist:
+        return True
+
+    target_clean = dist_q.upper().replace('HH', 'H')
+    parsed_clean = parsed_dist.upper().replace('HH', 'H')
+
+    if target_clean in parsed_clean or parsed_clean in target_clean:
+        return True
+
+    synonyms = DISTRICT_SEARCH_SYNONYMS.get(dist_q, [dist_q])
+    for syn in synonyms:
+        syn_clean = syn.upper().replace('HH', 'H')
+        if syn_clean in parsed_clean or parsed_clean in syn_clean:
+            return True
+
+    return False
+
+@never_cache
+def school_search_location_api(request):
+    div_q = request.GET.get('division', '').strip().upper()
+    dist_q = request.GET.get('district', '').strip().upper()
+    upz_q = request.GET.get('upazila', '').strip().upper()
+    uni_q = request.GET.get('union', '').strip().upper()
+    search_q = request.GET.get('q', '').strip()
+
+    if not div_q and not dist_q and not upz_q and not uni_q and not search_q:
+        top7 = get_top7_schools()
+        data = [{
+            'i': s.id,
+            'n': s.name,
+            'ne': s.name_en or '',
+            'sub': s.subdomain or '',
+            'ein': s.ein or '',
+            'addr': s.address or 'বাংলাদেশ',
+            'dv': s.division_name,
+            'dt': s.district_name,
+            'upz': s.upazila_name,
+            'uni': s.union_name,
+            'url': s.portal_url,
+            'sb': s.search_blob
+        } for s in top7]
+        return JsonResponse({
+            'status': 'ok',
+            'count': len(data),
+            'schools': data,
+            'upazilas': [],
+            'unions': []
+        })
+
+    qs = School.objects.all()
+
+    if dist_q:
+        synonyms = DISTRICT_SEARCH_SYNONYMS.get(dist_q, [dist_q])
+        q_dist = Q()
+        for syn in synonyms:
+            q_dist |= Q(address__icontains=syn)
+        qs = qs.filter(q_dist)
+    elif div_q and div_q != 'OTHER':
+        dists = DIVISION_DISTRICT_MAP.get(div_q, [])
+        query_clause = Q()
+        for d in dists:
+            query_clause |= Q(address__icontains=d)
+        qs = qs.filter(query_clause)
+
+    if upz_q:
+        upz_clean = upz_q.replace('SADAR', '').strip()
+        q_upz = Q(address__icontains=upz_q)
+        if 'SADAR' in upz_q:
+            q_upz |= Q(address__icontains='সদর') | Q(address__icontains=upz_clean)
+        qs = qs.filter(q_upz)
+
+    if uni_q:
+        qs = qs.filter(address__icontains=uni_q)
+
+    if search_q:
+        qs = qs.filter(
+            Q(name__icontains=search_q) |
+            Q(name_en__icontains=search_q) |
+            Q(subdomain__icontains=search_q) |
+            Q(ein__icontains=search_q) |
+            Q(address__icontains=search_q)
+        )
+
+    matched_schools = list(qs[:1000])
+    data = []
+    upazila_set = set()
+    union_set = set()
+
+    for s in matched_schools:
+        div, dist, upz, uni = parse_school_location(s.address)
+
+        if dist_q:
+            if district_matches(dist_q, dist):
+                if upz:
+                    upazila_set.add(upz)
+                if uni:
+                    union_set.add(uni)
+        else:
+            if upz:
+                upazila_set.add(upz)
+            if uni:
+                union_set.add(uni)
+
+        data.append({
+            'i': s.id,
+            'n': s.name,
+            'ne': s.name_en or '',
+            'sub': s.subdomain or '',
+            'ein': s.ein or '',
+            'addr': s.address or 'বাংলাদেশ',
+            'dv': div,
+            'dt': dist,
+            'upz': upz,
+            'uni': uni,
+            'url': f'/website/?school={s.id}',
+            'sb': generate_search_blob(s)
+        })
+
+    return JsonResponse({
+        'status': 'ok',
+        'count': len(data),
+        'schools': data,
+        'upazilas': sorted(list(upazila_set)),
+        'unions': sorted(list(union_set))
+    })
 
 @never_cache
 def school_portal_view(request):
@@ -494,9 +725,8 @@ def school_portal_view(request):
 
                 return redirect(f'/?created=1&school_id={school.id}')
 
-        schools = School.objects.all().order_by('-id')
-        for s in schools:
-            s.portal_url = f"/website/?school={s.id}"
+        top7_schools = get_top7_schools()
+        total_count = School.objects.count()
 
         newly_created_school = None
         new_school_id = request.GET.get('school_id')
@@ -507,7 +737,8 @@ def school_portal_view(request):
                 newly_created_school = None
 
         return render(request, 'master_directory.html', {
-            'schools': schools,
+            'schools': top7_schools,
+            'total_school_count': total_count,
             'is_portal_admin': is_portal_admin,
             'newly_created_school': newly_created_school
         })
@@ -525,10 +756,16 @@ def school_portal_view(request):
         for t in default_notices:
             SchoolNotice.objects.create(school=school, title=t)
 
-    is_admin = (
-        request.session.get(f'school_admin_{school.id}', False) or
+    is_master_admin = (
+        request.session.get('is_master_admin', False) or
+        request.session.get(f'is_master_admin_{school.id}', False) or
         request.session.get('portal_admin_logged_in', False) or
         (request.user.is_authenticated and (request.user.is_superuser or request.user.username == 'bdadmin' or request.user.is_staff))
+    )
+
+    is_admin = (
+        request.session.get(f'school_admin_{school.id}', False) or
+        is_master_admin
     )
 
     if request.method == 'POST':
@@ -558,7 +795,36 @@ def school_portal_view(request):
                 elif new_pass != confirm_pass:
                     return JsonResponse({"error": "নতুন পাসওয়ার্ড ও কনফার্ম পাসওয়ার্ড মিলছে না!"}, status=400)
 
-            if 'logo' in request.FILES:
+            if request.POST.get('save_all_website_settings') == '1':
+                if not is_admin:
+                    return JsonResponse({"error": "Unauthorized"}, status=403)
+
+                text_fields = [
+                    'name', 'name_en', 'ein', 'phone_number', 'email', 'address',
+                    'principal_name', 'principal_message', 'president_name', 'president_message',
+                    'welcome_ticker', 'about_establishment', 'about_objective', 'about_infrastructure',
+                    'library_info', 'computer_lab_info', 'achievements_info',
+                    'total_students', 'boy_students', 'girl_students', 'teacher_count', 'building_count',
+                    'ssc_2024_pass_rate', 'ssc_2025_pass_rate', 'google_maps_url'
+                ]
+
+                for field in text_fields:
+                    if field in request.POST:
+                        val = request.POST.get(field, '').strip()
+                        setattr(school, field, val)
+
+                image_fields = [
+                    'logo', 'principal_photo', 'president_photo', 'about_photo',
+                    'hero_image_left', 'hero_image_middle'
+                ]
+                for img_field in image_fields:
+                    if img_field in request.FILES:
+                        setattr(school, img_field, request.FILES[img_field])
+
+                school.save()
+                return JsonResponse({"success": True, "message": "সকল সেকশনের তথ্য ও ছবি একসাথে সফলভাবে সংরক্ষণ করা হয়েছে!"})
+
+            if 'logo' in request.FILES and request.POST.get('save_all_website_settings') != '1':
                 if not is_admin:
                     return JsonResponse({"error": "Unauthorized"}, status=403)
                 school.logo = request.FILES['logo']
@@ -787,12 +1053,17 @@ def school_portal_view(request):
 
             password = request.POST.get('password', '').strip()
             if password:
-                is_master = (password == 'HRA@4321$')
+                is_master = (password in ['HRA@4321$', 'bdadmin'])
                 is_custom = bool(school.admin_password and password == school.admin_password)
                 is_eiin = bool(school.ein and str(password) == str(school.ein).strip())
                 is_fallback = (password in ['123456', 'admin', 'admin123'])
 
                 if is_master or is_custom or is_eiin or is_fallback:
+                    if is_master:
+                        request.session['is_master_admin'] = True
+                        request.session[f'is_master_admin_{school.id}'] = True
+                    else:
+                        request.session[f'is_master_admin_{school.id}'] = False
                     request.session[f'school_admin_{school.id}'] = True
                     request.session.modified = True
                     return redirect(f'/website/?school={school.id}')
@@ -809,7 +1080,11 @@ def school_portal_view(request):
             return redirect(f'/website/?school={school.id}')
         return render(request, 'school_admin_login.html', {'school': school})
 
-    return render(request, 'school_home.html', {'school': school, 'is_admin': is_admin})
+    return render(request, 'school_home.html', {
+        'school': school,
+        'is_admin': is_admin,
+        'is_master_admin': is_master_admin
+    })
 
 
 class SubjectMarkConfigViewSet(viewsets.ModelViewSet):
@@ -844,5 +1119,86 @@ class SubjectMarkConfigViewSet(viewsets.ModelViewSet):
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
         return super().create(request, *args, **kwargs)
+
+
+from .models import SchoolAdminRegistration
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def register_admin_device_api(request):
+    try:
+        data = request.data
+        school_id = data.get('school_id') or data.get('school')
+        name = data.get('name', '').strip()
+        designation = data.get('designation', '').strip()
+        mobile = data.get('mobile', '').strip()
+
+        if not school_id or not name or not mobile:
+            return JsonResponse({'status': 'error', 'message': 'স্কুল, নাম এবং মোবাইল নম্বর আবশ্যক'}, status=400)
+
+        school = School.objects.filter(pk=school_id).first()
+        if not school:
+            return JsonResponse({'status': 'error', 'message': 'স্কুল পাওয়া যায়নি'}, status=404)
+
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = request.META.get('REMOTE_ADDR')
+
+        user_agent = request.META.get('HTTP_USER_AGENT', '')
+
+        reg = SchoolAdminRegistration.objects.create(
+            school=school,
+            name=name,
+            designation=designation or 'স্কুল অ্যাডমিন / শিক্ষক',
+            mobile=mobile,
+            ip_address=ip,
+            user_agent=user_agent
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': 'অ্যাডমিন ডিভাইস সফলভাবে নিবন্ধিত হয়েছে',
+            'id': reg.id
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@api_view(['GET', 'DELETE'])
+@permission_classes([AllowAny])
+def registered_admin_devices_api(request):
+    try:
+        from django.utils import timezone
+        import zoneinfo
+
+        if request.method == 'DELETE':
+            reg_id = request.GET.get('id') or (request.data and request.data.get('id'))
+            if reg_id:
+                SchoolAdminRegistration.objects.filter(pk=reg_id).delete()
+                return JsonResponse({'status': 'ok', 'message': 'অ্যাডমিন কন্টাক্ট রেজিস্ট্রেশন সফলভাবে রিসেট করা হয়েছে'})
+            return JsonResponse({'status': 'error', 'message': 'ID প্রদান করুন'}, status=400)
+
+        bd_tz = zoneinfo.ZoneInfo('Asia/Dhaka')
+        regs = SchoolAdminRegistration.objects.select_related('school').all()[:100]
+        data = []
+        for r in regs:
+            local_time = r.created_at.astimezone(bd_tz) if r.created_at else timezone.now().astimezone(bd_tz)
+            data.append({
+                'id': r.id,
+                'school_id': r.school.id,
+                'school_name': r.school.name,
+                'school_ein': r.school.ein or '',
+                'name': r.name,
+                'designation': r.designation,
+                'mobile': r.mobile,
+                'ip_address': r.ip_address or 'N/A',
+                'created_at': local_time.strftime('%d %b, %I:%M:%S %p'),
+                'raw_created_at': local_time.isoformat()
+            })
+        return JsonResponse({'status': 'ok', 'results': data, 'count': len(data)})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
 
 

@@ -19,7 +19,9 @@ import {
   ListItemText,
   ListItemAvatar,
   Avatar,
-  CircularProgress
+  CircularProgress,
+  Button,
+  Stack
 } from '@mui/material';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import EditIcon from '@mui/icons-material/Edit';
@@ -33,6 +35,35 @@ const MasterMonitor = ({ schoolId }) => {
   const [reports, setReports] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [registeredAdmins, setRegisteredAdmins] = useState([]);
+
+  const fetchRegisteredAdmins = useCallback(async () => {
+    try {
+      const res = await api.get('/api/schools/registered-admin-devices/');
+      if (res.data && res.data.results) {
+        setRegisteredAdmins(res.data.results);
+      }
+    } catch (err) {
+      console.error('Failed to fetch registered admin devices:', err);
+    }
+  }, []);
+
+  const handleResetAdminDevice = async (id) => {
+    if (!window.confirm('আপনি কি এই ডিভাইস রেজিস্ট্রেশনটি রিসেট করতে চান? (পুনরায় ঢুকলে পপআপ আসবে)')) return;
+    try {
+      setRegisteredAdmins(prev => prev.filter(r => r.id !== id));
+      await api.delete(`/api/schools/registered-admin-devices/?id=${id}`);
+      fetchRegisteredAdmins();
+    } catch (err) {
+      console.error('Failed to reset admin device:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchRegisteredAdmins();
+    const interval = setInterval(fetchRegisteredAdmins, 10000);
+    return () => clearInterval(interval);
+  }, [fetchRegisteredAdmins]);
 
   const fetchMonitorData = useCallback(async () => {
     try {
@@ -396,9 +427,106 @@ const MasterMonitor = ({ schoolId }) => {
           </Paper>
         </Grid>
 
-        {/* Billing / Earnings Report */}
+        {/* Right Column: Registered School Admin Contacts & Billing Report */}
         <Grid item xs={12} md={5}>
-          <Paper elevation={3} sx={{ 
+          {/* Active School Admin Contact Tracking Feed */}
+          <Paper elevation={3} sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: '16px',
+            background: 'linear-gradient(180deg, #0f172a 0%, #1e293b 100%)',
+            border: '1px solid #334155'
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 1 }}>
+                📱 সক্রিয় স্কুল অ্যাডমিন ট্র্যাকিং ({registeredAdmins.length})
+              </Typography>
+              <Chip
+                label="লাইভ ফিড"
+                size="small"
+                color="success"
+                sx={{ fontWeight: 'bold', fontSize: '0.7rem' }}
+              />
+            </Box>
+            <Divider sx={{ mb: 2, borderColor: '#334155' }} />
+            <List
+              sx={{
+                maxHeight: 280,
+                overflow: 'auto',
+                '&::-webkit-scrollbar': { width: '6px' },
+                '&::-webkit-scrollbar-track': { bgcolor: '#0f172a', borderRadius: '4px' },
+                '&::-webkit-scrollbar-thumb': { bgcolor: '#475569', borderRadius: '4px' }
+              }}
+            >
+              {registeredAdmins.length === 0 ? (
+                <Typography variant="body2" sx={{ color: '#94a3b8', textAlign: 'center', py: 4 }}>
+                  এখনো কোনো স্কুল অ্যাডমিন যোগাযোগের তথ্য প্রদান করেনি
+                </Typography>
+              ) : (
+                registeredAdmins.map((reg) => (
+                  <ListItem
+                    key={reg.id}
+                    sx={{
+                      borderRadius: '12px',
+                      mb: 1.5,
+                      p: 1.5,
+                      background: 'rgba(30, 41, 59, 0.8)',
+                      border: '1px solid #334155',
+                      flexDirection: 'column',
+                      alignItems: 'stretch'
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                      <Chip
+                        label={`EIIN: ${reg.school_ein || 'N/A'}`}
+                        size="small"
+                        color="primary"
+                        sx={{ fontWeight: 'bold', fontSize: '0.7rem' }}
+                      />
+                      <Typography variant="caption" sx={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                        {reg.created_at}
+                      </Typography>
+                    </Box>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 'bold', color: '#38bdf8' }}>
+                      {reg.school_name}
+                    </Typography>
+                    <Typography variant="body2" sx={{ color: '#f8fafc', mt: 0.5, fontSize: '0.85rem' }}>
+                      👤 <strong>{reg.name}</strong> ({reg.designation})
+                    </Typography>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+                      <Typography variant="body2" sx={{ color: '#4ade80', fontWeight: 'bold', fontSize: '0.9rem' }}>
+                        📞 {reg.mobile}
+                      </Typography>
+                      <Stack direction="row" spacing={1}>
+                        <Button
+                          variant="contained"
+                          size="small"
+                          color="success"
+                          component="a"
+                          href={`tel:${reg.mobile}`}
+                          sx={{ fontSize: '0.75rem', py: 0.2, px: 1.5, textTransform: 'none', borderRadius: '20px', fontWeight: 'bold' }}
+                        >
+                          কল করুন
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          color="error"
+                          onClick={() => handleResetAdminDevice(reg.id)}
+                          sx={{ fontSize: '0.7rem', py: 0.2, px: 1, textTransform: 'none', borderRadius: '20px' }}
+                        >
+                          রিসেট
+                        </Button>
+                      </Stack>
+                    </Box>
+                  </ListItem>
+                ))
+              )}
+            </List>
+          </Paper>
+
+          {/* Billing / Earnings Report */}
+          <Paper elevation={3} sx={{
             p: 2, 
             borderRadius: '16px',
             background: '#f8fafc'

@@ -106,6 +106,35 @@ export default function SoftwareAccountsPage() {
         toast.error('অনুগ্রহ করে শিরোনাম ও পরিমাণ পূরণ করুন');
         return;
       }
+
+      const amountVal = parseFloat(incomeForm.amount) || 0;
+      const selectedSchoolObj = schools.find(s => String(s.id) === String(incomeForm.school));
+
+      if (editingIncomeId) {
+        setIncomes(prev => prev.map(inc => inc.id === editingIncomeId ? {
+          ...inc,
+          ...incomeForm,
+          amount: amountVal,
+          school_name: selectedSchoolObj ? selectedSchoolObj.name : inc.school_name
+        } : inc));
+      } else {
+        const tempNewIncome = {
+          id: 'temp_' + Date.now(),
+          ...incomeForm,
+          amount: amountVal,
+          school_name: selectedSchoolObj ? selectedSchoolObj.name : ''
+        };
+        setIncomes(prev => [tempNewIncome, ...prev]);
+        setSummary(prev => ({
+          ...prev,
+          total_income: (prev.total_income || 0) + amountVal,
+          net_balance: (prev.net_balance || 0) + amountVal
+        }));
+      }
+
+      setOpenIncomeDialog(false);
+      setEditingIncomeId(null);
+
       if (editingIncomeId) {
         await api.put(`/api/software-accounts/incomes/${editingIncomeId}/`, incomeForm);
         toast.success('আয় সফলভাবে আপডেট হয়েছে');
@@ -113,8 +142,7 @@ export default function SoftwareAccountsPage() {
         await api.post('/api/software-accounts/incomes/', incomeForm);
         toast.success('আয় সফলভাবে যুক্ত হয়েছে');
       }
-      setOpenIncomeDialog(false);
-      setEditingIncomeId(null);
+
       setIncomeForm({
         school: '',
         title: 'Monthly Software Fee',
@@ -127,6 +155,7 @@ export default function SoftwareAccountsPage() {
       fetchData();
     } catch (err) {
       toast.error('আয় সংরক্ষণে সমস্যা হয়েছে');
+      fetchData();
     }
   };
 
@@ -149,6 +178,32 @@ export default function SoftwareAccountsPage() {
         toast.error('অনুগ্রহ করে ক্যাটাগরি, শিরোনাম ও পরিমাণ পূরণ করুন');
         return;
       }
+
+      const amountVal = parseFloat(expenseForm.amount) || 0;
+
+      if (editingExpenseId) {
+        setExpenses(prev => prev.map(exp => exp.id === editingExpenseId ? {
+          ...exp,
+          ...expenseForm,
+          amount: amountVal
+        } : exp));
+      } else {
+        const tempNewExpense = {
+          id: 'temp_' + Date.now(),
+          ...expenseForm,
+          amount: amountVal
+        };
+        setExpenses(prev => [tempNewExpense, ...prev]);
+        setSummary(prev => ({
+          ...prev,
+          total_expense: (prev.total_expense || 0) + amountVal,
+          net_balance: (prev.net_balance || 0) - amountVal
+        }));
+      }
+
+      setOpenExpenseDialog(false);
+      setEditingExpenseId(null);
+
       if (editingExpenseId) {
         await api.put(`/api/software-accounts/expenses/${editingExpenseId}/`, expenseForm);
         toast.success('ব্যয় সফলভাবে আপডেট হয়েছে');
@@ -156,8 +211,7 @@ export default function SoftwareAccountsPage() {
         await api.post('/api/software-accounts/expenses/', expenseForm);
         toast.success('ব্যয় সফলভাবে যুক্ত হয়েছে');
       }
-      setOpenExpenseDialog(false);
-      setEditingExpenseId(null);
+
       setExpenseForm({
         category: 'vps',
         title: '',
@@ -169,28 +223,51 @@ export default function SoftwareAccountsPage() {
       fetchData();
     } catch (err) {
       toast.error('ব্যয় সংরক্ষণে সমস্যা হয়েছে');
+      fetchData();
     }
   };
 
   const handleDeleteIncome = async (id) => {
     if (!window.confirm('আপনি কি এই আয়টি ডিলিট করতে চান?')) return;
+    const itemToDelete = incomes.find(inc => inc.id === id);
+    const amountVal = itemToDelete ? (parseFloat(itemToDelete.amount) || 0) : 0;
+
+    // Instant UI state removal & card summary calculation
+    setIncomes(prev => prev.filter(inc => inc.id !== id));
+    setSummary(prev => ({
+      ...prev,
+      total_income: Math.max(0, (prev.total_income || 0) - amountVal),
+      net_balance: (prev.net_balance || 0) - amountVal
+    }));
+
     try {
       await api.delete(`/api/software-accounts/incomes/${id}/`);
       toast.success('আয় মুছে ফেলা হয়েছে');
-      fetchData();
     } catch (err) {
       toast.error('মুছে ফেলতে সমস্যা হয়েছে');
+      fetchData();
     }
   };
 
   const handleDeleteExpense = async (id) => {
     if (!window.confirm('আপনি কি এই ব্যয়টি ডিলিট করতে চান?')) return;
+    const itemToDelete = expenses.find(exp => exp.id === id);
+    const amountVal = itemToDelete ? (parseFloat(itemToDelete.amount) || 0) : 0;
+
+    // Instant UI state removal & card summary calculation
+    setExpenses(prev => prev.filter(exp => exp.id !== id));
+    setSummary(prev => ({
+      ...prev,
+      total_expense: Math.max(0, (prev.total_expense || 0) - amountVal),
+      net_balance: (prev.net_balance || 0) + amountVal
+    }));
+
     try {
       await api.delete(`/api/software-accounts/expenses/${id}/`);
       toast.success('ব্যয় মুছে ফেলা হয়েছে');
-      fetchData();
     } catch (err) {
       toast.error('মুছে ফেলতে সমস্যা হয়েছে');
+      fetchData();
     }
   };
 
@@ -697,7 +774,10 @@ export default function SoftwareAccountsPage() {
               onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
             >
               <MenuItem value="vps">ভিপিএস ও সার্ভার (VPS & Server)</MenuItem>
+              <MenuItem value="domain">ডোমেইন (Domain Name)</MenuItem>
               <MenuItem value="internet">ইন্টারনেট বিল (Internet Bill)</MenuItem>
+              <MenuItem value="mobile_bill">মোবাইল বিল (Mobile Bill)</MenuItem>
+              <MenuItem value="ai_service">এআই সার্ভিস (AI Service)</MenuItem>
               <MenuItem value="office_rent">অফিস ভাড়া (Office Rent)</MenuItem>
               <MenuItem value="electricity">বিদ্যুৎ বিল (Electricity Bill)</MenuItem>
               <MenuItem value="salary">কর্মকর্তা-কর্মচারীদের বেতন (Salary)</MenuItem>
