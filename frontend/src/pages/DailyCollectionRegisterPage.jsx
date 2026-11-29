@@ -15,6 +15,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
+import SaveIcon from '@mui/icons-material/Save';
 import HistoryIcon from '@mui/icons-material/History';
 import SearchIcon from '@mui/icons-material/Search';
 import ReceiptIcon from '@mui/icons-material/Receipt';
@@ -315,8 +316,8 @@ const DailyCollectionRegisterPage = () => {
             });
 
             initialRows[sId] = aggregated;
-            // Old/saved payments default to locked state to prevent accidental scroll changes
-            initialLocks[sId] = true;
+            // Loaded payments default to unlocked for direct editing
+            initialLocks[sId] = false;
           }
         });
 
@@ -516,7 +517,7 @@ const DailyCollectionRegisterPage = () => {
       };
 
       if (currentRow.existing_id) {
-        const res = await api.put(`/api/fees/payments/${currentRow.existing_id}/`, payload);
+        const res = await api.patch(`/api/fees/payments/${currentRow.existing_id}/?school=${schoolId}`, payload);
         if (res.data?.receipt_number) {
           setEditingRows(prev => ({
             ...prev,
@@ -524,7 +525,7 @@ const DailyCollectionRegisterPage = () => {
           }));
         }
       } else {
-        const res = await api.post(`/api/fees/payments/`, payload);
+        const res = await api.post(`/api/fees/payments/?school=${schoolId}`, payload);
         if (res.data?.id) {
           setEditingRows(prev => ({
             ...prev,
@@ -536,6 +537,30 @@ const DailyCollectionRegisterPage = () => {
     } catch (err) {
       console.error('Auto-save error:', err);
       setSavingStatus('error');
+    }
+  };
+
+  const handleSaveAll = async () => {
+    // Clear all pending debounce timers
+    Object.values(saveTimersRef.current).forEach(timer => clearTimeout(timer));
+    saveTimersRef.current = {};
+
+    setSavingStatus('saving');
+    try {
+      const promises = activeStudents.map(student => {
+        const row = editingRows[student.id];
+        if (row) {
+          return persistStudentRow(student.id, row);
+        }
+        return Promise.resolve();
+      });
+      await Promise.all(promises);
+      setSavingStatus('saved');
+      setSnackbar({ open: true, message: 'সকল পরিবর্তন সফলভাবে সংরক্ষণ করা হয়েছে', severity: 'success' });
+    } catch (err) {
+      console.error('Save all error:', err);
+      setSavingStatus('error');
+      setSnackbar({ open: true, message: 'সংরক্ষণে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।', severity: 'error' });
     }
   };
 
@@ -775,6 +800,17 @@ const DailyCollectionRegisterPage = () => {
               <Typography variant="body2" sx={{ fontWeight: 500 }}>সেভ হয়েছে</Typography>
             </Stack>
           )}
+
+          {/* Manual Save All Changes Button */}
+          <Button
+            variant="contained"
+            color="success"
+            startIcon={<SaveIcon />}
+            onClick={handleSaveAll}
+            sx={{ fontWeight: 'bold' }}
+          >
+            সকল পরিবর্তন সংরক্ষণ করুন
+          </Button>
 
           {/* Global Input Lock / Unlock Toggle */}
           <Button

@@ -93,6 +93,16 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
+
+        if self.action in ['retrieve', 'update', 'partial_update', 'destroy']:
+            school = self.request.query_params.get('school') or self.request.query_params.get('school_id')
+            if not school:
+                school = get_user_school_id(self.request.user, self.request)
+            if school:
+                qs = qs.filter(student__school_id=school)
+            elif not is_global_admin(self.request.user):
+                return Payment.objects.none()
+            return qs
         school = self.request.query_params.get('school') or self.request.query_params.get('school_id')
         student = self.request.query_params.get('student') or self.request.query_params.get('student_id')
         status_filter = self.request.query_params.get('status')
