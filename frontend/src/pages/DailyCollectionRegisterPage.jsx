@@ -132,24 +132,23 @@ const DailyCollectionRegisterPage = () => {
     });
   }, []);
 
-  // Fetch all students and metadata once on mount (with LocalStorage Caching for instant load)
+  // Fetch all students and metadata once on mount
   const fetchInitialMetadata = useCallback(async () => {
-    // 1. Instant load from local cache
+    // 1. Load classrooms and sections from local cache for fast UI startup
     try {
       const cachedCls = localStorage.getItem(`school_${schoolId}_dcr_classes`);
       const cachedSec = localStorage.getItem(`school_${schoolId}_dcr_sections`);
-      const cachedStud = localStorage.getItem(`school_${schoolId}_dcr_students`);
       if (cachedCls) setClasses(JSON.parse(cachedCls));
       if (cachedSec) setSections(JSON.parse(cachedSec));
-      if (cachedStud) setAllStudentsList(JSON.parse(cachedStud));
     } catch (e) {}
 
-    // 2. Fetch fresh metadata from API in background
+    // 2. Fetch fresh metadata from API
     try {
+      const timestamp = Date.now();
       const [clsRes, secRes, studRes] = await Promise.all([
-        api.get(`/api/academics/classrooms/?school=${schoolId}&page_size=1000`),
-        api.get(`/api/academics/sections/?school=${schoolId}&page_size=1000`),
-        api.get(`/api/academics/students/?school=${schoolId}&page_size=5000`)
+        api.get(`/api/academics/classrooms/?school=${schoolId}&page_size=1000&_t=${timestamp}`),
+        api.get(`/api/academics/sections/?school=${schoolId}&page_size=1000&_t=${timestamp}`),
+        api.get(`/api/academics/students/?school=${schoolId}&page_size=5000&_t=${timestamp}`, { _skipCache: true, _forceRefresh: true })
       ]);
 
       const clsData = Array.isArray(clsRes.data) ? clsRes.data : clsRes.data?.results || [];
@@ -174,7 +173,6 @@ const DailyCollectionRegisterPage = () => {
         };
       });
       setAllStudentsList(formatted);
-      localStorage.setItem(`school_${schoolId}_dcr_students`, JSON.stringify(formatted));
     } catch (err) {
       console.error('Error fetching initial metadata:', err);
     }
@@ -190,7 +188,8 @@ const DailyCollectionRegisterPage = () => {
     setLoading(true);
 
     try {
-      let payUrl = `/api/fees/payments/?school=${schoolId}&page_size=2000`;
+      const timestamp = Date.now();
+      let payUrl = `/api/fees/payments/?school=${schoolId}&page_size=2000&_t=${timestamp}`;
       if (reportMode === 'single_date') {
         payUrl += `&payment_date=${targetDate}`;
       } else if (reportMode === 'single_month') {
@@ -221,7 +220,7 @@ const DailyCollectionRegisterPage = () => {
         const missingStudentIds = paidStudentIds.filter(id => !studentMap[id]);
         if (missingStudentIds.length > 0) {
           try {
-            const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${missingStudentIds.join(',')}&page_size=${missingStudentIds.length}`, { _skipCache: true, _forceRefresh: true });
+            const studRes = await api.get(`/api/academics/students/?school=${schoolId}&ids=${missingStudentIds.join(',')}&page_size=${missingStudentIds.length}&_t=${timestamp}`, { _skipCache: true, _forceRefresh: true });
             const fetched = Array.isArray(studRes.data) ? studRes.data : studRes.data?.results || [];
             fetched.forEach(s => {
               const dn = s.display_name || s.full_name || `${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim() || s.user?.username || 'Student';
