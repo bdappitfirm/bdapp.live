@@ -286,6 +286,7 @@ const DailyCollectionRegisterPage = () => {
 
             const aggregated = {
               receipt_number: latest.receipt_number || '—',
+              payment_date: latest.payment_date || targetDate,
               due_amount: 0,
               sports_fee: 0,
               admission_fee: 0,
@@ -495,10 +496,12 @@ const DailyCollectionRegisterPage = () => {
         'culture_library_fee', 'refreshment_poor_fund_fee', 'misc_fee'
       ].reduce((sum, f) => sum + (parseFloat(currentRow[f]) || 0), 0);
 
+      const targetPaymentDate = currentRow.payment_date || (reportMode === 'single_date' ? selectedDate : todayStr);
+
       const payload = {
         student_id: studentId,
         amount: total,
-        payment_date: selectedDate,
+        payment_date: targetPaymentDate,
         payment_status: 'completed',
         payment_method: 'cash',
         due_amount: parseFloat(currentRow.due_amount) || 0,
@@ -515,12 +518,27 @@ const DailyCollectionRegisterPage = () => {
         misc_fee: parseFloat(currentRow.misc_fee) || 0,
       };
 
+      // Clean up extra duplicate payments for this student on this date if present
+      if (Array.isArray(currentRow.payment_ids) && currentRow.payment_ids.length > 1) {
+        const extraIds = currentRow.payment_ids.filter(id => id !== currentRow.existing_id);
+        for (const oldId of extraIds) {
+          try {
+            await api.delete(`/api/fees/payments/${oldId}/?school=${schoolId}`);
+          } catch (_) {}
+        }
+      }
+
       if (currentRow.existing_id) {
         const res = await api.patch(`/api/fees/payments/${currentRow.existing_id}/?school=${schoolId}`, payload);
-        if (res.data?.receipt_number) {
+        if (res.data) {
           setEditingRows(prev => ({
             ...prev,
-            [studentId]: { ...prev[studentId], receipt_number: res.data.receipt_number }
+            [studentId]: {
+              ...prev[studentId],
+              receipt_number: res.data.receipt_number || prev[studentId]?.receipt_number || '—',
+              payment_date: res.data.payment_date || targetPaymentDate,
+              payment_ids: [currentRow.existing_id]
+            }
           }));
         }
       } else {
@@ -528,7 +546,13 @@ const DailyCollectionRegisterPage = () => {
         if (res.data?.id) {
           setEditingRows(prev => ({
             ...prev,
-            [studentId]: { ...prev[studentId], existing_id: res.data.id, receipt_number: res.data.receipt_number || '—' }
+            [studentId]: {
+              ...prev[studentId],
+              existing_id: res.data.id,
+              receipt_number: res.data.receipt_number || '—',
+              payment_date: res.data.payment_date || targetPaymentDate,
+              payment_ids: [res.data.id]
+            }
           }));
         }
       }
