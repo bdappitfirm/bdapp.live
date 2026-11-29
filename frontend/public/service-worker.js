@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 
 // প্রতিটি রিলিজে এই ভার্সন বদলাতে হবে, যাতে পুরনো ক্যাশ মুছে নতুন বিল্ড ইনস্টল হয়।
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE_NAME = `bdapp-cache-${CACHE_VERSION}`;
 
 // অ্যাপ শেল — সবসময় অফলাইনে থাকবে

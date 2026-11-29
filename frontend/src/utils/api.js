@@ -381,14 +381,12 @@ api.interceptors.response.use(
         }
       }
     } else if (['post', 'put', 'patch', 'delete'].includes(method)) {
-      // Successful mutation on server: clear fast memory cache and update local Dexie store
+      // Successful mutation on server: clear fast memory cache and generic IndexedDB cache
       fastMemoryCache.clear();
       await optimisticallySaveMutation(url, method, response.data);
-      if (url.includes('/api/schools/') || url.includes('/api/academics/buildings/') || url.includes('/api/academics/rooms/')) {
-        try {
-          await db.genericCache.clear();
-        } catch (_) {}
-      }
+      try {
+        await db.genericCache.clear();
+      } catch (_) {}
     }
     return response;
   },
