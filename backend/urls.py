@@ -32,9 +32,15 @@ api_v1_patterns = [
     path('employees/', include('employees.urls')),
 ]
 
-from schools.views import school_portal_view, school_search_location_api, register_admin_device_api, registered_admin_devices_api
+from schools.views import (
+    school_portal_view, school_search_location_api, register_admin_device_api,
+    registered_admin_devices_api, export_marketing_csv_view, whatsapp_marketing_admin_view
+)
 
 urlpatterns = [
+    path('api/schools/whatsapp_sender/', whatsapp_marketing_admin_view),
+    path('whatsapp-sender/', whatsapp_marketing_admin_view),
+    path('api/schools/export_csv/', export_marketing_csv_view),
     path('api/schools/search_location/', school_search_location_api),
     path('api/v1/schools/search_location/', school_search_location_api),
     path('api/schools/register-admin-device/', register_admin_device_api),
@@ -57,9 +63,9 @@ urlpatterns = [
 
 # React serve (ONLY when build exists)
 if not settings.DEBUG:
-    # Use re_path with negative lookahead to exclude root, api, admin, portal-admin, school-admin, website, media, static
+    # Use re_path with negative lookahead to exclude root, api, admin, whatsapp-sender, portal-admin, school-admin, website, media, static
     urlpatterns += [
-        re_path(r'^(?!api|admin|portal-admin|school-admin|website|media|static|$).*$', TemplateView.as_view(template_name="index.html")),
+        re_path(r'^(?!api|admin|whatsapp-sender|portal-admin|school-admin|website|media|static|$).*$', TemplateView.as_view(template_name="index.html")),
     ]
 else:
     # In debug, show the root JSON view only for the exact root path

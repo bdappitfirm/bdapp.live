@@ -52,6 +52,7 @@ import AttendanceReportDialog from '../components/AttendanceReportDialog';
 import { scopedGet } from '../utils/schoolApi';
 import { isAuthenticated } from '../utils/auth';
 import { useAuth } from '../context/AuthContext';
+import { useSchool } from '../context/SchoolContext';
 import InputGuidance from '../components/InputGuidance';
 import { sortClassrooms, filterClassroomsByYear, filterSectionsByYear } from '../utils/classroomUtils';
 
@@ -211,11 +212,27 @@ const MemoizedBulkMarkRow = React.memo(({
   wMax,
   mMax,
   pMax,
+  caMax,
+  hwMax,
+  enableAnnualResult = false,
+  markColumnFilter = 'all',
   onSetMark,
   onKeyDown
 }) => {
   const name = `${student.user?.first_name || ''} ${student.user?.last_name || ''}`.trim() || student.user?.username || '-';
   const m = mark || EMPTY_MARK;
+
+  const hasWritten = (wMax === undefined || wMax === null || wMax > 0) || (wMax === 0 && (mMax || 0) === 0 && (pMax || 0) === 0);
+  const hasMcq = mMax !== undefined && mMax !== null && mMax > 0;
+  const hasPractical = pMax !== undefined && pMax !== null && pMax > 0;
+
+  const showWritten = markColumnFilter === 'written' || ((!markColumnFilter || markColumnFilter === 'all') && hasWritten);
+  const showMcq = markColumnFilter === 'mcq' || ((!markColumnFilter || markColumnFilter === 'all') && hasMcq);
+  const showPractical = markColumnFilter === 'practical' || ((!markColumnFilter || markColumnFilter === 'all') && hasPractical);
+  const showCa = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'ca');
+  const showCc = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'hw');
+  const isSingleCol = markColumnFilter && markColumnFilter !== 'all';
+  const inputWidth = isSingleCol ? '85px' : '50px';
 
   return (
     <TableRow hover sx={{ bgcolor: isOptional ? 'rgba(76, 175, 80, 0.05)' : 'inherit' }}>
@@ -225,61 +242,71 @@ const MemoizedBulkMarkRow = React.memo(({
         </Typography>
       </TableCell>
       <TableCell>{student.roll_number || '-'}</TableCell>
-      <TableCell align="center">
-        <TextField
-          type="text" size="small" value={m.written}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onSetMark(student.id, 'written', e.target.value)}
-          onKeyDown={(e) => onKeyDown(e, student.id, 'written')}
-          placeholder={String(wMax || 50)}
-          autoComplete="off"
-          inputProps={{ 'data-student-id': student.id, 'data-field': 'written', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-        />
-      </TableCell>
-      <TableCell align="center">
-        <TextField
-          type="text" size="small" value={m.mcq}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onSetMark(student.id, 'mcq', e.target.value)}
-          onKeyDown={(e) => onKeyDown(e, student.id, 'mcq')}
-          placeholder={String(mMax || 0)}
-          autoComplete="off"
-          inputProps={{ 'data-student-id': student.id, 'data-field': 'mcq', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-        />
-      </TableCell>
-      <TableCell align="center">
-        <TextField
-          type="text" size="small" value={m.practical}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onSetMark(student.id, 'practical', e.target.value)}
-          onKeyDown={(e) => onKeyDown(e, student.id, 'practical')}
-          placeholder={String(pMax || 0)}
-          autoComplete="off"
-          inputProps={{ 'data-student-id': student.id, 'data-field': 'practical', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-        />
-      </TableCell>
-      <TableCell align="center">
-        <TextField
-          type="text" size="small" value={m.ca}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onSetMark(student.id, 'ca', e.target.value)}
-          onKeyDown={(e) => onKeyDown(e, student.id, 'ca')}
-          placeholder="CA"
-          autoComplete="off"
-          inputProps={{ 'data-student-id': student.id, 'data-field': 'ca', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-        />
-      </TableCell>
-      <TableCell align="center">
-        <TextField
-          type="text" size="small" value={m.hw}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onSetMark(student.id, 'hw', e.target.value)}
-          onKeyDown={(e) => onKeyDown(e, student.id, 'hw')}
-          placeholder="CC"
-          autoComplete="off"
-          inputProps={{ 'data-student-id': student.id, 'data-field': 'hw', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: '50px' }, autoComplete: 'off' }}
-        />
-      </TableCell>
+      {showWritten && (
+        <TableCell align="center">
+          <TextField
+            type="text" size="small" value={m.written}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onSetMark(student.id, 'written', e.target.value)}
+            onKeyDown={(e) => onKeyDown(e, student.id, 'written')}
+            placeholder={String(wMax || 50)}
+            autoComplete="off"
+            inputProps={{ 'data-student-id': student.id, 'data-field': 'written', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: inputWidth }, autoComplete: 'off' }}
+          />
+        </TableCell>
+      )}
+      {showMcq && (
+        <TableCell align="center">
+          <TextField
+            type="text" size="small" value={m.mcq}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onSetMark(student.id, 'mcq', e.target.value)}
+            onKeyDown={(e) => onKeyDown(e, student.id, 'mcq')}
+            placeholder={String(mMax || 0)}
+            autoComplete="off"
+            inputProps={{ 'data-student-id': student.id, 'data-field': 'mcq', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: inputWidth }, autoComplete: 'off' }}
+          />
+        </TableCell>
+      )}
+      {showPractical && (
+        <TableCell align="center">
+          <TextField
+            type="text" size="small" value={m.practical}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onSetMark(student.id, 'practical', e.target.value)}
+            onKeyDown={(e) => onKeyDown(e, student.id, 'practical')}
+            placeholder={String(pMax || 0)}
+            autoComplete="off"
+            inputProps={{ 'data-student-id': student.id, 'data-field': 'practical', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: inputWidth }, autoComplete: 'off' }}
+          />
+        </TableCell>
+      )}
+      {showCa && (
+        <TableCell align="center">
+          <TextField
+            type="text" size="small" value={m.ca}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onSetMark(student.id, 'ca', e.target.value)}
+            onKeyDown={(e) => onKeyDown(e, student.id, 'ca')}
+            placeholder={String(caMax ?? 20)}
+            autoComplete="off"
+            inputProps={{ 'data-student-id': student.id, 'data-field': 'ca', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: inputWidth }, autoComplete: 'off' }}
+          />
+        </TableCell>
+      )}
+      {showCc && (
+        <TableCell align="center">
+          <TextField
+            type="text" size="small" value={m.hw}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => onSetMark(student.id, 'hw', e.target.value)}
+            onKeyDown={(e) => onKeyDown(e, student.id, 'hw')}
+            placeholder={String(hwMax ?? 10)}
+            autoComplete="off"
+            inputProps={{ 'data-student-id': student.id, 'data-field': 'hw', inputMode: 'decimal', pattern: '[0-9]*', style: { textAlign: 'center', width: inputWidth }, autoComplete: 'off' }}
+          />
+        </TableCell>
+      )}
     </TableRow>
   );
 });
@@ -325,6 +352,7 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
   rows,
   studentsById,
   mcqLabel,
+  enableAnnualResult = false,
   onOpenEdit,
   onOpenDelete
 }) {
@@ -339,8 +367,8 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">লিখিত</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">{mcqLabel}</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">প্র্যাকটিক্যাল</TableCell>
-            <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CA</TableCell>
-            <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CC</TableCell>
+            {enableAnnualResult && <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CA</TableCell>}
+            {enableAnnualResult && <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">CC</TableCell>}
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">মোট</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">গ্রেড</TableCell>
             <TableCell sx={{ color: 'white', fontWeight: 'bold' }} align="center">জিপিএ</TableCell>
@@ -378,8 +406,8 @@ const SubjectWiseResultsTable = React.memo(function SubjectWiseResultsTable({
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (w === null || w === undefined || w === '' ? '' : w)}</TableCell>
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (m === null || m === undefined || m === '' ? '' : m)}</TableCell>
                 <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (p === null || p === undefined || p === '' ? '' : p)}</TableCell>
-                <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (ca === null || ca === undefined || ca === '' ? '' : ca)}</TableCell>
-                <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (hw === null || hw === undefined || hw === '' ? '' : hw)}</TableCell>
+                {enableAnnualResult && <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (ca === null || ca === undefined || ca === '' ? '' : ca)}</TableCell>}
+                {enableAnnualResult && <TableCell align="center">{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : (hw === null || hw === undefined || hw === '' ? '' : hw)}</TableCell>}
                 <TableCell align="center">
                   <strong>{isAbsent ? <span style={{ color: 'red' }}>Absent</span> : total}</strong>
                 </TableCell>
@@ -475,6 +503,8 @@ export default function ResultsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { school: schoolInfo } = useSchool();
+  const enableAnnualResult = Boolean(schoolInfo?.enable_annual_result);
   const isSuperUser = !!(
      user?.is_superuser || 
      user?.user?.is_superuser || 
@@ -530,6 +560,14 @@ export default function ResultsPage() {
   }, [classes, bulkForm.classroom, selectedClass]);
 
   const mcqLabel = isPrimaryClass ? 'টিউটোরিয়াল' : 'এমসিকিউ';
+  const [markColumnFilter, setMarkColumnFilter] = useState('all');
+  const bulkMarksInMemoryRef = useRef({});
+
+  useEffect(() => {
+    if (!enableAnnualResult && (markColumnFilter === 'ca' || markColumnFilter === 'hw')) {
+      setMarkColumnFilter('all');
+    }
+  }, [enableAnnualResult, markColumnFilter]);
   const [multiSubjectMarks, setMultiSubjectMarks] = useState({});
   const [calculatedGrade, setCalculatedGrade] = useState('');
   const [loadingClasses, setLoadingClasses] = useState(false);
@@ -631,11 +669,21 @@ export default function ResultsPage() {
   }, []);
 
   const handleEditMarksChange = (field, value) => {
-    const newEditMarks = { ...editMarks, [field]: value };
+    const targetField = field === 'cc' ? 'hw' : field;
+    const examId = editingResult?.examination?.id || editingResult?.examination;
+    const examObj = getExamById(examId);
+    const subjName = editingResult?.subject?.name || editingResult?.subject_name;
+    const max = getMaxForField(examObj, targetField, subjName);
+    let v = value === '' ? '' : parseFloat(value);
+    if (v !== '') {
+      if (!Number.isFinite(v)) v = 0;
+      if (v < 0) v = 0;
+      if (Number.isFinite(max)) v = Math.min(v, max);
+    }
+    const newEditMarks = { ...editMarks, [targetField]: v };
     setEditMarks(newEditMarks);
 
     if (editingResult) {
-      const examId = editingResult.examination?.id || editingResult.examination;
       const studentId = editingResult.student?.id || editingResult.student;
       const subjectId = editingResult.subject?.id || editingResult.subject;
       queueAutoSave(examId, studentId, subjectId, newEditMarks);
@@ -812,7 +860,6 @@ export default function ResultsPage() {
         const initial = {};
         for (const s of filtered) initial[s.id] = { written: '', mcq: '', practical: '', ca: '', hw: '' };
         setMultiSubjectMarks(initial);
-        setBulkForm(prev => (prev.subject ? prev : { ...prev, subject: String(filtered[0].id) }));
       } else {
         setLoadingSubjects(true);
       }
@@ -838,7 +885,6 @@ export default function ResultsPage() {
 
         setSubjects(filtered);
         if (filtered.length > 0) {
-          setBulkForm(prev => (prev.subject ? prev : { ...prev, subject: String(filtered[0].id) }));
           await cacheData(`subjects_${classId}`, filtered);
           await cacheData('subjects', filtered);
         }
@@ -1133,7 +1179,8 @@ export default function ResultsPage() {
     if (!exam) return false;
     const type = (exam.exam_type || '').toLowerCase();
 
-    // Prioritize Half Yearly
+    // Prioritize Annual over Half Yearly
+    if (type === 'annual') return true;
     if (type === 'half_yearly') return true;
 
     // Allowed if type matches standard types
@@ -1250,17 +1297,57 @@ export default function ResultsPage() {
 
   const loadExistingBulkMarks = useCallback(async (examId, subjectId) => {
     if (!examId || !subjectId) return;
+    const cacheKey = `${examId}_${subjectId}`;
 
-    // 1. Instant load from local cache
-    try {
-      const cached = localStorage.getItem(`cache_marks_${examId}_${subjectId}`);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && typeof parsed === 'object') {
-          setBulkMarks(parsed);
+    // 1. Instant load from memory cache (0ms)
+    let loadedInstantly = false;
+    if (bulkMarksInMemoryRef.current[cacheKey]) {
+      setBulkMarks(bulkMarksInMemoryRef.current[cacheKey]);
+      loadedInstantly = true;
+    } else {
+      // 2. Instant load from localStorage (0ms)
+      try {
+        const cached = localStorage.getItem(`cache_marks_${cacheKey}`);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && typeof parsed === 'object') {
+            bulkMarksInMemoryRef.current[cacheKey] = parsed;
+            setBulkMarks(parsed);
+            loadedInstantly = true;
+          }
+        }
+      } catch(e) {}
+
+      // 3. Instant load from existing loaded results state (0ms)
+      if (!loadedInstantly && Array.isArray(results) && results.length > 0) {
+        const instantMarks = {};
+        for (const r of results) {
+          const rExam = String(r.examination?.id || r.examination);
+          const rSubj = String(r.subject?.id || r.subject);
+          if (rExam === String(examId) && rSubj === String(subjectId)) {
+            const sid = r.student?.id || r.student;
+            if (sid) {
+              const w = r.written_marks;
+              const m = r.mcq_marks;
+              const p = r.practical_marks;
+              const ca = r.ca_marks;
+              const hw = r.hw_marks;
+              instantMarks[sid] = {
+                written: (w !== null && w !== undefined && w !== '') ? parseFloat(w) : '',
+                mcq: (m !== null && m !== undefined && m !== '') ? parseFloat(m) : '',
+                practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : '',
+                ca: (ca !== null && ca !== undefined && ca !== '') ? parseFloat(ca) : '',
+                hw: (hw !== null && hw !== undefined && hw !== '') ? parseFloat(hw) : ''
+              };
+            }
+          }
+        }
+        if (Object.keys(instantMarks).length > 0) {
+          bulkMarksInMemoryRef.current[cacheKey] = instantMarks;
+          setBulkMarks(instantMarks);
         }
       }
-    } catch(e) {}
+    }
 
     try {
       const selectedSubj = subjects.find(s => s.id === parseInt(subjectId));
@@ -1309,6 +1396,9 @@ export default function ResultsPage() {
           processResults(matches);
       }
 
+      bulkMarksInMemoryRef.current[cacheKey] = incomingMarks;
+      try { localStorage.setItem(`cache_marks_${cacheKey}`, JSON.stringify(incomingMarks)); } catch(_) {}
+
       setBulkMarks(prev => {
           const merged = { ...incomingMarks };
           Object.keys(prev).forEach(sid => {
@@ -1322,7 +1412,7 @@ export default function ResultsPage() {
     } catch (e) {
       console.error('Error loading bulk marks:', e);
     }
-  }, [id, subjects]);
+  }, [id, subjects, results]);
 
   const lastLoadedBulkRef = useRef({ examId: null, subjectId: null });
   useEffect(() => {
@@ -1444,8 +1534,17 @@ export default function ResultsPage() {
   }, [selectedClass, classes]);
 
   const getMaxForField = useCallback((examObj, field, subjectName, overrideClassId = null) => {
-    if (field === 'ca' || field === 'hw' || field === 'cc') {
-      return undefined;
+    if (field === 'ca') {
+      const caMax = (schoolInfo?.ca_max !== undefined && schoolInfo?.ca_max !== null && schoolInfo?.ca_max !== '')
+        ? parseFloat(schoolInfo.ca_max)
+        : 20;
+      return Number.isFinite(caMax) ? caMax : 20;
+    }
+    if (field === 'hw' || field === 'cc') {
+      const hwMax = (schoolInfo?.hw_max !== undefined && schoolInfo?.hw_max !== null && schoolInfo?.hw_max !== '')
+        ? parseFloat(schoolInfo.hw_max)
+        : 10;
+      return Number.isFinite(hwMax) ? hwMax : 10;
     }
     const m = getSubjectMaximaForClass(subjectName, overrideClassId);
     const defaultVal = m ? (field === 'written' ? m.written : field === 'mcq' ? m.mcq : field === 'practical' ? m.practical : undefined) : undefined;
@@ -1454,10 +1553,10 @@ export default function ResultsPage() {
     const e = subjExam || ((examObj && normalizeName(examObj.name) === normalizeName(subjectName)) ? examObj : null);
     if (e) {
       const val = field === 'written' ? parseFloat(e.written_max) : field === 'mcq' ? parseFloat(e.mcq_max) : field === 'practical' ? parseFloat(e.practical_max) : undefined;
-      if (Number.isFinite(val) && val > 0) return val;
+      if (Number.isFinite(val) && val >= 0) return val;
     }
     return defaultVal;
-  }, [findSubjectExam, normalizeName, getSubjectMaximaForClass]);
+  }, [findSubjectExam, normalizeName, getSubjectMaximaForClass, schoolInfo]);
 
   const handleMarksChange = (field, value) => {
     const targetField = field === 'cc' ? 'hw' : field;
@@ -1796,7 +1895,6 @@ export default function ResultsPage() {
         if (cached && Array.isArray(cached) && cached.length > 0) {
           const filtered = cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(currentClassId) || !s.classroom);
           if (filtered.length > 0) {
-            defaultSubjectId = String(filtered[0].id);
             setSubjects(filtered);
             setLoadingSubjects(false);
           }
@@ -1894,7 +1992,7 @@ export default function ResultsPage() {
     if (filtered.length > 0) {
       const isCurrentExamValid = bulkForm.exam && filtered.some(ex => String(ex.id) === String(bulkForm.exam));
       if (!bulkForm.exam || !isCurrentExamValid) {
-        const priorityExam = filtered.find(ex => ex.exam_type === 'half_yearly') || filtered.find(isMajorExam) || filtered[0];
+        const priorityExam = filtered.find(ex => ex.exam_type === 'annual') || filtered.find(ex => ex.exam_type === 'half_yearly') || filtered.find(isMajorExam) || filtered[0];
         if (priorityExam && String(priorityExam.id) !== String(bulkForm.exam)) {
           updates.exam = priorityExam.id;
         }
@@ -1923,8 +2021,10 @@ export default function ResultsPage() {
       const examId = bulkForm.exam || selectedExam;
       const subId = bulkForm.subject;
       if (examId && subId) {
+        const cacheKey = `${examId}_${subId}`;
+        bulkMarksInMemoryRef.current[cacheKey] = next;
         try {
-          localStorage.setItem(`cache_marks_${examId}_${subId}`, JSON.stringify(next));
+          localStorage.setItem(`cache_marks_${cacheKey}`, JSON.stringify(next));
         } catch(e) {}
       }
 
@@ -1937,7 +2037,31 @@ export default function ResultsPage() {
   const handleKeyDown = useCallback((e, studentId, field) => {
     if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const fields = ['written', 'mcq', 'practical', 'ca', 'hw'];
+      const examObj = getExamById(bulkForm.exam || selectedExam);
+      const subjName = (subjects.find(sub => sub.id === parseInt(bulkForm.subject)) || {}).name;
+      const wMax = getMaxForField(examObj, 'written', subjName, bulkForm.classroom);
+      const mMax = getMaxForField(examObj, 'mcq', subjName, bulkForm.classroom);
+      const pMax = getMaxForField(examObj, 'practical', subjName, bulkForm.classroom);
+
+      const hasWritten = (wMax === undefined || wMax === null || wMax > 0) || (wMax === 0 && (mMax || 0) === 0 && (pMax || 0) === 0);
+      const hasMcq = mMax !== undefined && mMax !== null && mMax > 0;
+      const hasPractical = pMax !== undefined && pMax !== null && pMax > 0;
+
+      const showWritten = markColumnFilter === 'written' || ((!markColumnFilter || markColumnFilter === 'all') && hasWritten);
+      const showMcq = markColumnFilter === 'mcq' || ((!markColumnFilter || markColumnFilter === 'all') && hasMcq);
+      const showPractical = markColumnFilter === 'practical' || ((!markColumnFilter || markColumnFilter === 'all') && hasPractical);
+      const showCa = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'ca');
+      const showCc = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'hw');
+
+      const visibleFields = [];
+      if (showWritten) visibleFields.push('written');
+      if (showMcq) visibleFields.push('mcq');
+      if (showPractical) visibleFields.push('practical');
+      if (showCa) visibleFields.push('ca');
+      if (showCc) visibleFields.push('hw');
+
+      const fields = visibleFields.length > 0 ? visibleFields : ['written'];
+
       const currentIndex = bulkStudents.findIndex(s => s.id === studentId);
       const fieldIndex = fields.indexOf(field);
 
@@ -1961,7 +2085,7 @@ export default function ResultsPage() {
         }
       }
     }
-  }, [bulkStudents]);
+  }, [bulkStudents, markColumnFilter, bulkForm.exam, selectedExam, bulkForm.subject, bulkForm.classroom, subjects, getExamById, getMaxForField, enableAnnualResult]);
 
   const saveBulkMarks = async () => {
     const examId = parseInt(bulkForm.exam || selectedExam);
@@ -2280,6 +2404,7 @@ export default function ResultsPage() {
             rows={tab0Rows}
             studentsById={studentsById}
             mcqLabel={mcqLabel}
+            enableAnnualResult={enableAnnualResult}
             onOpenEdit={handleOpenEdit}
             onOpenDelete={handleOpenDelete}
           />
@@ -2804,7 +2929,7 @@ export default function ResultsPage() {
               <Typography variant="h6" gutterBottom>নম্বর প্রদান করুন</Typography>
             </Grid>
             
-            <Grid size={{ xs: 12, sm: 2.4 }}>
+            <Grid size={{ xs: 12, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 label="লিখিত নম্বর"
                 type="number"
@@ -2818,7 +2943,7 @@ export default function ResultsPage() {
               />
             </Grid>
             
-            <Grid size={{ xs: 12, sm: 2.4 }}>
+            <Grid size={{ xs: 12, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 label="এমসিকিউ নম্বর"
                 type="number"
@@ -2838,7 +2963,7 @@ export default function ResultsPage() {
               />
             </Grid>
             
-            <Grid size={{ xs: 12, sm: 2.4 }}>
+            <Grid size={{ xs: 12, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 label="প্র্যাকটিক্যাল নম্বর"
                 type="number"
@@ -2852,33 +2977,37 @@ export default function ResultsPage() {
               />
             </Grid>
 
-            <Grid size={{ xs: 12, sm: 2.4 }}>
-              <TextField
-                label="CA নম্বর"
-                type="number"
-                fullWidth
-                value={marks.ca}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => handleMarksChange('ca', e.target.value)}
-                placeholder="20"
-                autoComplete="off"
-                InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
-              />
-            </Grid>
+            {enableAnnualResult && (
+              <>
+                <Grid size={{ xs: 12, sm: 2.4 }}>
+                  <TextField
+                    label="CA নম্বর"
+                    type="number"
+                    fullWidth
+                    value={marks.ca}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => handleMarksChange('ca', e.target.value)}
+                    placeholder="20"
+                    autoComplete="off"
+                    InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
+                  />
+                </Grid>
 
-            <Grid size={{ xs: 12, sm: 2.4 }}>
-              <TextField
-                label="CC নম্বর"
-                type="number"
-                fullWidth
-                value={marks.hw}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => handleMarksChange('hw', e.target.value)}
-                placeholder="10"
-                autoComplete="off"
-                InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
-              />
-            </Grid>
+                <Grid size={{ xs: 12, sm: 2.4 }}>
+                  <TextField
+                    label="CC নম্বর"
+                    type="number"
+                    fullWidth
+                    value={marks.hw}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => handleMarksChange('hw', e.target.value)}
+                    placeholder="10"
+                    autoComplete="off"
+                    InputProps={{ autoComplete: 'off', inputProps: { min: 0 } }}
+                  />
+                </Grid>
+              </>
+            )}
 
             {/* Calculated Grade */}
             <Grid size={{ xs: 12 }}>
@@ -3036,7 +3165,7 @@ export default function ResultsPage() {
         </DialogTitle>
         <DialogContent sx={{ overflowY: 'auto' }}>
           <Grid container spacing={2} sx={{ mt: 1 }}>
-            <Grid size={{ xs: 6, sm: 2.4 }}>
+            <Grid size={{ xs: 6, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 type="number"
                 label="লিখিত"
@@ -3047,7 +3176,7 @@ export default function ResultsPage() {
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2.4 }}>
+            <Grid size={{ xs: 6, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 type="number"
                 label="এমসিকিউ"
@@ -3058,7 +3187,7 @@ export default function ResultsPage() {
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2.4 }}>
+            <Grid size={{ xs: 6, sm: enableAnnualResult ? 2.4 : 4 }}>
               <TextField
                 type="number"
                 label="প্র্যাকটিক্যাল"
@@ -3069,28 +3198,32 @@ export default function ResultsPage() {
                 inputProps={{ min: 0, autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 6, sm: 2.4 }}>
-              <TextField
-                type="number"
-                label="CA"
-                value={editMarks.ca}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => handleEditMarksChange('ca', e.target.value)}
-                fullWidth
-                inputProps={{ min: 0, autoComplete: 'off' }}
-              />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 2.4 }}>
-              <TextField
-                type="number"
-                label="CC"
-                value={editMarks.hw}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => handleEditMarksChange('hw', e.target.value)}
-                fullWidth
-                inputProps={{ min: 0, autoComplete: 'off' }}
-              />
-            </Grid>
+            {enableAnnualResult && (
+              <>
+                <Grid size={{ xs: 6, sm: 2.4 }}>
+                  <TextField
+                    type="number"
+                    label="CA"
+                    value={editMarks.ca}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => handleEditMarksChange('ca', e.target.value)}
+                    fullWidth
+                    inputProps={{ min: 0, autoComplete: 'off' }}
+                  />
+                </Grid>
+                <Grid size={{ xs: 6, sm: 2.4 }}>
+                  <TextField
+                    type="number"
+                    label="CC"
+                    value={editMarks.hw}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => handleEditMarksChange('hw', e.target.value)}
+                    fullWidth
+                    inputProps={{ min: 0, autoComplete: 'off' }}
+                  />
+                </Grid>
+              </>
+            )}
           </Grid>
         </DialogContent>
         <DialogActions>
@@ -3158,8 +3291,8 @@ export default function ResultsPage() {
           onScroll={handleBulkScroll}
           sx={{ p: 2, overflowY: 'auto' }}
         >
-          <Grid container spacing={2} sx={{ mt: 0.5, mb: 2 }}>
-            <Grid size={{ xs: 12, md: 3 }}>
+          <Grid container spacing={1.5} sx={{ mt: 0.5, mb: 2 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2.2 }}>
               <FormControl id="bulk-class-select" fullWidth size="small">
                 <InputLabel>শ্রেণি</InputLabel>
                 <Select
@@ -3185,7 +3318,7 @@ export default function ResultsPage() {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, md: 2 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 1.8 }}>
               <FormControl id="bulk-section-select" fullWidth size="small">
                 <InputLabel>সেকশন</InputLabel>
                 <Select
@@ -3229,7 +3362,7 @@ export default function ResultsPage() {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, md: 3 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2.2 }}>
               <FormControl id="bulk-exam-select" fullWidth size="small">
                 <InputLabel>পরীক্ষা</InputLabel>
                 <Select
@@ -3257,7 +3390,7 @@ export default function ResultsPage() {
                 </Select>
               </FormControl>
             </Grid>
-            <Grid size={{ xs: 12, md: 2 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 1.4 }}>
               <TextField
                 id="bulk-year-input"
                 fullWidth
@@ -3270,7 +3403,7 @@ export default function ResultsPage() {
                 inputProps={{ autoComplete: 'off' }}
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 2 }}>
+            <Grid size={{ xs: 12, sm: 6, md: 2.2 }}>
               <FormControl id="bulk-subject-select" fullWidth size="small">
                 <InputLabel>বিষয়</InputLabel>
                 <Select
@@ -3291,6 +3424,24 @@ export default function ResultsPage() {
                 </Select>
               </FormControl>
             </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+              <FormControl id="bulk-column-filter-select" fullWidth size="small">
+                <InputLabel>ইনপুট ঘর</InputLabel>
+                <Select
+                  value={markColumnFilter}
+                  onChange={(e) => setMarkColumnFilter(e.target.value)}
+                  label="ইনপুট ঘর"
+                  disabled={!bulkForm.classroom || !bulkForm.subject}
+                >
+                  <MenuItem value="all">সবগুলো ঘর (All)</MenuItem>
+                  <MenuItem value="written">CQ (লিখিত)</MenuItem>
+                  <MenuItem value="mcq">MCQ ({mcqLabel})</MenuItem>
+                  <MenuItem value="practical">PRA (প্র্যাকটিক্যাল)</MenuItem>
+                  {enableAnnualResult && <MenuItem value="ca">CA</MenuItem>}
+                  {enableAnnualResult && <MenuItem value="hw">CC</MenuItem>}
+                </Select>
+              </FormControl>
+            </Grid>
           </Grid>
 
           <TableContainer component={Paper} sx={{ boxShadow: 2, border: '1px solid #e0e0e0' }}>
@@ -3302,13 +3453,29 @@ export default function ResultsPage() {
                   {(() => {
                     if (!bulkForm.subject) return null;
 
+                    const examObj = getExamById(bulkForm.exam || selectedExam);
+                    const subjName = (subjects.find(sub => sub.id === parseInt(bulkForm.subject)) || {}).name;
+                    const wMax = getMaxForField(examObj, 'written', subjName, bulkForm.classroom);
+                    const mMax = getMaxForField(examObj, 'mcq', subjName, bulkForm.classroom);
+                    const pMax = getMaxForField(examObj, 'practical', subjName, bulkForm.classroom);
+
+                    const hasWritten = (wMax === undefined || wMax === null || wMax > 0) || (wMax === 0 && (mMax || 0) === 0 && (pMax || 0) === 0);
+                    const hasMcq = mMax !== undefined && mMax !== null && mMax > 0;
+                    const hasPractical = pMax !== undefined && pMax !== null && pMax > 0;
+
+                    const showWritten = markColumnFilter === 'written' || ((!markColumnFilter || markColumnFilter === 'all') && hasWritten);
+                    const showMcq = markColumnFilter === 'mcq' || ((!markColumnFilter || markColumnFilter === 'all') && hasMcq);
+                    const showPractical = markColumnFilter === 'practical' || ((!markColumnFilter || markColumnFilter === 'all') && hasPractical);
+                    const showCa = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'ca');
+                    const showCc = enableAnnualResult && (!markColumnFilter || markColumnFilter === 'all' || markColumnFilter === 'hw');
+
                     return (
                       <>
-                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>লিখিত</TableCell>
-                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>{mcqLabel}</TableCell>
-                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>প্র্যাকটিক্যাল</TableCell>
-                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CA</TableCell>
-                        <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CC</TableCell>
+                        {showWritten && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CQ (লিখিত)</TableCell>}
+                        {showMcq && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>MCQ ({mcqLabel})</TableCell>}
+                        {showPractical && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>PRA (প্র্যাকটিক্যাল)</TableCell>}
+                        {showCa && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CA</TableCell>}
+                        {showCc && <TableCell sx={{ bgcolor: 'grey.100', fontWeight: 'bold', textAlign: 'center' }}>CC</TableCell>}
                       </>
                     );
                   })()}
@@ -3334,9 +3501,11 @@ export default function ResultsPage() {
                       const isCA = CO_CURRICULAR_SUBJECTS.some(sub => String(subjName).toLowerCase().includes(sub.toLowerCase())) ||
                                    (!isNineTen && (String(subjName).toLowerCase().includes('কৃষি') || String(subjName).toLowerCase().includes('agriculture')));
 
-                      const wMax = getMaxForField(examObj, 'written', subjName, bulkForm.classroom) || 0;
-                      const mMax = getMaxForField(examObj, 'mcq', subjName, bulkForm.classroom) || 0;
-                      const pMax = getMaxForField(examObj, 'practical', subjName, bulkForm.classroom) || 0;
+                      const wMax = getMaxForField(examObj, 'written', subjName, bulkForm.classroom);
+                      const mMax = getMaxForField(examObj, 'mcq', subjName, bulkForm.classroom);
+                      const pMax = getMaxForField(examObj, 'practical', subjName, bulkForm.classroom);
+                      const caMax = getMaxForField(examObj, 'ca', subjName, bulkForm.classroom);
+                      const hwMax = getMaxForField(examObj, 'hw', subjName, bulkForm.classroom);
 
                       return (
                         <MemoizedBulkMarkRow
@@ -3349,6 +3518,10 @@ export default function ResultsPage() {
                           wMax={wMax}
                           mMax={mMax}
                           pMax={pMax}
+                          caMax={caMax}
+                          hwMax={hwMax}
+                          enableAnnualResult={enableAnnualResult}
+                          markColumnFilter={markColumnFilter}
                           onSetMark={setBulkMark}
                           onKeyDown={handleKeyDown}
                         />

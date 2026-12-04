@@ -506,7 +506,7 @@ export default function ClassResultsPage() {
   const [loading, setLoading] = useState(false);
   const [selectedExam, setSelectedExam] = useState(() => {
     const p = new URLSearchParams(window.location.search);
-    return p.get('exam') || p.get('examination') || 'half_yearly';
+    return p.get('exam') || p.get('examination') || 'annual';
   });
   // ক্লাস রেজাল্টস প্রিন্ট/জেনারেট করার সময় কোন ভাষায় দেখানো হবে ('bn' | 'en')
   const [resultLang, setResultLang] = useState('bn');

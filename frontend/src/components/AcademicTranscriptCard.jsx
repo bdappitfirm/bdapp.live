@@ -1643,12 +1643,13 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       '& *': { transition: 'none !important' },
       '&::after': { content: '""', position: 'absolute', top: '0px', left: '0px', right: '0px', bottom: '0px', border: '1.5px solid #000', pointerEvents: 'none', zIndex: 15 },
       '@media print': {
-        margin: '0 auto !important',
+        margin: 'auto !important',
         paddingTop: '0mm !important',
         bgcolor: '#fff4e5 !important',
-        height: '286mm !important',
-        width: '200mm !important',
-        maxWidth: '200mm !important',
+        height: '282mm !important',
+        width: '196mm !important',
+        maxWidth: '196mm !important',
+        maxHeight: '282mm !important',
         boxShadow: 'none !important',
         filter: 'none !important',
         position: 'relative !important',
@@ -1659,17 +1660,39 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         transform: 'none !important',
         pageBreakInside: 'avoid !important',
         breakInside: 'avoid-page !important',
-        pageBreakAfter: 'always !important',
-        borderImage: `${SVG_BORDER} 25 25 25 25 round !important`,
-        borderWidth: '25px !important',
+        borderImage: `${SVG_BORDER} 22 22 22 22 round !important`,
+        borderWidth: '22px !important',
         borderStyle: 'solid !important',
         borderColor: 'transparent !important',
         overflow: 'visible !important'
       }
     }}>
       <Box sx={{ p: '5mm', height: '100%', width: '100%', boxSizing: 'border-box', position: 'relative', display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ position: 'absolute', top: '0', left: '0', width: '100%', height: '100%', opacity: 0.1, zIndex: 0, pointerEvents: 'none', display: 'flex', justifyContent: 'center', alignItems: 'center', pt: '200px', '@media print': { opacity: 0.15, filter: 'none !important', WebkitPrintColorAdjust: 'exact' } }}>
-          <img src={logoUrl} alt="" style={{ width: '100%', maxWidth: '700px', height: 'auto' }} />
+        <Box sx={{
+          position: 'absolute !important',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          opacity: 0.1,
+          zIndex: 0,
+          pointerEvents: 'none',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          overflow: 'hidden',
+          '@media print': {
+            position: 'absolute !important',
+            top: '0 !important',
+            left: '0 !important',
+            width: '100% !important',
+            height: '100% !important',
+            opacity: '0.12 !important',
+            filter: 'none !important',
+            WebkitPrintColorAdjust: 'exact !important'
+          }
+        }}>
+          <img src={logoUrl} alt="" style={{ width: '70%', maxWidth: '450px', height: 'auto', display: 'block' }} />
         </Box>
 
         <Box className="result-card-main-content" sx={{

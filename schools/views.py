@@ -432,6 +432,29 @@ DISTRICT_SEARCH_SYNONYMS = {
     'CHAPAINABABGANJ': ['CHAPAINABABGANJ', 'NAWABGANJ', 'চাঁপাইনবাবগঞ্জ']
 }
 
+UPAZILA_SEARCH_SYNONYMS = {
+    'HOMNA': ['HOMNA', 'হোমনা'],
+    'HAJIGANJ': ['HAJIGANJ', 'হাজীগঞ্জ', 'হাজিগঞ্জ'],
+    'FARIDGANJ': ['FARIDGANJ', 'ফরিদগঞ্জ'],
+    'CHANDPUR SADAR': ['CHANDPUR SADAR', 'চাঁদপুর সদর', 'চাঁদপুর'],
+    'KACHUA': ['KACHUA', 'কচুয়া', 'কচুয়া'],
+    'HAIM CHAR': ['HAIM CHAR', 'হাইমচর', 'হাইম চর'],
+    'MATLAB UTTAR': ['MATLAB UTTAR', 'মতলব উত্তর'],
+    'MATLAB DAKSHIN': ['MATLAB DAKSHIN', 'মতলব দক্ষিণ'],
+    'SHAHRASTI': ['SHAHRASTI', 'শাহরাস্তি'],
+    'DAUDKANDI': ['DAUDKANDI', 'দাউদকান্দি'],
+    'DEBIDWAR': ['DEBIDWAR', 'দেবীদ্বার', 'দেবিদ্বার'],
+    'BURICHANG': ['BURICHANG', 'বুড়িচং', 'বুড়িচং'],
+    'CHANDINA': ['CHANDINA', 'চান্দিনা'],
+    'BARURA': ['BARURA', 'বরুড়া', 'বরুড়া'],
+    'CHAUDDAGRAM': ['CHAUDDAGRAM', 'চৌদ্দগ্রাম'],
+    'BRAHMAN PARA': ['BRAHMAN PARA', 'ব্রাহ্মণপাড়া', 'ব্রাহ্মণপাড়া'],
+    'LAKSHAM': ['LAKSHAM', 'লাকসাম'],
+    'MONOHARGANJ': ['MONOHARGANJ', 'মনোহরগঞ্জ'],
+    'MEGHNA': ['MEGHNA', 'মেঘনা'],
+    'TITAS': ['TITAS', 'তিতাস'],
+}
+
 def district_matches(dist_q, parsed_dist):
     if not dist_q or not parsed_dist:
         return True
@@ -497,10 +520,24 @@ def school_search_location_api(request):
             query_clause |= Q(address__icontains=d)
         qs = qs.filter(query_clause)
 
+    # Collect upazilas for the entire district so upazila dropdown preserves all district upazilas!
+    district_schools = list(qs[:1000]) if dist_q else []
+    upazila_set = set()
+    union_set = set()
+
+    if district_schools:
+        for s in district_schools:
+            div, dist, upz, uni = parse_school_location(s.address)
+            if district_matches(dist_q, dist) and upz:
+                upazila_set.add(upz)
+
     if upz_q:
-        upz_clean = upz_q.replace('SADAR', '').strip()
-        q_upz = Q(address__icontains=upz_q)
+        syns_upz = UPAZILA_SEARCH_SYNONYMS.get(upz_q, [upz_q])
+        q_upz = Q()
+        for s in syns_upz:
+            q_upz |= Q(address__icontains=s) | Q(name__icontains=s)
         if 'SADAR' in upz_q:
+            upz_clean = upz_q.replace('SADAR', '').strip()
             q_upz |= Q(address__icontains='সদর') | Q(address__icontains=upz_clean)
         qs = qs.filter(q_upz)
 
@@ -518,23 +555,14 @@ def school_search_location_api(request):
 
     matched_schools = list(qs[:1000])
     data = []
-    upazila_set = set()
-    union_set = set()
 
     for s in matched_schools:
         div, dist, upz, uni = parse_school_location(s.address)
 
-        if dist_q:
-            if district_matches(dist_q, dist):
-                if upz:
-                    upazila_set.add(upz)
-                if uni:
-                    union_set.add(uni)
-        else:
-            if upz:
-                upazila_set.add(upz)
-            if uni:
-                union_set.add(uni)
+        if not dist_q and upz:
+            upazila_set.add(upz)
+        if uni:
+            union_set.add(uni)
 
         data.append({
             'i': s.id,
@@ -558,6 +586,109 @@ def school_search_location_api(request):
         'upazilas': sorted(list(upazila_set)),
         'unions': sorted(list(union_set))
     })
+
+@never_cache
+def export_marketing_csv_view(request):
+    import csv
+    from django.http import HttpResponse
+
+    dist_q = request.GET.get('district', '').strip().upper()
+
+    qs = School.objects.all()
+    if dist_q:
+        syns = DISTRICT_SEARCH_SYNONYMS.get(dist_q, [dist_q])
+        q_dist = Q()
+        for syn in syns:
+            q_dist |= Q(address__icontains=syn)
+        qs = qs.filter(q_dist)
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = 'attachment; filename="bdedu_marketing_schools.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow(['EIIN', 'School_Name_BN', 'School_Name_EN', 'Address', 'Subdomain', 'Website_URL', 'Headmaster_Name', 'Mobile_Number'])
+
+    for s in qs:
+        sub = s.subdomain or f'school{s.ein or s.id}'
+        url = f'https://{sub}.bdedu.bd/' if s.subdomain else f'https://bdedu.bd/website/?school={s.id}'
+        writer.writerow([
+            s.ein or '',
+            s.name,
+            s.name_en or s.name,
+            s.address or '',
+            sub,
+            url,
+            'প্রধান শিক্ষক / অধ্যক্ষ',
+            ''
+        ])
+
+    return response
+
+@never_cache
+def whatsapp_marketing_admin_view(request):
+    import urllib.parse
+    from django.shortcuts import render
+
+    dist_q = request.GET.get('district', '').strip().upper()
+
+    qs = School.objects.all()
+    if dist_q:
+        syns = DISTRICT_SEARCH_SYNONYMS.get(dist_q, [dist_q])
+        q_dist = Q()
+        for syn in syns:
+            q_dist |= Q(address__icontains=syn)
+        qs = qs.filter(q_dist)
+
+    matched_schools = list(qs[:300])
+    video_url = "https://youtu.be/UmyA7VZhVb8?si=icz3ff4irTfygDzV"
+
+    schools_data = []
+    for s in matched_schools:
+        sub = s.subdomain or f'school{s.ein or s.id}'
+        url = f'https://{sub}.bdedu.bd/' if s.subdomain else f'https://bdedu.bd/website/?school={s.id}'
+
+        msg_text = f"""আসসালামু আলাইকুম স্যার,
+
+আপনার প্রতিষ্ঠান ({s.name})-এর জন্য শিক্ষা বোর্ডের নির্দেশনা অনুযায়ী একটি আধুনিক রেডি ওয়েবসাইট তৈরি করা হয়েছে।
+
+🌐 আপনার ওয়েবসাইটের লাইভ লিংক:
+{url}
+
+▶️ মাত্র ২ মিনিটে ভিডিওতে দেখুন ওয়েবসাইটটি কীভাবে কাজ করে:
+{video_url}
+
+✨ আমাদের বিশেষ সুবিধাসমূহ:
+✅ মোবাইল থেকে ১ মিনিটে নোটিশ, ছবি ও ফলাফল প্রকাশ
+✅ কোনো অভিজ্ঞ আইসিটি শিক্ষক ছাড়াই পরিচালনাযোগ্য
+✅ সেটআপ চার্জ এককালীন মাত্র ১,০০০ টাকা
+✅ সার্ভিস চার্জ পরবর্তী মাস থেকে মাসিক মাত্র ১০০ টাকা
+✅ বাৎসরিক কোনো গোপন চার্জ বা ডোমেইন-হোস্টিং রিনিউয়াল ঝামেলা নেই
+
+অ্যাডমিন আইডেন্টিটি বুঝে নিতে সরাসরি যোগাযোগ করুন।
+
+ধন্যবাদান্তে,
+হাছিনুর আকরাম, বিডিএপ আইটি ফার্ম (BDApp IT Firm)
+ওয়েবসাইট: https://bdedu.bd/"""
+
+        encoded_msg = urllib.parse.quote(msg_text)
+
+        schools_data.append({
+            'id': s.id,
+            'ein': s.ein or 'N/A',
+            'name': s.name,
+            'address': s.address or '',
+            'url': url,
+            'msg_text': msg_text,
+            'wa_link': f"https://web.whatsapp.com/send?text={encoded_msg}"
+        })
+
+    context = {
+        'total_count': qs.count(),
+        'dist_q': dist_q,
+        'schools': schools_data,
+        'video_url': video_url
+    }
+    return render(request, 'admin_whatsapp_sender.html', context)
 
 @never_cache
 def school_portal_view(request):

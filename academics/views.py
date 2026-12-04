@@ -1,6 +1,6 @@
 from rest_framework import viewsets, filters, permissions
 from rest_framework.exceptions import ValidationError
-from users.permissions import AdminOrReadOnly, RolePermission, IsSchoolMember, is_global_admin, get_user_school_id
+from users.permissions import AdminOrReadOnly, RolePermission, IsSchoolMember, is_global_admin, is_effective_admin, get_user_school_id
 from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView
@@ -169,6 +169,19 @@ class ClassRoomViewSet(CachedListMixin, viewsets.ModelViewSet):
                 Q(sections__classroom__id=classroom.id)
             ).distinct()
         
+        # Filter for teacher if logged in user is a teacher and not an effective admin
+        user = request.user
+        assigned_only = request.query_params.get('assigned_only', '').lower() == 'true'
+        role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip() if user and user.is_authenticated else ''
+        designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
+        is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+
+        if (assigned_only or is_teacher) and not is_effective_admin(user, request):
+            assigned_q = Q(assignments__teacher=user)
+            if hasattr(user, 'profile') and user.profile and user.profile.assigned_subject_id:
+                assigned_q |= Q(id=user.profile.assigned_subject_id)
+            subjects = subjects.filter(assigned_q)
+
         items = list(subjects)
         items.sort(key=lambda x: (_get_subject_weight(x.name), x.name))
         # Use SubjectSerializer with classroom and section context for assigned teachers
@@ -260,6 +273,19 @@ class SubjectViewSet(CachedListMixin, viewsets.ModelViewSet):
                         Q(classrooms__id=int(cid)) |
                         Q(sections__classroom_id=int(cid))
                     )
+
+            user = self.request.user
+            assigned_only = self.request.query_params.get('assigned_only', '').lower() == 'true'
+            role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip() if user and user.is_authenticated else ''
+            designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
+            is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+
+            if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+                assigned_q = Q(assignments__teacher=user)
+                if hasattr(user, 'profile') and user.profile and user.profile.assigned_subject_id:
+                    assigned_q |= Q(id=user.profile.assigned_subject_id)
+                qs = qs.filter(assigned_q)
+
             return qs.distinct()
         except Exception as e:
             print(f"Subject Queryset Error: {e}")

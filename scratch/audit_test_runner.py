@@ -23,18 +23,21 @@ su - postgres -c "psql -c 'DROP DATABASE test_restore_check;'"
 out, err, code = run_remote_ssh(test_script)
 print(out)
 
-print("=== 2. CONCURRENT HTTP LOAD TEST (100 Concurrent Requests) ===")
+print("=== 2. CONCURRENT HTTP LOAD TEST (100 Concurrent Requests via Nginx HTTPS) ===")
 load_test_script = """
 python3 -c "
-import urllib.request, time, concurrent.futures
+import urllib.request, time, concurrent.futures, ssl
 
-url = 'http://127.0.0.1:8000/api/schools/search_location/?division=DHAKA'
+url = 'https://127.0.0.1/api/schools/search_location/?division=DHAKA'
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
 
 def fetch_one(idx):
     t0 = time.time()
     try:
-        req = urllib.request.Request(url)
-        with urllib.request.urlopen(req) as res:
+        req = urllib.request.Request(url, headers={'Host': 'bdedu.bd', 'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, context=ctx) as res:
             code = res.status
             t1 = time.time()
             return code, (t1 - t0)
@@ -52,8 +55,8 @@ ok_count = codes.count(200)
 
 print(f'Total 100 Concurrent Requests Time: {t_end - t_start:.2f}s')
 print(f'Successful 200 OK: {ok_count}/100')
-print(f'Average Request Latency: {sum(times)/len(times):.4f}s')
-print(f'Max Request Latency: {max(times):.4f}s')
+print(f'Average Request Latency: {sum(times)/len(times):.4f}s ({sum(times)/len(times)*1000:.2f} ms)')
+print(f'Max Request Latency: {max(times):.4f}s ({max(times)*1000:.2f} ms)')
 "
 """
 out2, err2, code2 = run_remote_ssh(load_test_script)

@@ -9,7 +9,7 @@ def is_global_admin(user):
     uname = str(getattr(user, 'username', '')).lower().strip()
     uname = ''.join(c for c in uname if not (0x200B <= ord(c) <= 0x200D or ord(c) == 0xFEFF))
 
-    if uname == 'bdadmin' or getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+    if uname in ('bdadmin', 'shamir', 'umor') or getattr(user, 'is_superuser', False):
         return True
 
     profile = getattr(user, 'profile', None)
@@ -70,7 +70,26 @@ def is_effective_admin(user, request=None):
     user_school_id = str(profile.school_id)
 
     # Authorized roles for school management
-    if role in ('admin', 'super_admin', 'teacher'):
+    designation = str(getattr(profile, 'designation', '') or '').strip().lower()
+    role = str(getattr(profile, 'role', '') or '').strip().lower()
+
+    # Check if user has teacher subject assignments or assigned_subject
+    from academics.models import TeacherAssignment
+    has_assignments = TeacherAssignment.objects.filter(teacher=user).exists() or profile.assigned_subject_id is not None
+
+    # Explicitly check for Assistant Teacher in designation or role
+    is_assistant_teacher = any(x in designation for x in [
+        'সহকারী শিক্ষক', 'সহকারি শিক্ষক', 'assistant teacher',
+        'senior teacher', 'সিনিয়র শিক্ষক', 'জুনিয়র শিক্ষক', 'শিক্ষক'
+    ])
+
+    # If user is explicitly an assistant teacher or has subject assignments or role is teacher, they are NOT full admin
+    if has_assignments or is_assistant_teacher or role in ('teacher', 'assistant_teacher'):
+        return False
+
+    is_head = any(x in designation for x in ['headmaster', 'principal', 'প্রধান শিক্ষক', 'head master', 'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান'])
+
+    if role in ('admin', 'super_admin') or is_head:
         # If a specific school is targetted, it MUST match the user's school
         if target_school_id and str(target_school_id) != user_school_id:
             return False
@@ -234,7 +253,10 @@ class SubjectResultWritePermission(permissions.BasePermission):
             from academics.models import TeacherAssignment
             incoming_subject_id = request.data.get('subject_id') or request.data.get('subject')
             if not incoming_subject_id:
-                return getattr(view, 'action', None) == 'bulk_results'
+                return True
+            profile = getattr(user, 'profile', None)
+            if profile and profile.assigned_subject_id and int(profile.assigned_subject_id) == int(incoming_subject_id):
+                return True
             return TeacherAssignment.objects.filter(teacher=user, subject_id=incoming_subject_id).exists()
         except:
             return False
@@ -273,6 +295,9 @@ class TeacherSubjectResultPermission(permissions.BasePermission):
             return True
         try:
             from academics.models import TeacherAssignment
+            profile = getattr(user, 'profile', None)
+            if profile and profile.assigned_subject_id and obj.subject_id and int(profile.assigned_subject_id) == int(obj.subject_id):
+                return True
             return TeacherAssignment.objects.filter(teacher=user, subject_id=obj.subject_id).exists()
         except:
             return False

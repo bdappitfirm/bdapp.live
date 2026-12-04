@@ -57,6 +57,21 @@ class ExamSlotViewSet(CachedListMixin, viewsets.ModelViewSet):
         elif section_id == 'null':
             qs = qs.filter(section__isnull=True)
 
+        user = self.request.user
+        assigned_only = self.request.query_params.get('assigned_only', '').lower() == 'true'
+        role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip() if user and user.is_authenticated else ''
+        designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
+        is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+
+        if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+            profile = getattr(user, 'profile', None)
+            from academics.models import TeacherAssignment
+            assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+            if profile and profile.assigned_subject_id:
+                assigned_subj_ids.add(profile.assigned_subject_id)
+
+            qs = qs.filter(subject_id__in=assigned_subj_ids)
+
         return qs
 
 
@@ -128,6 +143,23 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
         examination = self.get_object()
         results_data = request.data.get('results', [])
 
+        user = request.user
+        if user and user.is_authenticated and not is_effective_admin(user, request):
+            profile = getattr(user, 'profile', None)
+            if profile and profile.role == 'teacher':
+                from academics.models import TeacherAssignment
+                assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+                if profile.assigned_subject_id:
+                    assigned_subj_ids.add(profile.assigned_subject_id)
+
+                for r_data in results_data:
+                    s_id = r_data.get('subject_id') or r_data.get('subject')
+                    if s_id and int(s_id) not in assigned_subj_ids:
+                        return Response(
+                            {"detail": "আপনি আপনার প্রোফাইলে যুক্ত বা বরাদ্দকৃত বিষয় ছাড়া অন্য বিষয়ের নম্বর ইনপুট করতে পারবেন না।"},
+                            status=status.HTTP_403_FORBIDDEN
+                        )
+
         from django.db import transaction
         from decimal import Decimal
 
@@ -195,7 +227,7 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
 class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
     queryset = Result.objects.all()
     serializer_class = ResultSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, SubjectResultWritePermission]
     cache_prefix = 'results-list'
 
     def get_queryset(self):
@@ -222,6 +254,20 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
                 qs = Result.objects.all().select_related(*base_select).prefetch_related('examination__slots')
             else:
                 qs = Result.objects.filter(examination__school_id=sid).select_related(*base_select).prefetch_related('examination__slots')
+
+        user = self.request.user
+        assigned_only = self.request.query_params.get('assigned_only', '').lower() == 'true'
+        role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip() if user and user.is_authenticated else ''
+        designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
+        is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+
+        if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+            profile = getattr(user, 'profile', None)
+            from academics.models import TeacherAssignment
+            assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+            if profile and profile.assigned_subject_id:
+                assigned_subj_ids.add(profile.assigned_subject_id)
+            qs = qs.filter(subject_id__in=assigned_subj_ids)
 
         eid = self.request.query_params.get('examination')
         if eid:
@@ -258,6 +304,38 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
             qs = qs.filter(Q(examination__year=year) | Q(examination__exam_date__year=year))
 
         return qs
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if user and user.is_authenticated and not is_effective_admin(user, self.request):
+            profile = getattr(user, 'profile', None)
+            if profile and profile.role == 'teacher':
+                subj = serializer.validated_data.get('subject')
+                subj_id = subj.id if subj else None
+                from academics.models import TeacherAssignment
+                from rest_framework.exceptions import ValidationError
+                assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+                if profile.assigned_subject_id:
+                    assigned_subj_ids.add(profile.assigned_subject_id)
+                if subj_id and subj_id not in assigned_subj_ids:
+                    raise ValidationError({"detail": "আপনি আপনার প্রোফাইলে বরাদ্দকৃত বা যুক্ত বিষয় ছাড়া অন্য বিষয়ের নম্বর ইনপুট করতে পারবেন না।"})
+        serializer.save()
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if user and user.is_authenticated and not is_effective_admin(user, self.request):
+            profile = getattr(user, 'profile', None)
+            if profile and profile.role == 'teacher':
+                subj = serializer.validated_data.get('subject') or serializer.instance.subject
+                subj_id = subj.id if subj else None
+                from academics.models import TeacherAssignment
+                from rest_framework.exceptions import ValidationError
+                assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+                if profile.assigned_subject_id:
+                    assigned_subj_ids.add(profile.assigned_subject_id)
+                if subj_id and subj_id not in assigned_subj_ids:
+                    raise ValidationError({"detail": "আপনি আপনার প্রোফাইলে বরাদ্দকৃত বা যুক্ত বিষয় ছাড়া অন্য বিষয়ের নম্বর পরিবর্তন করতে পারবেন না।"})
+        serializer.save()
 
 class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
     queryset = StudentOverallResult.objects.all()

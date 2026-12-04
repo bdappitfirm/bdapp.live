@@ -16,8 +16,28 @@ class ExamSlotSerializer(serializers.ModelSerializer):
 class ExaminationSerializer(serializers.ModelSerializer):
     classroom_name = serializers.CharField(source='classroom.name', read_only=True)
     section_name = serializers.CharField(source='section.name', read_only=True)
-    slots = ExamSlotSerializer(many=True, read_only=True)
+    slots = serializers.SerializerMethodField()
     academic_year = serializers.ReadOnlyField(source='year')
+
+    def get_slots(self, obj):
+        request = self.context.get('request')
+        slots = list(obj.slots.all())
+        if request and request.user and request.user.is_authenticated:
+            user = request.user
+            from users.permissions import is_effective_admin
+            if not is_effective_admin(user, request):
+                role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip()
+                designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip()
+                is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+                if is_teacher:
+                    profile = getattr(user, 'profile', None)
+                    from academics.models import TeacherAssignment
+                    assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+                    if profile and profile.assigned_subject_id:
+                        assigned_subj_ids.add(profile.assigned_subject_id)
+                    slots = [s for s in slots if s.subject_id in assigned_subj_ids]
+
+        return ExamSlotSerializer(slots, many=True, context=self.context).data
 
     class Meta:
         model = Examination

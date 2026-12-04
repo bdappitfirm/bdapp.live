@@ -12,14 +12,28 @@
 }
 
 @media print {
+  /* Reset all parent wrappers during print so no offset/margin/padding pushes the A4 sheet off-center */
+  html, body, #root, #root > div, main, .MuiContainer-root {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    position: static !important;
+    float: none !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
   /* Scope print container rules strictly so they do not pollute other pages */
   .result-display-area,
   .bulk-print-mode {
     display: block !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     width: 210mm !important;
-    height: 297mm !important;
+    height: auto !important;
+    position: relative !important;
+    float: none !important;
   }
 
   /* Full A4 page flex container to perfectly center the result card both vertically and horizontally */
@@ -31,13 +45,15 @@
     justify-content: center !important;
     width: 210mm !important;
     height: 297mm !important;
+    min-height: 297mm !important;
     max-height: 297mm !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
     page-break-inside: avoid !important;
     break-inside: avoid-page !important;
+    position: relative !important;
   }
 
   .bulk-print-mode > .bulk-sheet {
@@ -53,11 +69,11 @@
   .result-card-container,
   .result-display-area .result-card-container,
   .bulk-print-mode .result-card-container {
-    width: 194mm !important;
-    max-width: 194mm !important;
-    height: 280mm !important;
-    min-height: 280mm !important;
-    max-height: 280mm !important;
+    width: 196mm !important;
+    max-width: 196mm !important;
+    height: 282mm !important;
+    min-height: 282mm !important;
+    max-height: 282mm !important;
     margin: auto !important;
     padding: 0 !important;
     box-shadow: none !important;

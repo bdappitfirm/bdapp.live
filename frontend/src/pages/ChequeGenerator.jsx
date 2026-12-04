@@ -78,123 +78,136 @@ export default function ChequeGenerator() {
   const numericAmount = parseFloat(amount) || 0;
   const amountInWords = numericAmount > 0 ? numberToBengaliWords(numericAmount) : '';
 
-  const renderChequeContent = (currentCopyType) => (
-    <Box sx={{ position: 'relative', py: 1 }}>
+  const renderChequeContent = (currentCopyType, fieldLabel) => (
+    <Box sx={{ position: 'relative', py: 1.5, px: 2, bgcolor: '#fbfcfd', border: '1px dashed #cbd5e1', borderRadius: '8px' }}>
       {/* Watermark Logo */}
       {school?.logo && (
-        <Box sx={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0.05, zIndex: 0, width: '35%', pointerEvents: 'none' }}>
+        <Box sx={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0.04, zIndex: 0, width: '30%', pointerEvents: 'none' }}>
           <img src={getMediaUrl(school.logo)} alt="watermark" style={{ width: '100%' }} />
         </Box>
       )}
 
       <Box sx={{ position: 'relative', zIndex: 1 }}>
         {/* Top Header Row */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-          {/* Left: School Info */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+          {/* Left: School Info & Logo */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 2 }}>
             {school?.logo && (
-              <Box component="img" src={getMediaUrl(school.logo)} sx={{ width: 45, height: 45, objectFit: 'contain' }} />
+              <Box component="img" src={getMediaUrl(school.logo)} sx={{ width: 40, height: 40, objectFit: 'contain' }} />
             )}
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 900, color: '#1e3a8a', lineHeight: 1.1 }}>
-                {school?.bn_name || school?.name || 'Baharia High School'}
+              <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#1e3a8a', lineHeight: 1.1, fontFamily: 'serif' }}>
+                {school?.name || school?.bn_name || 'Baharia High School'}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                {school?.address || 'Baharia bazar, chandpur'}
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '0.7rem' }}>
+                {school?.address || 'Baharia bazar, chandpur'} — BRANCH (01)
               </Typography>
             </Box>
           </Box>
 
-          {/* Center: Copy Type (Larger Font & Centered) */}
-          <Box sx={{ flex: 1, textAlign: 'center', display: 'flex', justifyContent: 'center' }}>
+          {/* Center: Copy Type */}
+          <Box sx={{ flex: 1, textAlign: 'center' }}>
             <Chip
               label={currentCopyType}
+              size="small"
               sx={{
                 bgcolor: '#1e3a8a',
                 color: 'white',
                 fontWeight: 'bold',
-                px: 2.5,
-                py: 1,
-                fontSize: '1rem',
+                px: 1.5,
+                py: 0.5,
+                fontSize: '0.75rem',
                 height: 'auto',
                 boxShadow: 1
               }}
             />
           </Box>
 
-          {/* Right: Date */}
-          <Box sx={{ flex: 1, textAlign: 'right', display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 'bold' }}>Date:</Typography>
-              <Box sx={{ display: 'flex', gap: '2px', border: '1px solid #1e3a8a', p: '2px 6px', borderRadius: '4px', bgcolor: '#f8fafc' }}>
-                <span style={{ fontWeight: 'bold', letterSpacing: '2px', fontSize: '0.85rem' }}>{day || 'DD'}</span>
-                <span>/</span>
-                <span style={{ fontWeight: 'bold', letterSpacing: '2px', fontSize: '0.85rem' }}>{month || 'MM'}</span>
-                <span>/</span>
-                <span style={{ fontWeight: 'bold', letterSpacing: '2px', fontSize: '0.85rem' }}>{year || 'YYYY'}</span>
-              </Box>
+          {/* Right: Date Box (Premier Bank Style: D D M M Y Y Y Y) */}
+          <Box sx={{ flex: 1.5, textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            <Typography variant="caption" sx={{ fontWeight: 'bold', fontSize: '0.65rem', mb: 0.5, color: '#475569', letterSpacing: '1px' }}>
+              Date &nbsp; D &nbsp; D &nbsp; M &nbsp; M &nbsp; Y &nbsp; Y &nbsp; Y &nbsp; Y
+            </Typography>
+            <Box sx={{ display: 'flex', gap: '1px', border: '1px solid #1e3a8a', p: '2px 4px', borderRadius: '3px', bgcolor: '#ffffff' }}>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{day?.[0] || 'D'}</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{day?.[1] || 'D'}</span>
+              <span style={{ padding: '0 1px', color: '#94a3b8' }}>/</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{month?.[0] || 'M'}</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{month?.[1] || 'M'}</span>
+              <span style={{ padding: '0 1px', color: '#94a3b8' }}>/</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{year?.[0] || 'Y'}</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{year?.[1] || 'Y'}</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{year?.[2] || 'Y'}</span>
+              <span style={{ fontWeight: 'bold', width: '15px', textAlign: 'center', fontSize: '0.8rem' }}>{year?.[3] || 'Y'}</span>
             </Box>
           </Box>
         </Box>
 
-        <Divider sx={{ my: 1, borderColor: '#1e3a8a', borderWidth: '1px' }} />
+        <Divider sx={{ my: 0.75, borderColor: '#1e3a8a', borderWidth: '1px' }} />
 
-        {/* Receive Line */}
+        {/* Field Line (Receipt By / Pay To) */}
         <Box sx={{ display: 'flex', alignItems: 'baseline', my: 1, gap: 2 }}>
-          <Typography variant="body2" sx={{ fontWeight: 'bold', minWidth: '80px', color: '#1e3a8a' }}>
-            Receive
+          <Typography variant="body2" sx={{ fontWeight: 'bold', minWidth: '95px', color: '#1e3a8a', fontFamily: 'serif' }}>
+            {fieldLabel}
           </Typography>
           <Box sx={{ flexGrow: 1, borderBottom: '1.5px dotted #334155', pb: '2px', px: 1 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0f172a' }}>
-              {receiverName || '________________________________________'}
+              {receiverName ? `** ${receiverName} **` : '________________________________________________'}
             </Typography>
           </Box>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic', minWidth: '70px', textAlign: 'right' }}>
-            or Bearer<br/><span style={{ fontSize: '0.6rem' }}>অথবা বাহককে</span>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic', minWidth: '70px', textAlign: 'right', fontSize: '0.7rem' }}>
+            Or Bearer
           </Typography>
         </Box>
 
-        {/* Sum of Taka Line */}
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', my: 1.5, gap: 2 }}>
-          <Box sx={{ minWidth: '110px' }}>
-            <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#1e3a8a', lineHeight: 1.2 }}>
+        {/* The Sum of Taka Line */}
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', my: 1.25, gap: 2 }}>
+          <Box sx={{ minWidth: '115px' }}>
+            <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#1e3a8a', lineHeight: 1.2, fontFamily: 'serif' }}>
               The Sum of Taka
             </Typography>
           </Box>
           <Box sx={{ flexGrow: 1, borderBottom: '1.5px dotted #334155', pb: '2px', px: 1, minHeight: '26px' }}>
             <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a', fontStyle: 'italic' }}>
-              {amountInWords ? `${amountInWords} টাকা মাত্র` : (amount ? `${amount}/-` : '__________________________________________________')}
+              {amountInWords ? `** ${amountInWords} Taka Only **` : (amount ? `** ${amount}/- **` : '______________________________________________________________')}
             </Typography>
           </Box>
 
           {/* Tk. Box */}
-          <Box sx={{ border: '2px solid #1e3a8a', borderRadius: '4px', p: 0.5, minWidth: '110px', textAlign: 'center', bgcolor: '#f8fafc' }}>
+          <Box sx={{ border: '2px solid #1e3a8a', borderRadius: '4px', p: 0.5, minWidth: '125px', textAlign: 'center', bgcolor: '#ffffff', boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.05)' }}>
             <Typography variant="caption" sx={{ display: 'block', fontWeight: 'bold', color: '#1e3a8a', fontSize: '0.65rem' }}>Tk.</Typography>
             <Typography variant="subtitle1" sx={{ fontWeight: 900, color: '#1e3a8a' }}>
-              {numericAmount > 0 ? `৳ ${numericAmount.toLocaleString('en-BD')}/-` : '0.00'}
+              {numericAmount > 0 ? `** ${numericAmount.toLocaleString('en-BD')}/- **` : '0.00'}
             </Typography>
           </Box>
         </Box>
 
         {purpose && (
           <Box sx={{ my: 0.5, p: 0.5, bgcolor: '#f1f5f9', borderRadius: '4px' }}>
-            <Typography variant="caption"><b>বাবদ:</b> {purpose}</Typography>
+            <Typography variant="caption"><b>Purpose / বাবদ:</b> {purpose}</Typography>
           </Box>
         )}
 
-        {/* Bottom Signatures */}
+        {/* Bottom Details (Name, A/C No., Purpose & Signature) */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', mt: 2, pt: 0.5 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.65rem' }}>
-              চেক নম্বর: {chequeNo}
+          <Box sx={{ flex: 2 }}>
+            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.75rem', mb: 0.5 }}>
+              Name: {receiverName || '__________________________'} &nbsp; | &nbsp; Voucher No: {chequeNo}
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontSize: '0.75rem' }}>
+              A/C No.: __________________________
             </Typography>
           </Box>
-          <Box sx={{ textAlign: 'center', minWidth: '160px' }}>
+
+          <Box sx={{ textAlign: 'center', minWidth: '180px', flex: 1 }}>
             <Box sx={{ borderBottom: '1.5px solid #1e3a8a', mb: 0.5, pb: 0.5, minHeight: '24px' }}>
-              {/* Blank signature space */}
+              {/* Signature line */}
             </Box>
             <Typography variant="caption" sx={{ fontWeight: 'bold', color: '#334155', fontSize: '0.7rem' }}>
               Authorised Signature(s)
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'block', fontSize: '0.55rem', color: '#64748b' }}>
+              Please Sign Above This Line
             </Typography>
           </Box>
         </Box>
@@ -331,7 +344,7 @@ export default function ChequeGenerator() {
             fontFamily: "'Hind Siliguri', sans-serif"
           }}
         >
-          {renderChequeContent('Receiver Copy (প্রাপক কপি)')}
+          {renderChequeContent('Receiver Copy (প্রাপক কপি)', 'Receipt By')}
         </Paper>
 
         {/* 2nd Block: Office Copy */}
@@ -348,7 +361,7 @@ export default function ChequeGenerator() {
             fontFamily: "'Hind Siliguri', sans-serif"
           }}
         >
-          {renderChequeContent('Office Copy (অফিস কপি)')}
+          {renderChequeContent('Office Copy (অফিস কপি)', 'Pay To')}
         </Paper>
       </Box>
 

@@ -91,9 +91,29 @@ class CurrentUserView(APIView):
         try:
             user = request.user
             profile, _ = Profile.objects.get_or_create(user=user)
+            prof_data = ProfileSerializer(profile, context={'request': request}).data
+
+            from users.permissions import is_effective_admin
+            if not is_effective_admin(user, request):
+                role = str(getattr(profile, 'role', '') or '').strip().lower()
+                designation = str(getattr(profile, 'designation', '') or '').strip().lower()
+                is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
+                if is_teacher:
+                    from academics.models import TeacherAssignment, Subject
+                    from academics.serializers import SubjectSerializer
+                    assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
+                    if profile.assigned_subject_id:
+                        assigned_subj_ids.add(profile.assigned_subject_id)
+
+                    assigned_subjs = Subject.objects.filter(id__in=assigned_subj_ids)
+                    prof_data["assigned_subject_ids"] = list(assigned_subj_ids)
+                    prof_data["assigned_subjects"] = SubjectSerializer(assigned_subjs, many=True, context={'request': request}).data
+
+            from backend.cache_utils import get_global_cache_version
             data = {
                 "user": UserSerializer(user, context={'request': request}).data,
-                "profile": ProfileSerializer(profile, context={'request': request}).data
+                "profile": prof_data,
+                "data_version": get_global_cache_version()
             }
             # Include student profile data if available
             if profile.role == 'student':

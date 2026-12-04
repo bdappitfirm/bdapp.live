@@ -3100,10 +3100,18 @@ export default function ResultCardGenerator() {
           @media print {
             @page {
               size: A4 portrait;
-              /* এই পেজই রেজাল্ট কার্ড / SSC মার্কশিটের একমাত্র @page উৎস।
-                 ResultCard.css ও SSCMarksheet.css থেকে @page সরানো হয়েছে
-                 (গ্লোবাল বান্ডলে থাকলে অন্য সব পেজের প্রিন্টও বদলে যেত)। */
               margin: 0mm !important;
+            }
+
+            html, body, #root, #root > div, main, .MuiContainer-root {
+              margin: 0 !important;
+              padding: 0 !important;
+              width: 100% !important;
+              max-width: none !important;
+              position: static !important;
+              float: none !important;
+              transform: none !important;
+              box-sizing: border-box !important;
             }
 
             .no-print, header, footer, nav, aside, .MuiAppBar-root, .MuiDrawer-root, .MuiToolbar-root, .MuiSnackbar-root, .MuiAlert-root, .MuiTabs-root, .MuiBackdrop-root {

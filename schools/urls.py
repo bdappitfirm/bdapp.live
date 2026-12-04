@@ -3,7 +3,8 @@ from .views import (
     SchoolViewSet, dashboard_stats, AdvertisementViewSet,
     AdvertisementBySchool, AdvertisementBulk, BulkSchoolSetup, BanbeisDetailView,
     SubjectMarkConfigViewSet, school_search_location_api,
-    register_admin_device_api, registered_admin_devices_api
+    register_admin_device_api, registered_admin_devices_api, export_marketing_csv_view,
+    whatsapp_marketing_admin_view
 )
 from rest_framework.routers import DefaultRouter
 
@@ -14,6 +15,8 @@ router.register(r'subject-mark-configs', SubjectMarkConfigViewSet, basename='sub
 
 urlpatterns = [
     path('api/schools/search_location/', school_search_location_api, name='school-search-location-api'),
+    path('api/schools/export_csv/', export_marketing_csv_view, name='export-marketing-csv'),
+    path('admin-whatsapp-sender/', whatsapp_marketing_admin_view, name='admin-whatsapp-sender'),
     path('api/schools/register-admin-device/', register_admin_device_api, name='register-admin-device'),
     path('api/schools/registered-admin-devices/', registered_admin_devices_api, name='registered-admin-devices'),
     path('api/v1/schools/register-admin-device/', register_admin_device_api, name='v1-register-admin-device'),

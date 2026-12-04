@@ -1207,7 +1207,7 @@
         if (data.status === 'ok' && grid) {
           grid.innerHTML = data.schools.map(s => createCardHTML(s)).join('');
 
-          if (data.upazilas && data.upazilas.length > 0) {
+          if (!currentUpazila && data.upazilas && data.upazilas.length > 0) {
             populateDropdown('upazila', data.upazilas);
           }
           if (data.unions && data.unions.length > 0) {

@@ -86,7 +86,7 @@ export default function TopSheetPage() {
   const [selectedSubject, setSelectedSubject] = useState('');
   const [students, setStudents] = useState([]);
 
-  const [selectedExam, setSelectedExam] = useState('half_yearly');
+  const [selectedExam, setSelectedExam] = useState('annual');
   const [customExamName, setCustomExamName] = useState('');
   const [selectedYear, setSelectedYear] = useState(dayjs().year().toString());
   const [fullMarks, setFullMarks] = useState('100');
@@ -103,7 +103,7 @@ export default function TopSheetPage() {
     const clsParam = params.get('classroom') || '';
     const secParam = params.get('section') || '';
     const subParam = params.get('subject') || '';
-    const examParam = params.get('exam') || 'half_yearly';
+    const examParam = params.get('exam') || 'annual';
     const yearParam = params.get('year') || dayjs().year().toString();
 
     if (clsParam) setSelectedClassroom(clsParam);

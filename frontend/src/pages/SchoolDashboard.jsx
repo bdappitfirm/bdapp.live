@@ -84,6 +84,15 @@ const SchoolDashboard = () => {
   const canAccessAllSchools = isSuperUser || isSchool6Staff;
   const isTeacher = role === 'teacher' || role === 'admin';
 
+  const goToMasterDirectory = () => {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      window.location.href = 'http://127.0.0.1:8000/';
+    } else {
+      window.location.href = 'https://bdedu.bd/';
+    }
+  };
+
   // Restrict non-School 6 teachers to strictly their assigned school
   useEffect(() => {
     if (user && !canAccessAllSchools && userSchoolId && String(id) !== String(userSchoolId)) {
@@ -638,13 +647,13 @@ const SchoolDashboard = () => {
             </IconButton>
             {canAccessAllSchools ? (
               <>
-                <IconButton color="inherit" onClick={() => navigate('/')} title="ওপেনিং ড্যাশবোর্ড (সকল স্কুল)">
+                <IconButton color="inherit" onClick={goToMasterDirectory} title="ওপেনিং ড্যাশবোর্ড (সকল স্কুল)">
                   <HomeIcon fontSize="small" />
                 </IconButton>
                 <Button
                   color="inherit"
                   size="small"
-                  onClick={() => navigate('/')}
+                  onClick={goToMasterDirectory}
                   sx={{
                     bgcolor: 'rgba(255,255,255,0.18)',
                     '&:hover': { bgcolor: 'rgba(255,255,255,0.3)' },
@@ -736,7 +745,7 @@ const SchoolDashboard = () => {
                     fullWidth
                     variant="contained"
                     startIcon={<HomeIcon />}
-                    onClick={() => navigate('/')}
+                    onClick={goToMasterDirectory}
                     sx={{
                       borderRadius: 2,
                       mb: 1.5,

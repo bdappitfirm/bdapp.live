@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>হোয়াটসঅ্যাপ অটোমেশন সেন্ডার সেন্টার - BDEDU.BD</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f1f5f9; font-family: 'SolaimanLipi', sans-serif, system-ui; }
+        .hero-banner { background: linear-gradient(135deg, #075e54 0%, #128c7e 100%); color: white; padding: 25px 20px; border-radius: 0 0 20px 20px; }
+        .card-school { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); transition: transform 0.2s; }
+        .card-school:hover { transform: translateY(-3px); }
+        .btn-whatsapp { background-color: #25d366; color: white; font-weight: 600; border: none; border-radius: 8px; }
+        .btn-whatsapp:hover { background-color: #128c7e; color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="hero-banner mb-4">
+        <div class="container text-center">
+            <h2><i class="fab fa-whatsapp me-2"></i>হোয়াটসঅ্যাপ মার্কেটিং সেন্ডার সেন্টার</h2>
+            <p class="mb-2">ভিডিও লিংক সহ কাস্টমাইজড মেসেজ পাঠানোর রেডি প্যানেল (bdedu.bd)</p>
+            <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+                <a href="/api/schools/export_csv/" class="btn btn-warning font-weight-bold shadow-sm"><i class="fas fa-file-csv me-1"></i> ডাউনলোড সকল প্রতিষ্ঠানের মার্কেটিং CSV</a>
+                <a href="{{ video_url }}" target="_blank" class="btn btn-danger font-weight-bold shadow-sm"><i class="fab fa-youtube me-1"></i> ইউটিউব ডেমো ভিডিও দেখুন</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mb-5">
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-8">
+                <div class="card p-3 shadow-sm border-0">
+                    <form method="GET" action="" class="row g-2 align-items-center">
+                        <div class="col-md-8">
+                            <label for="district-select" class="visually-hidden">জেলা নির্বাচন</label>
+                            <select id="district-select" name="district" class="form-select form-select-lg">
+                                <option value="">-- সকল জেলা (মোট {{ total_count }} টি স্কুল) --</option>
+                                <option value="CUMILLA">কুমিল্লা (Cumilla)</option>
+                                <option value="CHANDPUR">চাঁদপুর (Chandpur)</option>
+                                <option value="NOAKHALI">নোয়াখালী (Noakhali)</option>
+                                <option value="LAXMIPUR">লক্ষ্মীপুর (Laxmipur)</option>
+                                <option value="FENI">ফেনী (Feni)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-filter me-1"></i> ফিল্টার করুন</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-secondary">প্রতিষ্ঠানের তালিকা ({% if dist_q %}{{ dist_q }}{% else %}সকল{% endif %}: {{ total_count }} টি)</h5>
+            <span class="badge bg-success fs-6">ইউটিউব ভিডিও লিংক যুক্ত আছে</span>
+        </div>
+
+        <div class="row g-3">
+            {% for s in schools %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-school h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-dark">EIIN: {{ s.ein }}</span>
+                        <a href="{{ s.url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-globe me-1"></i> সাইট দেখুন</a>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1" style="font-size: 16px;">{{ s.name }}</h5>
+                    <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i>{{ s.address }}</p>
+
+                    <div class="p-2 bg-light rounded border mb-3 small text-secondary" style="max-height: 90px; overflow-y: auto; white-space: pre-wrap; font-size: 12px;">{{ s.msg_text }}</div>
+
+                    <a href="{{ s.wa_link }}" target="_blank" class="btn btn-whatsapp w-100 py-2 mt-auto">
+                        <i class="fab fa-whatsapp me-1"></i> ১-ক্লিকে হোয়াটসঅ্যাপে পাঠান
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</body>
+</html>

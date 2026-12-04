@@ -310,7 +310,7 @@ const MeritListPage = () => {
   const [selectedSection, setSelectedSection] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
   const [selectedExam, setSelectedExam] = useState(() => {
-    return initialUrl.get('exam') || initialUrl.get('examination') || 'half_yearly';
+    return initialUrl.get('exam') || initialUrl.get('examination') || 'annual';
   });
   const [selectedYear, setSelectedYear] = useState(() => {
     return parseInt(initialUrl.get('year')) || new Date().getFullYear();

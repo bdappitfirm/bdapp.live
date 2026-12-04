@@ -26,10 +26,20 @@
   <header style="background: #0275d8; color: #ffffff; padding: 15px 20px;">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 15px; max-width: 1200px; margin: 0 auto;">
       <div style="display: flex; align-items: center; gap: 15px; flex: 1; min-width: 280px;">
-        <img src="{% if school.logo %}{{ school.logo.url }}{% else %}/static/image/default_school.png{% endif %}" alt="স্কুল লোগো" style="height: 85px; width: 85px; object-fit: contain; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">
+                {% if school.logo %}
+        <img src="{{ school.logo.url }}" alt="স্কুল লোগো" style="height: 85px; width: 85px; object-fit: contain; background: white; border-radius: 50%; padding: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.15);">
+        {% else %}
+        <div style="height: 85px; width: 85px; background: linear-gradient(135deg, #1e3a8a 0%, #047857 100%); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.25); border: 3px solid rgba(255,255,255,0.8); text-align: center; padding: 5px; flex-shrink: 0;">
+          <i class="fas fa-graduation-cap" style="font-size: 22px; margin-bottom: 2px; color: #fbbf24;"></i>
+          <span style="font-size: 11px; font-weight: bold; letter-spacing: 0.5px; line-height: 1.1; max-width: 75px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ school.subdomain|upper|default:"BDEDU" }}</span>
+          <span style="font-size: 9px; background: rgba(0,0,0,0.35); padding: 1px 6px; border-radius: 4px; margin-top: 3px; color: #e2e8f0; font-weight: 600;">EIIN: {{ school.ein|default:"N/A" }}</span>
+        </div>
+        {% endif %}
         <div>
           <h1 style="font-size: 24px; margin: 0; color: #ffffff; font-weight: 700;">{{ school.name }}</h1>
-          <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">{% if school.name_en %}{{ school.name_en }}{% else %}{{ school.subdomain|upper|default:school.name }}{% endif %}</h2>
+          {% if school.name_en and school.name_en|lower != school.name|lower %}
+          <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">{{ school.name_en }}</h2>
+          {% endif %}
           <p style="margin: 0; font-size: 13px; color: #e0f2fe;">{{ school.address }} | স্থাপিত: ১৯৭০ ইং</p>
         </div>
       </div>
@@ -159,7 +169,17 @@
     ">
       <i class="fas fa-quote-left" style="position: absolute; top: 20px; right: 20px; font-size: 2rem; color: rgba(230, 115, 0, 0.1);"></i>
       <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-        <img src="{% if school.president_photo %}{{ school.president_photo.url }}{% elif school.logo %}{{ school.logo.url }}{% else %}/static/image/default_avatar.png{% endif %}" alt="সভাপতি" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid #e67300;">
+        {% if school.president_photo %}
+        <img src="{{ school.president_photo.url }}" alt="সভাপতি" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid #e67300;">
+        {% elif school.logo %}
+        <img src="{{ school.logo.url }}" alt="সভাপতি" style="width: 80px; height: 80px; border-radius: 50%; object-fit: contain; background: white; border: 3px solid #e67300; padding: 3px;">
+        {% else %}
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #1e3a8a 0%, #047857 100%); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; border: 3px solid #e67300; text-align: center; padding: 4px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+          <i class="fas fa-user-tie" style="font-size: 18px; margin-bottom: 2px; color: #fbbf24;"></i>
+          <span style="font-size: 10px; font-weight: bold; line-height: 1.1; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ school.subdomain|upper|default:"BDEDU" }}</span>
+          <span style="font-size: 8px; background: rgba(0,0,0,0.35); padding: 1px 4px; border-radius: 3px; margin-top: 2px; color: #e2e8f0; font-weight: 600;">EIIN: {{ school.ein|default:"N/A" }}</span>
+        </div>
+        {% endif %}
         <div>
           <h3 style="color: #b35000; margin: 0;">সভাপতির শুভেচ্ছা বার্তা</h3>
           <p style="margin: 0; color: #e67300; font-weight: bold;">{{ school.president_name|default:"সভাপতি মহোদয়" }}</p>
@@ -187,7 +207,17 @@
     ">
       <i class="fas fa-quote-left" style="position: absolute; top: 20px; right: 20px; font-size: 2rem; color: rgba(2, 117, 216, 0.1);"></i>
       <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-        <img src="{% if school.principal_photo %}{{ school.principal_photo.url }}{% elif school.logo %}{{ school.logo.url }}{% else %}/static/image/nasir.jpeg{% endif %}" alt="প্রধান শিক্ষক" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--secondary-color);">
+        {% if school.principal_photo %}
+        <img src="{{ school.principal_photo.url }}" alt="প্রধান শিক্ষক" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--secondary-color);">
+        {% elif school.logo %}
+        <img src="{{ school.logo.url }}" alt="প্রধান শিক্ষক" style="width: 80px; height: 80px; border-radius: 50%; object-fit: contain; background: white; border: 3px solid var(--secondary-color); padding: 3px;">
+        {% else %}
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #1e3a8a 0%, #047857 100%); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; border: 3px solid var(--secondary-color); text-align: center; padding: 4px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
+          <i class="fas fa-user-graduate" style="font-size: 18px; margin-bottom: 2px; color: #fbbf24;"></i>
+          <span style="font-size: 10px; font-weight: bold; line-height: 1.1; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ school.subdomain|upper|default:"BDEDU" }}</span>
+          <span style="font-size: 8px; background: rgba(0,0,0,0.35); padding: 1px 4px; border-radius: 3px; margin-top: 2px; color: #e2e8f0; font-weight: 600;">EIIN: {{ school.ein|default:"N/A" }}</span>
+        </div>
+        {% endif %}
         <div>
           <h3 style="color: var(--primary-color); margin: 0;">প্রধান শিক্ষকের শুভেচ্ছা বার্তা</h3>
           <p style="margin: 0; color: var(--secondary-color); font-weight: bold;">{{ school.principal_name|default:"প্রধান শিক্ষক" }}</p>
