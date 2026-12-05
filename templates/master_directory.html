@@ -402,6 +402,29 @@
       color: white;
       border-color: #dc2626;
     }
+
+    .print-btn {
+      background: #10b981;
+      color: white;
+      border: 1px solid #059669;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .print-btn:hover {
+      background: #059669;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -511,12 +534,18 @@
   <div class="container">
     <div class="section-header">
       <h2 class="section-title"><i class="fas fa-university"></i> নিবন্ধিত শিক্ষা প্রতিষ্ঠানসমূহ</h2>
-      <span class="stats-badge" id="schoolCount">মোট {{ total_school_count|default:35804 }} টি প্রতিষ্ঠান</span>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span class="stats-badge" id="schoolCount">মোট {{ total_school_count|default:35804 }} টি প্রতিষ্ঠান</span>
+        <button type="button" class="print-btn" onclick="printSchoolList()">
+          <i class="fas fa-print"></i> প্রিন্ট করুন
+        </button>
+      </div>
     </div>
 
     <div class="grid" id="schoolGrid">
       {% for school in schools %}
       <div class="school-card"
+           data-id="{{ school.id }}"
            data-name-bn="{{ school.name|lower }}"
            data-name-en="{{ school.name_en|default:''|lower }}"
            data-subdomain="{{ school.subdomain|default:''|lower }}"
@@ -1134,6 +1163,7 @@
     function createCardHTML(s) {
       return `
       <div class="school-card"
+           data-id="${s.i}"
            data-name-bn="${(s.n || '').toLowerCase()}"
            data-name-en="${(s.ne || '').toLowerCase()}"
            data-subdomain="${(s.sub || '').toLowerCase()}"
@@ -1235,6 +1265,118 @@
       searchTimeout = setTimeout(() => {
         filterSchools();
       }, 150);
+    }
+
+    function printSchoolList() {
+      const grid = document.getElementById('schoolGrid');
+      if (!grid) return;
+      const cards = grid.getElementsByClassName('school-card');
+      if (cards.length === 0) {
+        alert('প্রিন্ট করার জন্য কোনো প্রতিষ্ঠান পাওয়া যায়নি!');
+        return;
+      }
+
+      const locationParts = [];
+      if (currentDivision) {
+        const divName = divisionNamesBn[currentDivision] || currentDivision;
+        locationParts.push(`বিভাগ: ${divName}`);
+      }
+      if (currentDistrict) locationParts.push(`জেলা: ${currentDistrict}`);
+      if (currentUpazila) locationParts.push(`উপজেলা: ${currentUpazila}`);
+      if (currentUnion) locationParts.push(`ইউনিয়ন: ${currentUnion}`);
+
+      const searchInput = document.getElementById('searchInput')?.value.trim();
+      if (searchInput) locationParts.push(`অনুসন্ধান: "${searchInput}"`);
+
+      const filterTitle = locationParts.length > 0 ? locationParts.join(' | ') : 'সকল বিভাগ ও এলাকা';
+
+      let tableRows = '';
+      let visibleCount = 0;
+
+      for (let card of cards) {
+        if (card.style.display === 'none') continue;
+        visibleCount++;
+        const name = card.querySelector('.school-name')?.innerText.trim() || '';
+        const einText = card.querySelector('.eiin-badge')?.innerText.trim() || 'N/A';
+        const address = card.querySelector('.school-address span')?.innerText.trim() || 'বাংলাদেশ';
+
+        let sub = (card.getAttribute('data-subdomain') || '').trim();
+        let schoolId = card.getAttribute('data-id') || '';
+        let displayWebUrl = sub ? `${sub}.bdedu.bd` : (schoolId ? `sch${schoolId}.bdedu.bd` : 'bdedu.bd');
+        let fullWebUrl = `https://${displayWebUrl}`;
+
+        tableRows += `
+          <tr>
+            <td style="text-align: center;">${visibleCount}</td>
+            <td>${einText.replace('EIIN:', '').trim()}</td>
+            <td><strong>${name}</strong></td>
+            <td>${address}</td>
+            <td><a href="${fullWebUrl}" target="_blank" style="color: #2563eb; text-decoration: none; font-weight: 600;">${displayWebUrl}</a></td>
+          </tr>
+        `;
+      }
+
+      if (visibleCount === 0) {
+        alert('প্রিন্ট করার জন্য কোনো তথ্য প্রদর্শিত হচ্ছে না!');
+        return;
+      }
+
+      const printWin = window.open('', '_blank', 'width=950,height=750');
+      const printHTML = `
+        <!DOCTYPE html>
+        <html lang="bn">
+        <head>
+          <meta charset="UTF-8">
+          <title>শিক্ষাপ্রতিষ্ঠান ডিরেক্টরি রিপোর্ট - bdedu.bd</title>
+          <style>
+            body { font-family: 'Hind Siliguri', Arial, sans-serif; padding: 25px; color: #0f172a; margin: 0; }
+            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #2563eb; padding-bottom: 12px; }
+            .header h1 { font-size: 24px; color: #1e3a8a; margin: 0 0 6px 0; }
+            .header p { font-size: 14px; color: #64748b; margin: 0; }
+            .filter-banner { background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 16px; border-radius: 8px; font-size: 14px; color: #1e40af; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; word-break: break-word; }
+            th { background: #f1f5f9; color: #1e293b; font-weight: 700; }
+            tr:nth-child(even) { background: #f8fafc; }
+            .footer { margin-top: 30px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>🎓 bdedu.bd — শিক্ষাপ্রতিষ্ঠান ডিরেক্টরি রিপোর্ট</h1>
+            <p>বাংলাদেশের সকল শিক্ষা প্রতিষ্ঠানের কেন্দ্রীয় মাস্টার ওয়েবসাইট ও সফটওয়্যার ডিরেক্টরি পোর্টাল</p>
+          </div>
+          <div class="filter-banner">
+            <span>📍 <strong>অবস্থান/ফিল্টার:</strong> ${filterTitle}</span>
+            <span>📊 <strong>মোট প্রতিষ্ঠান:</strong> ${visibleCount} টি</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 6%; text-align: center;">ক্রমিক</th>
+                <th style="width: 12%;">EIIN</th>
+                <th style="width: 32%;">প্রতিষ্ঠানের নাম</th>
+                <th style="width: 28%;">ঠিকানা</th>
+                <th style="width: 22%;">ওয়েব এড্রেস</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRows}
+            </tbody>
+          </table>
+          <div class="footer">
+            প্রিন্টের তারিখ: ${new Date().toLocaleDateString('bn-BD')} | bdedu.bd Master Directory
+          </div>
+        </body>
+        </html>
+      `;
+
+      printWin.document.write(printHTML);
+      printWin.document.close();
+      printWin.focus();
+      setTimeout(() => {
+        printWin.print();
+      }, 300);
     }
   </script>
 </body>

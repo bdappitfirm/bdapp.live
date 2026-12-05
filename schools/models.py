@@ -47,6 +47,7 @@ class School(models.Model):
     building_count = models.IntegerField(default=2)
     ssc_2024_pass_rate = models.CharField(max_length=20, default="83%")
     ssc_2025_pass_rate = models.CharField(max_length=20, default="70%")
+    est_year = models.CharField(max_length=100, blank=True, null=True, default="১৯৭০", verbose_name="Established Year")
     google_maps_url = models.TextField(blank=True, null=True, verbose_name="Google Maps Embed URL")
     admin_password = models.CharField(max_length=255, blank=True, null=True, verbose_name="Website Admin Custom Password")
 

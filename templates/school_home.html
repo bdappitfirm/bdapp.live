@@ -40,7 +40,7 @@
           {% if school.name_en and school.name_en|lower != school.name|lower %}
           <h2 style="font-size: 16px; margin: 3px 0; color: #e2e8f0; font-weight: 400;">{{ school.name_en }}</h2>
           {% endif %}
-          <p style="margin: 0; font-size: 13px; color: #e0f2fe;">{{ school.address }} | স্থাপিত: ১৯৭০ ইং</p>
+          <p style="margin: 0; font-size: 13px; color: #e0f2fe;">{{ school.address|default:"বাংলাদেশ" }}{% if school.est_year %} | স্থাপিত: {{ school.est_year }}{% endif %}</p>
         </div>
       </div>
             <div class="header-action-buttons" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: relative; z-index: 100; pointer-events: auto;">
@@ -1007,7 +1007,7 @@
         <i class="fas fa-map-marker-alt"></i>
         <div>
           <strong>ঠিকানা</strong>
-          <p style="margin:0;">পিংড়া, মাস্টার বাজার, {{ school.address }}, চাঁদপুর।</p>
+          <p style="margin:0;">{{ school.address|default:"বাংলাদেশ" }}</p>
         </div>
       </div>
       <div class="contact-item">
@@ -1209,6 +1209,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="margin-bottom: 12px;">
           <label style="display: block; margin-bottom: 3px; font-weight: bold;">ঠিকানা:</label>
           <input type="text" id="editAddress" value="{{ school.address }}" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit;">
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label style="display: block; margin-bottom: 3px; font-weight: bold;">স্থাপিত বছর / সাল (যেমন: ১৯৭০ বা ১৯৭০ ইং):</label>
+          <input type="text" id="editEstYear" value="{{ school.est_year|default:'১৯৭০ ইং' }}" placeholder="যেমন: ১৯৭০ বা ১৯৭০ ইং" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit;">
         </div>
         <div style="margin-bottom: 12px;">
           <label style="display: block; margin-bottom: 3px; font-weight: bold;">প্রধান শিক্ষকের নাম:</label>
@@ -1615,6 +1619,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { field: 'phone_number', value: document.getElementById('editPhone').value },
       { field: 'email', value: document.getElementById('editEmail').value },
       { field: 'address', value: document.getElementById('editAddress').value },
+      { field: 'est_year', value: document.getElementById('editEstYear').value },
       { field: 'principal_name', value: document.getElementById('editPrincipalName').value },
       { field: 'principal_message', value: document.getElementById('editPrincipalMessage').value }
     ];
@@ -1736,6 +1741,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'phone_number': document.getElementById('editPhone')?.value || '',
       'email': document.getElementById('editEmail')?.value || '',
       'address': document.getElementById('editAddress')?.value || '',
+      'est_year': document.getElementById('editEstYear')?.value || '',
       'principal_name': document.getElementById('editPrincipalName')?.value || '',
       'principal_message': document.getElementById('editPrincipalMessage')?.value || '',
       'president_name': document.getElementById('editPresidentName')?.value || '',

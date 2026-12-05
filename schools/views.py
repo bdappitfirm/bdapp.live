@@ -436,7 +436,7 @@ UPAZILA_SEARCH_SYNONYMS = {
     'HOMNA': ['HOMNA', 'হোমনা'],
     'HAJIGANJ': ['HAJIGANJ', 'হাজীগঞ্জ', 'হাজিগঞ্জ'],
     'FARIDGANJ': ['FARIDGANJ', 'ফরিদগঞ্জ'],
-    'CHANDPUR SADAR': ['CHANDPUR SADAR', 'চাঁদপুর সদর', 'চাঁদপুর'],
+    'CHANDPUR SADAR': ['CHANDPUR SADAR', 'চাঁদপুর সদর', 'চাঁদপুর-সদর'],
     'KACHUA': ['KACHUA', 'কচুয়া', 'কচুয়া'],
     'HAIM CHAR': ['HAIM CHAR', 'হাইমচর', 'হাইম চর'],
     'MATLAB UTTAR': ['MATLAB UTTAR', 'মতলব উত্তর'],
@@ -533,13 +533,12 @@ def school_search_location_api(request):
 
     if upz_q:
         syns_upz = UPAZILA_SEARCH_SYNONYMS.get(upz_q, [upz_q])
-        q_upz = Q()
-        for s in syns_upz:
-            q_upz |= Q(address__icontains=s) | Q(name__icontains=s)
-        if 'SADAR' in upz_q:
-            upz_clean = upz_q.replace('SADAR', '').strip()
-            q_upz |= Q(address__icontains='সদর') | Q(address__icontains=upz_clean)
-        qs = qs.filter(q_upz)
+        matched_upz_pks = []
+        for s in list(qs[:1000]):
+            div, dist, upz, uni = parse_school_location(s.address)
+            if upz == upz_q or any(syn.lower() in (s.address or '').lower() for syn in syns_upz):
+                matched_upz_pks.append(s.pk)
+        qs = qs.filter(id__in=matched_upz_pks)
 
     if uni_q:
         qs = qs.filter(address__icontains=uni_q)
@@ -931,7 +930,7 @@ def school_portal_view(request):
                     return JsonResponse({"error": "Unauthorized"}, status=403)
 
                 text_fields = [
-                    'name', 'name_en', 'ein', 'phone_number', 'email', 'address',
+                    'name', 'name_en', 'ein', 'phone_number', 'email', 'address', 'est_year',
                     'principal_name', 'principal_message', 'president_name', 'president_message',
                     'welcome_ticker', 'about_establishment', 'about_objective', 'about_infrastructure',
                     'library_info', 'computer_lab_info', 'achievements_info',
