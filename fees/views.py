@@ -14,7 +14,7 @@ from users.permissions import AdminOrReadOnly, IsSchoolMember, get_user_school_i
 class FeeStructureViewSet(viewsets.ModelViewSet):
     queryset = FeeStructure.objects.select_related('school','classroom','category').all()
     serializer_class = FeeStructureSerializer
-    permission_classes = [IsSchoolMember, AdminOrReadOnly]
+    permission_classes = [IsSchoolMember]
     filter_backends = []
 
     def get_queryset(self):
@@ -88,7 +88,7 @@ class FeeStructureViewSet(viewsets.ModelViewSet):
 class PaymentViewSet(viewsets.ModelViewSet):
     queryset = Payment.objects.select_related('student__user','fee_assignment').all()
     serializer_class = PaymentSerializer
-    permission_classes = [IsSchoolMember, AdminOrReadOnly]
+    permission_classes = [IsSchoolMember]
     filter_backends = []
 
     def get_queryset(self):
@@ -151,7 +151,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
 class FeeCategoryViewSet(viewsets.ModelViewSet):
     queryset = FeeCategory.objects.select_related('school').all()
     serializer_class = FeeCategorySerializer
-    permission_classes = [IsSchoolMember, AdminOrReadOnly]
+    permission_classes = [IsSchoolMember]
     filter_backends = []
 
     def get_queryset(self):
@@ -169,7 +169,7 @@ class FeeCategoryViewSet(viewsets.ModelViewSet):
 class StudentFeeAssignmentViewSet(viewsets.ModelViewSet):
     queryset = StudentFeeAssignment.objects.select_related('student__user','student__classroom','fee_structure__category','fee_structure__classroom','fee_structure__school').all()
     serializer_class = StudentFeeAssignmentSerializer
-    permission_classes = [IsSchoolMember, AdminOrReadOnly]
+    permission_classes = [IsSchoolMember]
     filter_backends = []
 
     def get_queryset(self):
