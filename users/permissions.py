@@ -73,22 +73,9 @@ def is_effective_admin(user, request=None):
     designation = str(getattr(profile, 'designation', '') or '').strip().lower()
     role = str(getattr(profile, 'role', '') or '').strip().lower()
 
-    # Check if user has teacher subject assignments or assigned_subject
-    from academics.models import TeacherAssignment
-    has_assignments = TeacherAssignment.objects.filter(teacher=user).exists() or profile.assigned_subject_id is not None
-
-    # Explicitly check for Assistant Teacher in designation or role
-    is_assistant_teacher = any(x in designation for x in [
-        'সহকারী শিক্ষক', 'সহকারি শিক্ষক', 'assistant teacher',
-        'senior teacher', 'সিনিয়র শিক্ষক', 'জুনিয়র শিক্ষক', 'শিক্ষক'
-    ])
-
-    # If user is explicitly an assistant teacher or has subject assignments or role is teacher, they are NOT full admin
-    if has_assignments or is_assistant_teacher or role in ('teacher', 'assistant_teacher'):
-        return False
-
     is_head = any(x in designation for x in ['headmaster', 'principal', 'প্রধান শিক্ষক', 'head master', 'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান'])
 
+    # Role Admin or Super Admin or Headmaster -> Full Admin access!
     if role in ('admin', 'super_admin') or is_head:
         # If a specific school is targetted, it MUST match the user's school
         if target_school_id and str(target_school_id) != user_school_id:
@@ -151,11 +138,48 @@ def get_user_school_id(user, request=None):
     if profile and profile.school_id:
         return profile.school_id
 
-    # 8. Global Admin without explicit school:
-    if is_global_admin(user):
-        return None
+def is_fee_manager(user, request=None):
+    """
+    Checks if user is authorized to view or manage fees & collection register.
+    Allowed: bdadmin, Superusers, Principals/Headmasters, Accountants, Cashiers, Account Assistants (e.g. Fazle Rabbi).
+    Disallowed: Normal teachers, students, parents.
+    """
+    if not user or not user.is_authenticated:
+        return False
 
-    return None
+    if is_global_admin(user):
+        return True
+
+    profile = getattr(user, 'profile', None)
+    if not profile or not profile.school_id:
+        return False
+
+    user_school_id = str(profile.school_id)
+    target_school_id = get_user_school_id(user, request)
+    if target_school_id and str(target_school_id) != user_school_id:
+        return False
+
+    role = str(getattr(profile, 'role', '') or '').lower().strip()
+    designation = str(getattr(profile, 'designation', '') or '').lower().strip()
+
+    # 1. School Admin or Principal / Headmaster
+    is_head = any(x in designation for x in ['headmaster', 'principal', 'প্রধান শিক্ষক', 'head master', 'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান'])
+    if role in ('admin', 'super_admin') or is_head:
+        return True
+
+    # 2. Accountant / Account Assistant / Cashier / Office Assistant with fee duties (e.g. Fazle Rabbi - হিসাব সহকারী)
+    is_accountant = any(x in role or x in designation for x in [
+        'accountant', 'account', 'cashier', 'ক্যাশিয়ার', 'অ্যাকাউন্ট', 'হিসাব',
+        'হিসাব সহকারী', 'হিসাবরক্ষণ', 'হিসাবরক্ষক', 'হিসাব সহায়ক', 'অফিস সহকারী'
+    ])
+    if is_accountant:
+        return True
+
+    return False
+
+class IsFeeManager(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return is_fee_manager(request.user, request)
 
 class AdminOrReadOnly(permissions.BasePermission):
     def has_permission(self, request, view):

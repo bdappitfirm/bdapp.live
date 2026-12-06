@@ -333,22 +333,32 @@ export const transliterateBangla = (text) => {
 export const canAccessFeesAndCollection = (user) => {
   if (!user) return false;
   const username = String(user.username || '').toLowerCase().trim();
-  if (username === 'bdadmin' || user.is_superuser || user.is_staff || user.role === 'admin' || user.profile?.role === 'admin') {
+
+  // 1. Super Admin (bdadmin / is_superuser)
+  if (username === 'bdadmin' || username.includes('bdadmin') || user.is_superuser) {
     return true;
   }
-  const role = String(user.role || user.profile?.role || '').toLowerCase();
-  const designation = String(user.profile?.designation || user.designation || user.profile?.title || '').toLowerCase();
-  if (
-    role === 'admin' ||
-    role === 'accountant' ||
-    designation.includes('হিসাব') ||
-    designation.includes('account') ||
-    designation.includes('cashier') ||
-    designation.includes('ক্যাশিয়ার') ||
-    designation.includes('অ্যাকাউন্ট')
-  ) {
+
+  const role = String(user.role || user.profile?.role || '').toLowerCase().trim();
+  const designation = String(user.profile?.designation || user.designation || user.profile?.title || '').toLowerCase().trim();
+
+  // 2. School Admin or Headmaster / Principal
+  const isHead = ['headmaster', 'principal', 'প্রধান শিক্ষক', 'head master', 'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান'].some(x => designation.includes(x));
+  if (role === 'admin' || role === 'super_admin' || isHead) {
     return true;
   }
+
+  // 3. Accountant / Account Assistant / Cashier / Office Assistant with fee duties (e.g. Fazle Rabbi - হিসাব সহকারী)
+  const isAccountant = [
+    'accountant', 'account', 'cashier', 'ক্যাশিয়ার', 'অ্যাকাউন্ট', 'হিসাব',
+    'হিসাব সহকারী', 'হিসাবরক্ষণ', 'হিসাবরক্ষক', 'হিসাব সহায়ক', 'অফিস সহকারী'
+  ].some(x => role.includes(x) || designation.includes(x));
+
+  if (isAccountant) {
+    return true;
+  }
+
+  // Normal Teachers, Students, Parents, Committee members CANNOT access fee/collection register
   return false;
 };
 
