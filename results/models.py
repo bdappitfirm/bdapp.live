@@ -4,7 +4,7 @@ from schools.models import School
 from academics.models import ClassRoom, Section, Subject, StudentProfile
 from decimal import Decimal
 import re
-from .utils import _round_half_up, _class_group, get_subject_maxima
+from .utils import _round_half_up, _class_group, get_subject_maxima, get_canonical_subject_key
 
 User = settings.AUTH_USER_MODEL
 
@@ -313,8 +313,12 @@ class Result(models.Model):
         # STRICT RULE for Class 9-10: Separate pass for each component
         # (Except for 2-paper combined subjects like Bangla/English 1st & 2nd, where board evaluates combined pass)
         if is_nine_ten and self.is_passed:
-            sname = (self.subject.name if self.subject else '').lower()
-            is_2paper = bool(re.search(r'bangla|বাংলা|english|ইংরেজি|ইংরেজী', sname)) and bool(re.search(r'১ম|1st|first|২য়|২য়|2nd|second', sname))
+            sname = self.subject.name if self.subject else ''
+            sname_key = get_canonical_subject_key(sname)
+            is_2paper = sname_key in ['bangla_1st', 'bangla_2nd', 'english_1st', 'english_2nd'] or (
+                bool(re.search(r'bangla|বাংলা|english|ইংরেজি|ইংরেজী', sname.lower())) and
+                bool(re.search(r'১ম|1st|first|২য়|২য়|2nd|second|ii|paper|পত্র', sname.lower()))
+            )
             if not is_2paper:
                 comp_pct = pass_pct / 100.0
                 if wm_max > 0 and float(wm) < round(wm_max * comp_pct):

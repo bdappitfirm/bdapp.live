@@ -251,32 +251,79 @@ SECTION_MAXIMA = {
     }
 }
 
+def get_canonical_subject_key(name):
+    if not name:
+        return ""
+    # Strip zero-width Unicode chars and normalize
+    s = "".join(c for c in str(name) if not (0x200B <= ord(c) <= 0x200D or ord(c) == 0xFEFF)).lower().strip()
+    s = re.sub(r'\s+', ' ', s)
+
+    if any(k in s for k in ['ict', 'তথ্য', 'যোগাযোগ', 'আইসিটি']):
+        return 'ict'
+
+    is_bangla = ('bangla' in s or 'বাংলা' in s) and not ('bangladesh' in s or 'বাংলাদেশ' in s)
+    if is_bangla:
+        if any(k in s for k in ['২য়', '২য়', '2nd', 'second', 'ii', 'second', 'দ্বিতীয়', 'দ্বিতীয়', ' 2']) or s.endswith('2'):
+            return 'bangla_2nd'
+        if any(k in s for k in ['১ম', '1st', 'first', 'প্রথম', ' 1']) or s.endswith('1'):
+            return 'bangla_1st'
+        return 'bangla'
+
+    is_english = 'english' in s or 'ইংরেজি' in s or 'ইংরেজী' in s
+    if is_english:
+        if any(k in s for k in ['২য়', '২য়', '2nd', 'second', 'ii', 'second', 'দ্বিতীয়', 'দ্বিতীয়', ' 2']) or s.endswith('2'):
+            return 'english_2nd'
+        if any(k in s for k in ['১ম', '1st', 'first', 'প্রথম', ' 1']) or s.endswith('1'):
+            return 'english_1st'
+        return 'english'
+
+    return s
+
 def _find_matching_subject_config(configs, group, subject_name):
     if not configs or not subject_name:
         return None
 
+    target_canonical = get_canonical_subject_key(subject_name)
     raw = (subject_name or "").strip().lower()
     group_configs = [c for c in configs if c.category == group or c.category == 'all' or not c.category]
     if not group_configs:
         group_configs = configs
 
-    # 1. Exact match on subject_name
+    # 1. Canonical key match (handles Bangla/English 1st/2nd paper, ICT, etc.)
+    if target_canonical:
+        for c in group_configs:
+            c_canonical = get_canonical_subject_key(c.subject_name)
+            if c_canonical and c_canonical == target_canonical:
+                return c
+
+    def _norm(s):
+        if not s:
+            return ""
+        n = str(s).lower().strip()
+        n = n.replace("দ্বিতীয়", "২য়").replace("second", "২য়").replace("2nd", "২য়").replace("দ্বিতীয়", "২য়").replace("২য়", "২য়")
+        n = n.replace("প্রথম", "১ম").replace("first", "১ম").replace("1st", "১ম")
+        n = n.replace("পত্র", "").replace("paper", "").strip()
+        return re.sub(r"\s+", " ", n)
+
+    norm_raw = _norm(raw)
+
+    # 2. Exact or normalized match on subject_name
     for c in group_configs:
         c_name = (c.subject_name or "").strip().lower()
-        if c_name == raw:
+        if c_name == raw or _norm(c_name) == norm_raw:
             return c
 
-    # 2. Key matching for paper 1 vs paper 2 vs general subject
-    is_p1 = any(k in raw for k in ['1st', 'first', '১ম'])
-    is_p2 = any(k in raw for k in ['2nd', 'second', '২য়', '২য়'])
+    # 3. Key matching for paper 1 vs paper 2 vs general subject
+    is_p1 = any(k in raw for k in ['1st', 'first', '১ম', 'প্রথম'])
+    is_p2 = any(k in raw for k in ['2nd', 'second', '২য়', '২য়', 'দ্বিতীয়', 'দ্বিতীয়'])
 
     keywords = ['bangla', 'বাংলা', 'english', 'ইংরেজি', 'ইংরেজী', 'ict', 'তথ্য', 'math', 'গণিত', 'science', 'বিজ্ঞান', 'agriculture', 'কৃষি', 'home', 'গার্হস্থ্য']
     matched_kw = [kw for kw in keywords if kw in raw]
 
     for c in group_configs:
         c_name = (c.subject_name or "").strip().lower()
-        c_p1 = any(k in c_name for k in ['1st', 'first', '১ম'])
-        c_p2 = any(k in c_name for k in ['2nd', 'second', '২য়', '২য়'])
+        c_p1 = any(k in c_name for k in ['1st', 'first', '১ম', 'প্রথম'])
+        c_p2 = any(k in c_name for k in ['2nd', 'second', '২য়', '২য়', 'দ্বিতীয়', 'দ্বিতীয়'])
 
         if is_p1 != c_p1 or is_p2 != c_p2:
             continue
@@ -284,7 +331,7 @@ def _find_matching_subject_config(configs, group, subject_name):
         if matched_kw and any(kw in c_name for kw in matched_kw):
             return c
 
-        if c_name and (c_name in raw or raw in c_name):
+        if c_name and (c_name in raw or raw in c_name or _norm(c_name) in norm_raw or norm_raw in _norm(c_name)):
             return c
 
     return None
@@ -446,26 +493,26 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
                     w = matched_cfg.written_max
                     m = matched_cfg.mcq_max
                     p = matched_cfg.practical_max
-                    full = matched_cfg.full_marks
+                    full = matched_cfg.full_marks or 100
 
-                    if w is not None or m is not None or p is not None:
-                        return {
-                            'written': w if w is not None else 0,
-                            'mcq': m if m is not None else 0,
-                            'practical': p if p is not None else 0
-                        }
+                    tot = (w or 0) + (m or 0) + (p or 0)
+                    if tot > 0:
+                        if tot == full:
+                            return {
+                                'written': w if w is not None else 0,
+                                'mcq': m if m is not None else 0,
+                                'practical': p if p is not None else 0
+                            }
+                        elif (m or 0) == 0 and (p or 0) == 0:
+                            return {'written': full, 'mcq': 0, 'practical': 0}
+                        else:
+                            scale = float(full) / float(tot)
+                            return {
+                                'written': int(round((w or 0) * scale)),
+                                'mcq': int(round((m or 0) * scale)),
+                                'practical': int(round((p or 0) * scale))
+                            }
                     elif full:
-                        std_dist = _get_standard_default_maxima(group, subject_name, student_group)
-                        if std_dist:
-                            std_total = sum(std_dist.values())
-                            if std_total > 0 and std_total != full:
-                                scale = float(full) / float(std_total)
-                                return {
-                                    'written': int(round(std_dist.get('written', 0) * scale)),
-                                    'mcq': int(round(std_dist.get('mcq', 0) * scale)),
-                                    'practical': int(round(std_dist.get('practical', 0) * scale))
-                                }
-                            return std_dist
                         return {'written': full, 'mcq': 0, 'practical': 0}
         except Exception as err:
             print(f"Error querying SubjectMarkConfig for school {school_id}: {err}")

@@ -22,9 +22,11 @@ const getSubjectOrderWeight = (r, isOptional, group = '') => {
   const clean = subLower.replace(/\u200d/g, '').replace(/\s+/g, ' ').trim();
   const g = String(group || '').toLowerCase();
 
+  const isPaper2 = clean.includes('২য়') || clean.includes('২য়') || clean.includes('2nd') || clean.includes('second') || clean.includes('দ্বিতীয়') || clean.includes('দ্বিতীয়');
+
   // 1. Core Common Subjects
-  if (r.id === 'merged-bangla' || (clean.includes('বাংলা') && !clean.includes('বাংলাদেশ') && !clean.includes('দেশ')) || ((clean.includes('bangla') || clean.includes('bengali')) && !clean.includes('bangladesh'))) return 10;
-  if (r.id === 'merged-english' || clean.includes('english') || clean.includes('ইংরেজি') || clean.includes('ইংরেজী')) return 20;
+  if (r.id === 'merged-bangla' || (clean.includes('বাংলা') && !clean.includes('বাংলাদেশ') && !clean.includes('দেশ')) || ((clean.includes('bangla') || clean.includes('bengali')) && !clean.includes('bangladesh'))) return isPaper2 ? 15 : 10;
+  if (r.id === 'merged-english' || clean.includes('english') || clean.includes('ইংরেজি') || clean.includes('ইংরেজী')) return isPaper2 ? 25 : 20;
   if (clean.includes('গণিত') || clean.includes('math')) {
       if (clean.includes('উচ্চতর') || clean.includes('higher')) return 1000;
       return 30;
@@ -37,7 +39,7 @@ const getSubjectOrderWeight = (r, isOptional, group = '') => {
       if (clean.includes('জীব') || clean.includes('biology')) return 67;
       return 60;
   }
-  if (clean.includes('বাংলাদেশ') || clean.includes('বিশ্বপরিচয়') || clean.includes('bgs') || clean.includes('global studies') || clean.includes('bangladesh') || clean.includes('সামাজিক')) return 70;
+  if (clean.includes('বাংলাদেশ') || clean.includes('বিশ্বপরিচয়') || clean.includes('bgs') || clean.includes('global studies') || clean.includes('bangladesh') || clean.includes('সামাজিক')) return 100;
 
   // 3. Group Specific Logic
   if (g.includes('science') || g.includes('বিজ্ঞান')) {
@@ -328,19 +330,19 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
 
   if (lower.includes('বাংলা') || lower.includes('bangla') || lower.includes('bengali')) {
     if (isClassNineOrTen && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 140, mcq: 60, pr: 0 };
-    if (!isClassNineOrTen && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 35, mcq: 15, pr: 0 };
+    if (!isClassNineOrTen && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 35, mcq: 15, pr: 0 };
     return { cq: 70, mcq: 30, pr: 0 };
   }
 
   if (lower.includes('english') || lower.includes('ইংরেজি') || lower.includes('ইংরেজী') || lower.includes('eng')) {
     if (isClassNineOrTen && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 200, mcq: 0, pr: 0 };
     if (isClassNineOrTen) return { cq: 100, mcq: 0, pr: 0 };
-    if (!isClassNineOrTen && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
+    if (!isClassNineOrTen && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 50, mcq: 0, pr: 0 };
     return { cq: 100, mcq: 0, pr: 0 };
   }
 
-  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ')) {
-    return isClassNineOrTen ? { cq: 0, mcq: 25, pr: 25 } : { cq: 10, mcq: 15, pr: 25 };
+  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ') || lower.includes('আইসিটি')) {
+    return { cq: 70, mcq: 30, pr: 0 };
   }
 
   const isPracticalScience = lower.includes('পদার্থ') || lower.includes('physics') || lower.includes('রসায়ন') || lower.includes('রসায়ন') || lower.includes('chemistry') || lower.includes('জীব') || lower.includes('biology') || lower.includes('উচ্চতর') || lower.includes('higher');
@@ -354,7 +356,6 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
     if (isPracticalScience) return { cq: 50, mcq: 25, pr: 25 };
     if (isAgriHome) return { cq: 35, mcq: 15, pr: 0 };
     if (isCA) return { cq: 0, mcq: 0, pr: 50 };
-    if (lower.includes('ধর্ম') || lower.includes('religion') || lower.includes('islam') || lower.includes('hindu') || lower.includes('ইসলাম') || lower.includes('হিন্দ')) return { cq: 70, mcq: 30, pr: 0 };
   }
 
   return { cq: 70, mcq: 30, pr: 0 };
@@ -484,6 +485,13 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       (r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== 0 && r.hw_marks !== '0')
     );
   }, [resolvedSchool, rawResults]);
+
+  const hasCaCcColumns = useMemo(() => {
+    if (!Array.isArray(rawResults)) return false;
+    return rawResults.some(r =>
+      (parseFloat(r.ca_marks) || 0) > 0 || (parseFloat(r.hw_marks) || 0) > 0
+    );
+  }, [rawResults]);
 
   const sumStr = (s) => String(s || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
 
@@ -1265,7 +1273,8 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         const m = parseFloat(r.mcq_marks) || 0;
         const p = parseFloat(r.practical_marks) || 0;
         const hasMarks = tot > 0 || w > 0 || m > 0 || p > 0;
-        if (isAbsent || !hasMarks) return false;
+        if (isAbsent) return true;
+        if (!hasMarks) return false;
         const g = parseFloat(r.gpa);
         if (!Number.isFinite(g)) return false;
         return r.is_passed === false || g <= 0;
@@ -1313,11 +1322,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       totalObtained += r.total_obtained; totalPossible += r.total_possible;
       const gpa = parseFloat(r.gpa);
       const isAbsent = r.isActuallyAbsent === true;
-      const hasMarks = (parseFloat(r.total_obtained) || 0) > 0 ||
-                       (parseFloat(r.written_marks) || 0) > 0 ||
-                       (parseFloat(r.mcq_marks) || 0) > 0 ||
-                       (parseFloat(r.practical_marks) || 0) > 0;
-      if (isAbsent && !hasMarks) return;
+      if (isAbsent) { hasFail = true; sumGpa += 0; count++; return; }
       if (!Number.isFinite(gpa)) return;
       if (gpa <= 0) { hasFail = true; sumGpa += 0; count++; return; }
       sumGpa += gpa; count++;
@@ -1784,7 +1789,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                 lineHeight: 1.1
               }
             }}>
-              {enableAnnualResult ? (
+              {hasCaCcColumns ? (
                 <>
                   <TableHead><TableRow sx={{ bgcolor: '#fff4e5' }}>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
@@ -1797,8 +1802,8 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>CA</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>CC</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>TOTAL</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>Grade</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '35px' }}>GP</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>Grade</TableCell>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '85px' }}>GPA</TableCell>
                   </TableRow></TableHead>
                   <TableBody>
@@ -1833,8 +1838,8 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                           <TableCell align="center">{scaledCa !== null ? formatMark(scaledCa) : formatMark(null)}</TableCell>
                           <TableCell align="center">{scaledCc !== null ? formatMark(scaledCc) : formatMark(null)}</TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(grandTotal)}</TableCell>
-                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
                           {idx === 0 && (
                             <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -1842,7 +1847,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
                                   {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank_in_section ?? overallResult?.rank ?? studentData?.rank_in_section ?? studentData?.rank ?? '--')}`
+                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
                                     : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
                                 </Typography>
                               </Box>
@@ -1877,22 +1882,23 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                 <>
                   <TableHead><TableRow sx={{ bgcolor: '#fff4e5' }}>
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '210px' : '135px' }}>{l.subjectName}</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '180px' : '125px' }}>{l.subjectName}</TableCell>
                     {isPrimary ? (
                       <>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.written}</TableCell>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '55px' }}>{l.tutorial}</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.written}</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.tutorial}</TableCell>
                       </>
                     ) : (
                       <>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '60px' }}>CQ</TableCell>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>MCQ</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>CQ</TableCell>
+                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>MCQ</TableCell>
                         <TableCell align="center" sx={{ fontWeight: 'bold', width: '35px' }}>PR</TableCell>
                       </>
                     )}
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '75px' : '40px' }}>Grade</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: isPrimary ? '55px' : '40px' }}>GP</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '85px' }}>GPA</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>Total</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '40px' }}>GP</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>Grade</TableCell>
+                    <TableCell align="center" sx={{ fontWeight: 'bold', width: '80px' }}>GPA</TableCell>
                   </TableRow></TableHead>
                   <TableBody>
                     {displayMainSubjects.map((r, idx) => {
@@ -1914,8 +1920,11 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                               <TableCell align="center" sx={{ color: isFail && r.spec?.pr > 0 ? 'red' : 'inherit' }}>{r.spec?.pr > 0 ? formatMark(r.practical_marks) : '--'}</TableCell>
                             </>
                           )}
-                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>
+                            {r.isActuallyAbsent ? formatMark(null) : formatMark(Math.round(r.total_obtained))}
+                          </TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
                           {idx === 0 && (
                             <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -1923,7 +1932,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
                                   {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank_in_section ?? overallResult?.rank ?? studentData?.rank_in_section ?? studentData?.rank ?? '--')}`
+                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
                                     : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
                                 </Typography>
                               </Box>
@@ -1934,7 +1943,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                     })}
                     {displayMainSubjects.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={isPrimary ? 5 : 7} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
+                        <TableCell colSpan={isPrimary ? 6 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
                         <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
@@ -1963,7 +1972,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                             {formatNum(displayMainSubjects.reduce((acc, r) => acc + ((sumStr(r.written_marks) || 0) + (sumStr(r.mcq_marks) || 0) + (sumStr(r.practical_marks) || 0)), 0))}
                           </TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(finalSummary.obtained)}</TableCell>
-                          <TableCell colSpan={3} />
+                          <TableCell colSpan={2} />
                         </>
                       )}
                       {displayMainSubjects.length === 0 && <TableCell sx={{ borderLeft: '1.5px solid #000 !important' }}></TableCell>}
@@ -1974,72 +1983,227 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
             </Table>
           </TableContainer>
 
-          {isClassNineOrTen && (
+          {/* Section below main table: split into 2 columns if !hasCaCcColumns */}
+          {!hasCaCcColumns ? (
+            <Box sx={{ display: 'flex', gap: 1.5, mt: 1, mb: 1, alignItems: 'flex-start' }}>
+              <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {isClassNineOrTen && (
+                  <Box>
+                    <Typography sx={{ fontWeight: 'bold', fontSize: '13px', mb: 0.3 }}>{l.optionalSubjectsTitle}</Typography>
+                    <TableContainer component={Paper} elevation={0} sx={{ border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
+                      <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.3, px: 0.8, fontSize: '11px' } }}>
+                        <TableBody>
+                          {displayResults.optional.length > 0 ? displayResults.optional.map((r, idx) => {
+                            const optName = translateSubject(r.subject?.name || r.subject_name);
+                            const isFail = r.grade === 'F';
+                            return (
+                              <TableRow key={r.id || idx}>
+                                <TableCell align="center" sx={{ width: '30px' }}>{formatNum(displayResults.main.length + idx + 1)}</TableCell>
+                                <TableCell sx={{ fontWeight: 'bold' }}>{optName}</TableCell>
+                                <TableCell align="center" sx={{ width: '50px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(Math.round(r.total_obtained))}</TableCell>
+                                <TableCell align="center" sx={{ width: '45px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                                <TableCell align="center" sx={{ width: '45px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.grade}</TableCell>
+                                <TableCell align="center" sx={{ width: '90px', fontWeight: 'bold', fontSize: '9.5px' }}>{parseFloat(r.gpa) > 2.0 ? `GP Above 2: ${formatNum((parseFloat(r.gpa) - 2).toFixed(2))}` : '--'}</TableCell>
+                              </TableRow>
+                            );
+                          }) : (
+                            <TableRow><TableCell colSpan={6} align="center">{l.noOptionalSubject}</TableCell></TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Box>
+                )}
+
+                {displayResults.coCurricular.length > 0 && (
+                  <Box>
+                    <Typography sx={{ fontWeight: 'bold', fontSize: '13px', mb: 0.3 }}>{l.coCurricularTitle}</Typography>
+                    <TableContainer component={Paper} elevation={0} sx={{ border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
+                      <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.3, px: 0.8, fontSize: '11px' } }}>
+                        <TableBody>{displayResults.coCurricular.map((r, idx) => {
+                          const coName = translateSubject(r.subject?.name || r.subject_name);
+                          const isFail = r.grade === 'F';
+                          return (
+                          <TableRow key={r.id || idx}>
+                            <TableCell align="center" sx={{ width: '30px' }}>{formatNum(displayResults.main.length + displayResults.optional.length + idx + 1)}</TableCell>
+                            <TableCell sx={{ fontWeight: 'bold' }}>{coName}</TableCell>
+                            <TableCell align="center" sx={{ width: '50px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(Math.round(r.total_obtained))}</TableCell>
+                            <TableCell align="center" sx={{ width: '45px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                            <TableCell align="center" sx={{ width: '45px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.grade}</TableCell>
+                            <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.is_passed ? l.passed : l.failed}</TableCell>
+                          </TableRow>
+                        );})}</TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Box>
+                )}
+              </Box>
+
+              {/* Right Side: Colorful Attendance Card filling empty space */}
+              {displayAttendance && (Number(displayAttendance.present) > 0 || Number(displayAttendance.absent) > 0) && (
+                <Box sx={{
+                  width: '230px',
+                  minWidth: '210px',
+                  border: '1.5px solid #1565c0',
+                  borderRadius: '6px',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 6px rgba(21, 101, 192, 0.15)',
+                  bgcolor: '#ffffff',
+                  alignSelf: 'stretch',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}>
+                  <Box sx={{
+                    bgcolor: '#1565c0',
+                    color: '#ffffff',
+                    px: 1.2,
+                    py: 0.6,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}>
+                    <Typography sx={{ fontWeight: 'bold', fontSize: '12.5px', letterSpacing: '0.2px' }}>
+                      📋 {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য' : 'Attendance Info'}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: 1.2, bgcolor: '#f8fafd', flex: 1, justifyContent: 'center' }}>
+                    {(Number(displayAttendance.present) + Number(displayAttendance.absent) > 0) && (
+                      <Box sx={{ textAlign: 'center', pb: 0.5, borderBottom: '1px dashed #bbdefb' }}>
+                        <Typography sx={{ fontSize: '11px', color: '#37474f', fontWeight: 'bold' }}>
+                          {forceLanguage === 'bn' ? 'মোট কর্মদিবস:' : 'Total Work Days:'} <span style={{ color: '#0d47a1', fontSize: '12px' }}>{formatNum(Number(displayAttendance.present) + Number(displayAttendance.absent))}</span>
+                        </Typography>
+                      </Box>
+                    )}
+
+                    <Box sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      bgcolor: '#e8f5e9',
+                      border: '1px solid #81c784',
+                      borderRadius: '16px',
+                      px: 1.2,
+                      py: 0.5
+                    }}>
+                      <Typography sx={{ fontSize: '11.5px', fontWeight: 'bold', color: '#1b5e20' }}>
+                        {forceLanguage === 'bn' ? 'মোট উপস্থিতি:' : 'Presence:'}
+                      </Typography>
+                      <Box sx={{
+                        bgcolor: '#2e7d32',
+                        color: '#ffffff',
+                        px: 1,
+                        py: 0.2,
+                        borderRadius: '10px',
+                        fontWeight: 'bold',
+                        fontSize: '12px',
+                        minWidth: '28px',
+                        textAlign: 'center'
+                      }}>
+                        {formatNum(displayAttendance.present)}
+                      </Box>
+                    </Box>
+
+                    <Box sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      bgcolor: '#ffebee',
+                      border: '1px solid #e57373',
+                      borderRadius: '16px',
+                      px: 1.2,
+                      py: 0.5
+                    }}>
+                      <Typography sx={{ fontSize: '11.5px', fontWeight: 'bold', color: '#b71c1c' }}>
+                        {forceLanguage === 'bn' ? 'মোট অনুপস্থিতি:' : 'Absence:'}
+                      </Typography>
+                      <Box sx={{
+                        bgcolor: '#c62828',
+                        color: '#ffffff',
+                        px: 1,
+                        py: 0.2,
+                        borderRadius: '10px',
+                        fontWeight: 'bold',
+                        fontSize: '12px',
+                        minWidth: '28px',
+                        textAlign: 'center'
+                      }}>
+                        {formatNum(displayAttendance.absent)}
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
+              )}
+            </Box>
+          ) : (
             <>
-              <Typography sx={{ fontWeight: 'bold', fontSize: '15px', mb: 0.5 }}>{l.optionalSubjectsTitle}</Typography>
-              <TableContainer component={Paper} elevation={0} sx={{ mb: 0.5, border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
-                <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.5, px: 1, fontSize: '12px' } }}>
-                  <TableBody>
-                    {displayResults.optional.length > 0 ? displayResults.optional.map((r, idx) => {
-                      const optName = translateSubject(r.subject?.name || r.subject_name);
-                      const isFail = r.grade === 'F';
-                      return (
+              {isClassNineOrTen && (
+                <>
+                  <Typography sx={{ fontWeight: 'bold', fontSize: '15px', mb: 0.5 }}>{l.optionalSubjectsTitle}</Typography>
+                  <TableContainer component={Paper} elevation={0} sx={{ mb: 0.5, border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
+                    <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.5, px: 1, fontSize: '12px' } }}>
+                      <TableBody>
+                        {displayResults.optional.length > 0 ? displayResults.optional.map((r, idx) => {
+                          const optName = translateSubject(r.subject?.name || r.subject_name);
+                          const isFail = r.grade === 'F';
+                          return (
+                            <TableRow key={r.id || idx}>
+                              <TableCell align="center" sx={{ width: '40px' }}>{formatNum(displayResults.main.length + idx + 1)}</TableCell>
+                              <TableCell sx={{ fontWeight: 'bold' }}>{optName}</TableCell>
+                              <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(Math.round(r.total_obtained))}</TableCell>
+                              <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.grade}</TableCell>
+                              <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
+                              <TableCell align="center" sx={{ width: '110px', fontWeight: 'bold', fontSize: '10px' }}>{parseFloat(r.gpa) > 2.0 ? `GP Above 2: ${formatNum((parseFloat(r.gpa) - 2).toFixed(2))}` : '--'}</TableCell>
+                            </TableRow>
+                          );
+                        }) : (
+                          <TableRow><TableCell colSpan={6} align="center">{l.noOptionalSubject}</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </>
+              )}
+
+              {displayResults.coCurricular.length > 0 && (
+                <>
+                  <Typography sx={{ fontWeight: 'bold', fontSize: '15px', mb: 0.5 }}>{l.coCurricularTitle}</Typography>
+                  <TableContainer component={Paper} elevation={0} sx={{ mb: 1, border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
+                    <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.5, px: 1, fontSize: '12px' } }}>
+                      <TableBody>{displayResults.coCurricular.map((r, idx) => {
+                        const coName = translateSubject(r.subject?.name || r.subject_name);
+                        const isFail = r.grade === 'F';
+                        return (
                         <TableRow key={r.id || idx}>
-                          <TableCell align="center" sx={{ width: '40px' }}>{formatNum(displayResults.main.length + idx + 1)}</TableCell>
-                          <TableCell sx={{ fontWeight: 'bold' }}>{optName}</TableCell>
+                          <TableCell align="center" sx={{ width: '40px' }}>{formatNum(displayResults.main.length + displayResults.optional.length + idx + 1)}</TableCell>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{coName}</TableCell>
                           <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(Math.round(r.total_obtained))}</TableCell>
                           <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.grade}</TableCell>
                           <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
-                          <TableCell align="center" sx={{ width: '110px', fontWeight: 'bold', fontSize: '10px' }}>{parseFloat(r.gpa) > 2.0 ? `GP Above 2: ${formatNum((parseFloat(r.gpa) - 2).toFixed(2))}` : '--'}</TableCell>
+                          <TableCell align="center" sx={{ width: '110px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.is_passed ? l.passed : l.failed}</TableCell>
                         </TableRow>
-                      );
-                    }) : (
-                      <TableRow><TableCell colSpan={6} align="center">{l.noOptionalSubject}</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            </>
-          )}
+                      );})}</TableBody>
+                    </Table>
+                  </TableContainer>
+                </>
+              )}
 
-          {displayResults.coCurricular.length > 0 && (
-            <>
-              <Typography sx={{ fontWeight: 'bold', fontSize: '15px', mb: 0.5 }}>{l.coCurricularTitle}</Typography>
-              <TableContainer component={Paper} elevation={0} sx={{ mb: 1, border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
-                <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.5, px: 1, fontSize: '12px' } }}>
-                  <TableBody>{displayResults.coCurricular.map((r, idx) => {
-                    const coName = translateSubject(r.subject?.name || r.subject_name);
-                    const isFail = r.grade === 'F';
-                    return (
-                    <TableRow key={r.id || idx}>
-                      <TableCell align="center" sx={{ width: '40px' }}>{formatNum(displayResults.main.length + displayResults.optional.length + idx + 1)}</TableCell>
-                      <TableCell sx={{ fontWeight: 'bold' }}>{coName}</TableCell>
-                      <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(Math.round(r.total_obtained))}</TableCell>
-                      <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.grade}</TableCell>
-                      <TableCell align="center" sx={{ width: '80px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
-                      <TableCell align="center" sx={{ width: '110px', fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.is_passed ? l.passed : l.failed}</TableCell>
-                    </TableRow>
-                  );})}</TableBody>
-                </Table>
-              </TableContainer>
+              {/* Attendance Summary for Annual Result Enabled */}
+              {displayAttendance && (Number(displayAttendance.present) > 0 || Number(displayAttendance.absent) > 0) && (
+                <Box sx={{ mt: 1, mb: 1, border: '1.5px solid #000', p: 1, borderRadius: 0, bgcolor: '#fdfaea' }}>
+                  <Typography sx={{ fontWeight: 'bold', fontSize: '14px', mb: 0.5, textDecoration: 'underline', color: '#000', display: 'block' }}>
+                    {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য:' : 'Attendance Information:'}
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 4 }}>
+                    <Typography sx={{ fontSize: '13px', color: '#000' }}>
+                      {forceLanguage === 'bn' ? 'মোট উপস্থিতি:' : 'Total Presence:'} <b>{formatNum(displayAttendance.present)}</b>
+                    </Typography>
+                    <Typography sx={{ fontSize: '13px', color: '#000' }}>
+                      {forceLanguage === 'bn' ? 'মোট অনুপস্থিতি:' : 'Total Absence:'} <b>{formatNum(displayAttendance.absent)}</b>
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
             </>
-          )}
-
-          {/* Attendance Summary */}
-          {displayAttendance && (Number(displayAttendance.present) > 0 || Number(displayAttendance.absent) > 0) && (
-            <Box sx={{ mt: 1, mb: 1, border: '1.5px solid #000', p: 1, borderRadius: 0, bgcolor: '#fdfaea' }}>
-              <Typography sx={{ fontWeight: 'bold', fontSize: '14px', mb: 0.5, textDecoration: 'underline', color: '#000', display: 'block' }}>
-                {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য:' : 'Attendance Information:'}
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 4 }}>
-                <Typography sx={{ fontSize: '13px', color: '#000' }}>
-                  {forceLanguage === 'bn' ? 'মোট উপস্থিতি:' : 'Total Presence:'} <b>{formatNum(displayAttendance.present)}</b>
-                </Typography>
-                <Typography sx={{ fontSize: '13px', color: '#000' }}>
-                  {forceLanguage === 'bn' ? 'মোট অনুপস্থিতি:' : 'Total Absence:'} <b>{formatNum(displayAttendance.absent)}</b>
-                </Typography>
-              </Box>
-            </Box>
           )}
 
           <Box className="result-card-signatures" sx={{

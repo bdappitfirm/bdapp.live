@@ -129,9 +129,46 @@ const translateSectionName = (name) => {
   return src;
 };
 
-const getSubjectMaxima = (name, isNT, group = '') => {
+const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
   let lower = String(name || '').toLowerCase();
   const g = String(group || '').toLowerCase();
+  const groupCategory = isNT ? 'nine_ten' : 'six_to_eight';
+
+  // 1. DYNAMIC SCHOOL SETTINGS MATCH (SubjectMarkConfig):
+  if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lower) {
+    const canonicalKey = (str) => {
+      const strNorm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (strNorm.includes('ict') || strNorm.includes('তথ্য') || strNorm.includes('যোগাযোগ') || strNorm.includes('আইসিটি')) return 'ict';
+      if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('২য়') || strNorm.includes('২য়') || strNorm.includes('2nd') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বিতীয়') || strNorm.includes('দ্বিতীয়'))) return 'bangla_2nd';
+      if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('১ম') || strNorm.includes('1st') || strNorm.includes('first') || strNorm.includes('প্রথম'))) return 'bangla_1st';
+      return strNorm;
+    };
+
+    const targetKey = canonicalKey(lower);
+    const matchedCfg = subjectMarkConfigs.find(cfg => {
+      const cfgCat = cfg.category;
+      if (cfgCat && cfgCat !== 'all' && cfgCat !== groupCategory) return false;
+      const cfgKey = canonicalKey(cfg.subject_name);
+      return cfgKey === targetKey || (cfgKey.length > 3 && targetKey.includes(cfgKey)) || (targetKey.length > 3 && cfgKey.includes(targetKey));
+    });
+
+    if (matchedCfg) {
+      const full = matchedCfg.full_marks || 100;
+      const w = matchedCfg.written_max != null ? parseFloat(matchedCfg.written_max) : null;
+      const m = matchedCfg.mcq_max != null ? parseFloat(matchedCfg.mcq_max) : null;
+      const p = matchedCfg.practical_max != null ? parseFloat(matchedCfg.practical_max) : null;
+
+      const wVal = w != null && !isNaN(w) ? w : 0;
+      const mVal = m != null && !isNaN(m) ? m : 0;
+      const pVal = p != null && !isNaN(p) ? p : 0;
+
+      if (wVal > 0 || mVal > 0 || pVal > 0) {
+        return { cq: wVal, mcq: mVal, pr: pVal };
+      } else if (full) {
+        return { cq: full, mcq: 0, pr: 0 };
+      }
+    }
+  }
 
   // Handle combined subjects (e.g. Physics/Geography/Accounting)
   if (lower.includes('/') && g) {
@@ -150,15 +187,15 @@ const getSubjectMaxima = (name, isNT, group = '') => {
 
   if (lower.includes('বাংলা') || lower.includes('bangla')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 140, mcq: 60, pr: 0 };
-    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
-    if (!isNT) return { cq: 100, mcq: 30, pr: 0 };
+    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 35, mcq: 15, pr: 0 };
+    if (!isNT) return { cq: 70, mcq: 30, pr: 0 };
     return { cq: 70, mcq: 30, pr: 0 };
   }
 
   if (lower.includes('english') || lower.includes('ইংরেজি') || lower.includes('ইংরেজী') || lower.includes('eng')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 200, mcq: 0, pr: 0 };
     if (isNT) return { cq: 100, mcq: 0, pr: 0 };
-    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
+    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 50, mcq: 0, pr: 0 };
     return { cq: 100, mcq: 0, pr: 0 };
   }
 
@@ -177,11 +214,11 @@ const getSubjectMaxima = (name, isNT, group = '') => {
     if (isPracticalScience) return { cq: 50, mcq: 25, pr: 25 };
     if (isAgriHome) return { cq: 35, mcq: 15, pr: 0 };
     if (isCA) return { cq: 0, mcq: 0, pr: 50 };
-    if (lower.includes('ধর্ম') || lower.includes('religion') || lower.includes('islam') || lower.includes('hindu') || lower.includes('ইসলাম') || lower.includes('হিন্দ')) return { cq: 100, mcq: 30, pr: 0 };
-    return { cq: 100, mcq: 30, pr: 0 };
+    if (lower.includes('ধর্ম') || lower.includes('religion') || lower.includes('islam') || lower.includes('hindu') || lower.includes('ইসলাম') || lower.includes('হিন্দ')) return { cq: 70, mcq: 30, pr: 0 };
+    return { cq: 70, mcq: 30, pr: 0 };
   }
 
-  return isNT ? { cq: 70, mcq: 30, pr: 0 } : { cq: 100, mcq: 30, pr: 0 };
+  return { cq: 70, mcq: 30, pr: 0 };
 };
 
 // সাবজেক্ট হেডারের নিচে দেখানোর ব্রেকডাউন লেবেল — সেলের ভেতরে যে ক্রমে মার্ক যোগ হয় (CQ+MCQ, প্রয়োজনে +PRA) সেটিই
@@ -332,9 +369,10 @@ const getExpectedSubjects = (studentGroup, isNT, classSubjs, religionInPlay, onl
 };
 
 const CO_CURRICULAR = [
-  'শারীরিক', 'বই পড়া', 'achievement', 'continuous', 'wcat', 'শারিরীক',
+  'শারীরিক', 'বই পড়া', 'বই পড়া', 'achievement', 'continuous', 'wcat', 'শারিরীক',
   'ক্যারিয়ার', 'ক্যারিয়ার', 'career', 'চারু', 'কারুকলা', 'arts', 'crafts',
-  'life and work', 'জীবনমুখী', 'কর্ম', 'word collection', 'ওয়ার্ড কালেকশন'
+  'life and work', 'জীবনমুখী', 'কর্ম', 'word collection', 'ওয়ার্ড কালেকশন',
+  'স্বাস্থ্য সুরক্ষা', 'health protection'
 ];
 const isRelSubj = (n) => /religion|islam|hindu|buddhist|christian|ধর্ম|ইসলাম|হিন্দু|বৌদ্ধ|খ্রিস্ট/i.test(String(n));
 const isArabicSubj = (n) => /arabic|আরবি|আরবী/i.test(String(n));
@@ -729,20 +767,21 @@ export default function ClassResultsPage() {
 
     (async () => {
         try {
-            // 1. Fetch Sections
-            const secRes = await scopedGet('/api/academics/sections/', currentSchoolId, { classroom: selectedClass });
+            // Run initial metadata queries in parallel for high speed (0ms-300ms)
+            const [secRes, subRes, stuRes, examRes] = await Promise.all([
+                scopedGet('/api/academics/sections/', currentSchoolId, { classroom: selectedClass }).catch(() => ({ data: [] })),
+                scopedGet('/api/academics/subjects/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 200 }).catch(() => ({ data: [] })),
+                scopedGet('/api/academics/students/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 500 }).catch(() => ({ data: [] })),
+                scopedGet('/api/results/examinations/', currentSchoolId, { ...(selectedClass ? { classroom: selectedClass } : {}), page_size: 100 }).catch(() => ({ data: [] }))
+            ]);
+
             if (!isMounted.current || currentSchoolId !== id) return;
+
             setSections(Array.isArray(secRes.data) ? secRes.data : (secRes.data?.results || []));
 
-            // 1b. Fetch Subjects for this class/section
-            const subRes = await scopedGet('/api/academics/subjects/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 200 }).catch(() => ({ data: [] }));
-            if (!isMounted.current || currentSchoolId !== id) return;
             const assignedList = Array.isArray(subRes.data) ? subRes.data : (subRes.data?.results || []);
             setClassSubjectsList(assignedList);
 
-            // 2. Fetch Students
-            const stuRes = await scopedGet('/api/academics/students/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 500 });
-            if (!isMounted.current || currentSchoolId !== id) return;
             const fetchedStudents = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
             setStudents(fetchedStudents);
 
@@ -782,8 +821,7 @@ export default function ClassResultsPage() {
                 return;
             }
 
-            // 3. Fetch Examinations & Results strictly by matching examination ID
-            const examRes = await scopedGet('/api/results/examinations/', currentSchoolId, { ...(selectedClass ? { classroom: selectedClass } : {}), page_size: 100 }).catch(() => ({ data: [] }));
+            // Fetch Examination Results in parallel for all matching exam IDs
             const examList = Array.isArray(examRes.data) ? examRes.data : (Array.isArray(examRes.data?.results) ? examRes.data.results : []);
             const matchingExams = examList.filter(ex => {
                 const clsId = String(typeof ex.classroom === 'object' ? (ex.classroom?.id || ex.classroom?.classroom_id || '') : (ex.classroom || ex.classroom_id || ''));
@@ -795,36 +833,30 @@ export default function ClassResultsPage() {
 
             let allResults = [];
             if (examIds.length > 0) {
-                for (const eId of examIds) {
-                    let page = 1, hasNext = true;
-                    while (hasNext && page <= 25) {
-                        const params = {
-                            classroom: selectedClass || undefined,
-                            section: selectedSection || undefined,
-                            year: selectedYear,
-                            examination: eId,
-                            page,
-                            page_size: 500
-                        };
+                const resultFetches = examIds.map(eId =>
+                    scopedGet('/api/results/results/', currentSchoolId, {
+                        classroom: selectedClass || undefined,
+                        section: selectedSection || undefined,
+                        year: selectedYear,
+                        examination: eId,
+                        page_size: 1000
+                    }).catch(() => ({ data: [] }))
+                );
+                const resultResponses = await Promise.all(resultFetches);
+                if (!isMounted.current || currentSchoolId !== id) return;
 
-                        const res = await scopedGet('/api/results/results/', currentSchoolId, params).catch(() => ({ data: [] }));
-                        if (!isMounted.current || currentSchoolId !== id) return;
-
-                        const data = res.data;
-                        const arr = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
-                        // Strict: keep only rows that actually belong to the examination we
-                        // asked for - a foreign row can never be displayed even if the API
-                        // (or a cache) were to return one.
-                        const scoped = arr.filter(r => {
-                            const rid = typeof r.examination === 'object'
-                                ? (r.examination?.id ?? r.examination?.examination_id)
-                                : (r.examination ?? r.examination_id);
-                            return String(rid) === String(eId);
-                        });
-                        allResults = allResults.concat(scoped);
-                        if (data.next) page++; else hasNext = false;
-                    }
-                }
+                resultResponses.forEach((res, index) => {
+                    const eId = examIds[index];
+                    const data = res.data;
+                    const arr = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
+                    const scoped = arr.filter(r => {
+                        const rid = typeof r.examination === 'object'
+                            ? (r.examination?.id ?? r.examination?.examination_id)
+                            : (r.examination ?? r.examination_id);
+                        return String(rid) === String(eId);
+                    });
+                    allResults = allResults.concat(scoped);
+                });
             }
 
             if (!isMounted.current) return;
@@ -1018,6 +1050,7 @@ export default function ClassResultsPage() {
             let electiveCounted = false;
             const processedResultIds = new Set();
             let studentTotalTutorial = 0;
+            const classHasBgs = (Array.isArray(allResults) ? allResults : []).some(r => normalizeSubjKey(r.subject?.name || r.subject_name) === 'bgs');
 
             allKeys.forEach(key => {
                 if (isCrossGroupSubject(key, group, isClassNineOrTen)) return;
@@ -1025,7 +1058,7 @@ export default function ClassResultsPage() {
                 if (key === 'agriculture' && !showAgri) return;
 
                 let papers = virtualMap.get(key) || [];
-                if (key === 'bangla' || key === 'english') {
+                if (isClassNineOrTen && (key === 'bangla' || key === 'english')) {
                     const merged = [
                         ...(virtualMap.get(key + '_p1') || []),
                         ...(virtualMap.get(key + '_p2') || []),
@@ -1061,9 +1094,11 @@ export default function ClassResultsPage() {
                 const comPool = ['accounting', 'finance', 'business'];
                 const humPool = ['history', 'geography', 'civics', 'economics'];
 
-                const belongsToGroup = (isScienceGroup(group) && sciPool.includes(key)) ||
+                const belongsToGroup = isClassNineOrTen && (
+                                       (isScienceGroup(group) && sciPool.includes(key)) ||
                                        (isCommerceGroup(group) && comPool.includes(key)) ||
-                                       (isHumanitiesGroup(group) && humPool.includes(key));
+                                       (isHumanitiesGroup(group) && humPool.includes(key))
+                );
 
                 // Elective logic for Humanities (Civics/Economics)
                 if (isClassNineOrTen && isHumanitiesGroup(group)) {
@@ -1100,10 +1135,7 @@ export default function ClassResultsPage() {
                             if (isScienceGroup(group) && takesSciGroup) { if (key === 'science') return; }
                             else {
                                 if (['physics', 'chemistry', 'biology'].includes(key)) return;
-                                if (key === 'bgs') {
-                                    const classHasBgs = (Array.isArray(allResults) ? allResults : []).some(r => normalizeSubjKey(r.subject?.name || r.subject_name) === 'bgs');
-                                    if (!classHasBgs) return;
-                                }
+                                if (key === 'bgs' && !classHasBgs) return;
                             }
                         }
                         fails++; // Mark as fail if mandatory subject is missing/absent
@@ -1151,8 +1183,9 @@ export default function ClassResultsPage() {
                     }
                 }
                 if (isClassNineOrTen && (key === 'bangla' || key === 'english')) {
-                     totalPossible = Math.max(totalPossible, 200);
-                     if (totalObtained > 200) totalObtained = 200;
+                     const defaultMax = isClassNineOrTen ? 200 : 150;
+                     totalPossible = Math.max(totalPossible, defaultMax);
+                     if (totalObtained > totalPossible) totalObtained = totalPossible;
                 }
 
                 const cqPass = cqM === 0 || totalW >= Math.round(cqM * 0.33 - 0.5);
@@ -1645,8 +1678,14 @@ export default function ClassResultsPage() {
             return (Number(a.roll) || 0) - (Number(b.roll) || 0);
         });
         // ফেল করা শিক্ষার্থীরাও মেধাক্রম পাবে — কম বিষয়ে ফেল, তারপর GPA, তারপর মোট নম্বর অনুযায়ী ক্রম
-        scores.forEach((s, i) => {
-            ranks.set(s.sid, i + 1);
+        // যেসব শিক্ষার্থী কোনো বিষয়েই অংশ নেয়নি (অনুপস্থিত/isAbsent), তারা মেধাক্রমের বদলে '--' পাবে
+        let currentRank = 1;
+        scores.forEach((s) => {
+            if (s.isAbsent) {
+                ranks.set(s.sid, '--');
+            } else {
+                ranks.set(s.sid, currentRank++);
+            }
         });
     });
     return ranks;
@@ -1804,7 +1843,7 @@ export default function ClassResultsPage() {
                       return <TableCell key={sub.key} align="center" sx={{ color: isF ? 'red' : 'inherit' }}>{display}</TableCell>;
                   }); })()}
                   {isPrimaryClass && <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.totalTutorial || 0}</TableCell>}
-                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.total || 0}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold', color: (stuData?.fails > 0 || stuData?.isAbsent) ? 'red' : 'inherit' }}>{stuData?.total || 0}</TableCell>
                   <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.isAbsent ? '--' : (Number(stuData?.points) || 0).toFixed(2)}</TableCell>
                   <TableCell align="center" sx={{ fontWeight: 'bold', color: stuData?.isAbsent ? 'red' : 'inherit' }}>
                     {meritRanks.get(String(stu.id)) || '--'}

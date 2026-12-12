@@ -154,7 +154,7 @@ const GlobalInstallPrompt = () => {
   );
 };
 
-const APP_VERSION = '2.1.16';
+const APP_VERSION = '2.1.17';
 const CACHE_VERSION_KEY = 'bdapp_cache_version';
 
 const CacheClearer = () => {

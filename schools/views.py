@@ -1219,7 +1219,7 @@ def school_portal_view(request):
 
 class SubjectMarkConfigViewSet(viewsets.ModelViewSet):
     serializer_class = SubjectMarkConfigSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
         qs = SubjectMarkConfig.objects.all()
@@ -1230,6 +1230,28 @@ class SubjectMarkConfigViewSet(viewsets.ModelViewSet):
         if category:
             qs = qs.filter(category=category)
         return qs
+
+    def perform_create(self, serializer):
+        full = serializer.validated_data.get('full_marks', 100)
+        w = serializer.validated_data.get('written_max')
+        m = serializer.validated_data.get('mcq_max')
+        p = serializer.validated_data.get('practical_max')
+        if w is None and (m is None or m == 0) and (p is None or p == 0) and full > 0:
+            serializer.validated_data['written_max'] = full
+            serializer.validated_data['mcq_max'] = 0
+            serializer.validated_data['practical_max'] = 0
+        serializer.save()
+
+    def perform_update(self, serializer):
+        full = serializer.validated_data.get('full_marks', serializer.instance.full_marks or 100)
+        w = serializer.validated_data.get('written_max', serializer.instance.written_max)
+        m = serializer.validated_data.get('mcq_max', serializer.instance.mcq_max)
+        p = serializer.validated_data.get('practical_max', serializer.instance.practical_max)
+        if (m is None or m == 0) and (p is None or p == 0) and full > 0:
+            serializer.validated_data['written_max'] = full
+            serializer.validated_data['mcq_max'] = 0
+            serializer.validated_data['practical_max'] = 0
+        serializer.save()
 
     def create(self, request, *args, **kwargs):
         school_id = request.data.get('school')

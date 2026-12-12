@@ -596,13 +596,45 @@ export default function ResultsPage() {
   }, [bulkDialogOpen]);
 
   const sortedBulkStudents = useMemo(() => {
-    return [...bulkStudents].sort((a, b) => {
+    let list = [...bulkStudents];
+    if (bulkForm.subject) {
+      const subObj = subjects.find(s => String(s.id) === String(bulkForm.subject)) || {};
+      const subName = String(subObj.name || '').toLowerCase().trim();
+      const subId = parseInt(bulkForm.subject);
+
+      const isScienceSub = /পদার্থ|physics|রসায়ন|রসায়ন|chemistry|জীব|biology|উচ্চতর\s*গণিত|higher\s*math/i.test(subName);
+      const isCommerceSub = /হিসাব|accounting|ফিন্যান্স|finance|ব্যবসায়|ব্যবসায়|entrepreneurship|উদ্যোগ/i.test(subName);
+      const isArtsSub = /ইতিহাস|history|পৌরনীতি|civics|ভূগোল|geography|অর্থনীতি|economics/i.test(subName);
+
+      if (isScienceSub || isCommerceSub || isArtsSub) {
+        list = list.filter(s => {
+          const sGroup = String(s.student_group || s.group || '').toLowerCase().trim();
+          const optId = parseInt(s.optional_subject?.id || s.optional_subject || 0);
+          const optName = String(s.optional_subject?.name || '').toLowerCase();
+
+          if (optId === subId || (subName && optName.includes(subName))) return true;
+
+          if (isScienceSub) {
+            return sGroup === 'science' || sGroup === '' || sGroup === 'general';
+          }
+          if (isCommerceSub) {
+            return sGroup === 'commerce' || sGroup === 'business' || sGroup === '' || sGroup === 'general';
+          }
+          if (isArtsSub) {
+            return sGroup === 'arts' || sGroup === 'humanities' || sGroup === 'manobik' || sGroup === '' || sGroup === 'general';
+          }
+          return true;
+        });
+      }
+    }
+
+    return list.sort((a, b) => {
       const ar = parseInt(String(a.roll_number || '').replace(/\D/g, ''), 10);
       const br = parseInt(String(b.roll_number || '').replace(/\D/g, ''), 10);
       if (!isNaN(ar) && !isNaN(br) && ar !== br) return ar - br;
       return String(a.roll_number || '').localeCompare(String(b.roll_number || ''), undefined, { numeric: true });
     });
-  }, [bulkStudents]);
+  }, [bulkStudents, bulkForm.subject, subjects]);
   // O(1) student lookup, reused by the result tables below
   const studentsById = useMemo(() => {
     const map = new Map();
@@ -703,7 +735,19 @@ export default function ResultsPage() {
   const [summaryRows, setSummaryRows] = useState([]);
   const [summaryExamType, setSummaryExamType] = useState('annual');
   const [summaryYear, setSummaryYear] = useState(new Date().getFullYear());
+  const [subjectMarkConfigs, setSubjectMarkConfigs] = useState([]);
   const toast = useToast();
+
+  useEffect(() => {
+    if (id) {
+      scopedGet('/api/v1/subject-mark-configs/', id)
+        .then(res => {
+          const cfgs = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+          setSubjectMarkConfigs(cfgs);
+        })
+        .catch(() => setSubjectMarkConfigs([]));
+    }
+  }, [id]);
 
   const loadClasses = useCallback(async () => {
     setLoadingClasses(true);
@@ -1492,6 +1536,42 @@ export default function ResultsPage() {
 
     const s = String(subjectName || '').trim().toLowerCase();
 
+    // 1. DYNAMIC SCHOOL SETTINGS MATCH (SubjectMarkConfig):
+    if (subjectMarkConfigs && subjectMarkConfigs.length > 0) {
+      const canonicalKey = (str) => {
+        const strNorm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        if (strNorm.includes('ict') || strNorm.includes('তথ্য') || strNorm.includes('যোগাযোগ') || strNorm.includes('আইসিটি')) return 'ict';
+        if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('২য়') || strNorm.includes('২য়') || strNorm.includes('2nd') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বিতীয়') || strNorm.includes('দ্বিতীয়'))) return 'bangla_2nd';
+        if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('১ম') || strNorm.includes('1st') || strNorm.includes('first') || strNorm.includes('প্রথম'))) return 'bangla_1st';
+        return strNorm;
+      };
+
+      const targetKey = canonicalKey(s);
+      const matchedCfg = subjectMarkConfigs.find(cfg => {
+        const cfgCat = cfg.category;
+        if (cfgCat && cfgCat !== 'all' && cfgCat !== group) return false;
+        const cfgKey = canonicalKey(cfg.subject_name);
+        return cfgKey === targetKey || (cfgKey.length > 3 && targetKey.includes(cfgKey)) || (targetKey.length > 3 && cfgKey.includes(targetKey));
+      });
+
+      if (matchedCfg) {
+        const full = matchedCfg.full_marks || 100;
+        const w = matchedCfg.written_max != null ? parseFloat(matchedCfg.written_max) : null;
+        const m = matchedCfg.mcq_max != null ? parseFloat(matchedCfg.mcq_max) : null;
+        const p = matchedCfg.practical_max != null ? parseFloat(matchedCfg.practical_max) : null;
+
+        const wVal = w != null && !isNaN(w) ? w : 0;
+        const mVal = m != null && !isNaN(m) ? m : 0;
+        const pVal = p != null && !isNaN(p) ? p : 0;
+
+        if (wVal > 0 || mVal > 0 || pVal > 0) {
+          return { written: wVal, mcq: mVal, practical: pVal };
+        } else if (full) {
+          return { written: full, mcq: 0, practical: 0 };
+        }
+      }
+    }
+
     if (group === 'primary') {
         if (s.includes('অংকন') || s.includes('drawing') || s.includes('চিত্রাংকন')) {
             return { written: 50, mcq: 30, practical: 0 };
@@ -1515,9 +1595,14 @@ export default function ResultsPage() {
         return { written: 100, mcq: 0, practical: 0 };
     }
 
-    // Bangla 2nd detection logic for Class 6-8 (35+15=50)
-    if ((s.includes('বাংলা') || s.includes('bangla')) && (s.includes('২য়') || s.includes('২য়') || s.includes('2nd') || s.includes('second') || s.includes('ii'))) {
+    // Bangla 2nd detection logic for Class 6-8 (Default Board Rule: 35+15=50)
+    if ((s.includes('বাংলা') || s.includes('bangla')) && (s.includes('২য়') || s.includes('২য়') || s.includes('2nd') || s.includes('second') || s.includes('ii') || s.includes('second') || s.includes('ii') || s.includes('দ্বিতীয়') || s.includes('দ্বিতীয়'))) {
         if (group === 'six_to_eight') return { written: 35, mcq: 15, practical: 0 };
+    }
+
+    // ICT detection logic for Class 6-8 (Default Board Rule: 10+15+25)
+    if (s.includes('ict') || s.includes('তথ্য') || s.includes('যোগাযোগ') || s.includes('আইসিটি')) {
+        return group === 'nine_ten' ? { written: 0, mcq: 25, practical: 25 } : { written: 10, mcq: 15, practical: 25 };
     }
 
     // Robust substring matching for Science subjects in 9-10
@@ -1531,7 +1616,7 @@ export default function ResultsPage() {
 
     return SUBJECT_MAXIMA[group][s] || { written: 70, mcq: 30, practical: 0 };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedClass, classes]);
+  }, [selectedClass, classes, subjectMarkConfigs]);
 
   const getMaxForField = useCallback((examObj, field, subjectName, overrideClassId = null) => {
     if (field === 'ca') {
@@ -1553,7 +1638,9 @@ export default function ResultsPage() {
     const e = subjExam || ((examObj && normalizeName(examObj.name) === normalizeName(subjectName)) ? examObj : null);
     if (e) {
       const val = field === 'written' ? parseFloat(e.written_max) : field === 'mcq' ? parseFloat(e.mcq_max) : field === 'practical' ? parseFloat(e.practical_max) : undefined;
-      if (Number.isFinite(val) && val >= 0) return val;
+      // ONLY override defaultVal if examination model explicitely defined > 0 limits!
+      // Often default is 0 for generic exams!
+      if (Number.isFinite(val) && val > 0) return val;
     }
     return defaultVal;
   }, [findSubjectExam, normalizeName, getSubjectMaximaForClass, schoolInfo]);

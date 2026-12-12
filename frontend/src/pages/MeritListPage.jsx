@@ -12,9 +12,46 @@ import { primaryWrittenMax, primarySpecForSubject, isPrimaryClassName } from '..
 import { filterClassroomsByYear, filterSectionsByYear } from '../utils/classroomUtils';
 
 // --- SHARED LOGIC ENGINE (MIRROR OF CLASSRESULTSPAGE) ---
-const getSubjectMaxima = (name, isNT, group = '') => {
+const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
   let lower = String(name || '').toLowerCase();
   const g = String(group || '').toLowerCase();
+  const groupCategory = isNT ? 'nine_ten' : 'six_to_eight';
+
+  // 1. DYNAMIC SCHOOL SETTINGS MATCH (SubjectMarkConfig):
+  if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lower) {
+    const canonicalKey = (str) => {
+      const strNorm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (strNorm.includes('ict') || strNorm.includes('তথ্য') || strNorm.includes('যোগাযোগ') || strNorm.includes('আইসিটি')) return 'ict';
+      if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('২য়') || strNorm.includes('২য়') || strNorm.includes('2nd') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বীতিয়') || strNorm.includes('second') || strNorm.includes('2nd') || strNorm.includes('২য়') || strNorm.includes('দ্বিতীয়') || strNorm.includes('দ্বিতীয়'))) return 'bangla_2nd';
+      if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('১ম') || strNorm.includes('1st') || strNorm.includes('first') || strNorm.includes('প্রথম'))) return 'bangla_1st';
+      return strNorm;
+    };
+
+    const targetKey = canonicalKey(lower);
+    const matchedCfg = subjectMarkConfigs.find(cfg => {
+      const cfgCat = cfg.category;
+      if (cfgCat && cfgCat !== 'all' && cfgCat !== groupCategory) return false;
+      const cfgKey = canonicalKey(cfg.subject_name);
+      return cfgKey === targetKey || (cfgKey.length > 3 && targetKey.includes(cfgKey)) || (targetKey.length > 3 && cfgKey.includes(targetKey));
+    });
+
+    if (matchedCfg) {
+      const full = matchedCfg.full_marks || 100;
+      const w = matchedCfg.written_max != null ? parseFloat(matchedCfg.written_max) : null;
+      const m = matchedCfg.mcq_max != null ? parseFloat(matchedCfg.mcq_max) : null;
+      const p = matchedCfg.practical_max != null ? parseFloat(matchedCfg.practical_max) : null;
+
+      const wVal = w != null && !isNaN(w) ? w : 0;
+      const mVal = m != null && !isNaN(m) ? m : 0;
+      const pVal = p != null && !isNaN(p) ? p : 0;
+
+      if (wVal > 0 || mVal > 0 || pVal > 0) {
+        return { cq: wVal, mcq: mVal, pr: pVal };
+      } else if (full) {
+        return { cq: full, mcq: 0, pr: 0 };
+      }
+    }
+  }
 
   // Handle combined subjects (e.g. Physics/Geography/Accounting)
   if (lower.includes('/') && g) {
@@ -33,13 +70,13 @@ const getSubjectMaxima = (name, isNT, group = '') => {
 
   if (lower.includes('বাংলা') || lower.includes('bangla')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 140, mcq: 60, pr: 0 };
-    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 35, mcq: 15, pr: 0 };
+    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 35, mcq: 15, pr: 0 };
     return { cq: 70, mcq: 30, pr: 0 };
   }
   if (lower.includes('english') || lower.includes('ইংরেজি') || lower.includes('ইংরেজী') || lower.includes('eng')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 200, mcq: 0, pr: 0 };
     if (isNT) return { cq: 100, mcq: 0, pr: 0 };
-    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
+    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 50, mcq: 0, pr: 0 };
     return { cq: 100, mcq: 0, pr: 0 };
   }
   if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ')) {

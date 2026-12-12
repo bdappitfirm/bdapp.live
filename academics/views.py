@@ -586,7 +586,7 @@ class StudentProfileViewSet(CachedListMixin, viewsets.ModelViewSet):
         try:
             sid = get_user_school_id(self.request.user, self.request)
             # Default select_related for details
-            queryset = StudentProfile.objects.select_related('user', 'classroom', 'section', 'school')
+            queryset = StudentProfile.objects.select_related('user', 'classroom', 'section', 'school', 'optional_subject')
             
             # Optimization: If it's a list request, don't fetch family members unless explicitly needed
             # (Family members are heavy to serialize and join)

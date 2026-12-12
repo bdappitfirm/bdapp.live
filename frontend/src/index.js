@@ -8,6 +8,24 @@ import { CssBaseline } from '@mui/material';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
+// Force unregister stale service worker & clear legacy caches once for v13 update
+try {
+  const SW_CLEAR_KEY = 'bdapp_sw_cleared_v13';
+  if (localStorage.getItem(SW_CLEAR_KEY) !== 'true') {
+    localStorage.setItem(SW_CLEAR_KEY, 'true');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then(keys => {
+        keys.forEach(k => caches.delete(k));
+      });
+    }
+  }
+} catch (_) {}
+
 // safeLazy stale-chunk রিলোডের সময় URL-এ যোগ করা cache-buster প্যারামিটারটি
 // সফলভাবে বুট হওয়ার পর সরিয়ে ফেলি, যাতে URL পরিষ্কার থাকে।
 try {

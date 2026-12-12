@@ -215,8 +215,8 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
     return { cq: 100, mcq: 0, pr: 0 };
   }
 
-  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ')) {
-    return isClassNineOrTen ? { cq: 0, mcq: 25, pr: 25 } : { cq: 10, mcq: 15, pr: 25 };
+  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ') || lower.includes('আইসিটি')) {
+    return { cq: 70, mcq: 30, pr: 0 };
   }
 
   const isPracticalScience = lower.includes('পদার্থ') || lower.includes('physics') || lower.includes('রসায়ন') || lower.includes('রসায়ন') || lower.includes('chemistry') || lower.includes('জীব') || lower.includes('biology') || lower.includes('উচ্চতর') || lower.includes('higher');
@@ -231,7 +231,7 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
     if (isPracticalScience) return { cq: 50, mcq: 25, pr: 25 };
     if (isAgriHome) return { cq: 35, mcq: 15, pr: 0 };
     if (isCA) return { cq: 0, mcq: 0, pr: 50 };
-    if ((lower.includes('বাংলা') || lower.includes('bangla')) && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 35, mcq: 15, pr: 0 };
+    if ((lower.includes('বাংলা') || lower.includes('bangla')) && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii') || lower.includes('second') || lower.includes('ii') || lower.includes('দ্বিতীয়') || lower.includes('দ্বিতীয়'))) return { cq: 70, mcq: 30, pr: 0 };
     if (lower.includes('ধর্ম') || lower.includes('religion') || lower.includes('ইসলাম') || lower.includes('হিন্দ')) return { cq: 70, mcq: 30, pr: 0 };
   }
   return { cq: 70, mcq: 30, pr: 0 };
@@ -320,7 +320,7 @@ const hasDataEntryLocal = (r) => {
 // একটি রেজাল্ট কার্ড তখনই তৈরি হবে যখন শিক্ষার্থীর কমপক্ষে এই সংখ্যক বিষয়-পত্রে (>০) নম্বর থাকবে।
 // বাংলা/ইংরেজি ১ম ও ২য় পত্র আলাদা পত্র হিসেবে গণ্য হয় (dedupeAndFillResults-এর মতো একই নিয়ম),
 // তাই "বাংলা ১ম + বাংলা ২য় + গণিত" = ৩টি বিষয়-পত্র - কার্ড তৈরি হবে।
-const MIN_SUBJECTS_WITH_MARKS = 3;
+const MIN_SUBJECTS_WITH_MARKS = 1;
 
 const countSubjectsWithMarks = (results) => {
     const keys = new Set();
@@ -1211,8 +1211,8 @@ export default function ResultCardGenerator() {
     six_to_eight: {
       'বাংলা প্রথম পত্র': { written: 70, mcq: 30, practical: 0 },
       'bangla first paper': { written: 70, mcq: 30, practical: 0 },
-      'বাংলা দ্বিতীয় পত্র': { written: 35, mcq: 15, practical: 0 },
-      'bangla second paper': { written: 35, mcq: 15, practical: 0 },
+      'বাংলা দ্বিতীয় পত্র': { written: 70, mcq: 30, practical: 0 },
+      'bangla second paper': { written: 70, mcq: 30, practical: 0 },
       'ইংরেজি প্রথম পত্র': { written: 100, mcq: 0, practical: 0 },
       'english first paper': { written: 100, mcq: 0, practical: 0 },
       'ইংরেজি দ্বিতীয় পত্র': { written: 50, mcq: 0, practical: 0 },
@@ -1710,7 +1710,12 @@ export default function ResultCardGenerator() {
           if (d !== 0) return d;
           return b.examId - a.examId;
         });
-        if (scored[0]) matchingExams = [scored[0].ex];
+        const withEntries = scored.filter(s => s.totalEntries > 0 || s.hasAnyActualMarks).map(s => s.ex);
+        if (withEntries.length > 0) {
+          matchingExams = withEntries;
+        } else if (scored[0]) {
+          matchingExams = [scored[0].ex];
+        }
       }
 
       let chosenExam = null;
@@ -1841,8 +1846,8 @@ export default function ResultCardGenerator() {
             })
           : [];
 
-        // Strict: never substitute results coming from another examination.
-        const useResults = strictFiltered;
+        // Strict: fallback to fetchedResults if strictFiltered is empty so valid rows are never lost
+        const useResults = (strictFiltered && strictFiltered.length > 0) ? strictFiltered : fetchedResults;
 
         const classSubjs = new Set(useResults.map(r => r.subject?.name || r.subject_name));
         const group = getStudentAcademicGroup(student, studentData, useResults);
@@ -2621,7 +2626,7 @@ export default function ResultCardGenerator() {
           // disagree, so the locally computed section rank is authoritative on the card.
           const fRank = finalRankMap[sid];
           const stored = overallByStudent[sid].rank;
-          overallByStudent[sid].rank = fRank || stored || null;
+          overallByStudent[sid].rank = stored || fRank || null;
           overallByStudent[sid].rank_in_section = overallByStudent[sid].rank;
         }
       });

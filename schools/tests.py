@@ -28,8 +28,18 @@ class SubjectMarkConfigTestCase(TestCase):
             practical_max=25
         )
 
+        SubjectMarkConfig.objects.create(
+            school=self.school_custom,
+            category='nine_ten',
+            subject_name='English 2nd Paper',
+            full_marks=50,
+            written_max=35,
+            mcq_max=15,
+            practical_max=0
+        )
+
     def test_default_school_maxima(self):
-        # Default school: Bangla 2nd and ICT should return default 50 marks distribution
+        # Default school: Bangla 2nd and ICT in 6-8 should return default 50 marks distribution
         b2 = get_subject_maxima('six_to_eight', 'বাংলা দ্বিতীয় পত্র', school_id=self.school_default.id)
         self.assertEqual(sum(b2.values()), 50)
         self.assertEqual(b2.get('written'), 35)
@@ -47,6 +57,12 @@ class SubjectMarkConfigTestCase(TestCase):
         self.assertEqual(sum(b2.values()), 100)
         self.assertEqual(b2.get('written'), 70)
         self.assertEqual(b2.get('mcq'), 30)
+
+        # English 2nd paper in 9-10 configured as 50 marks in custom school
+        e2_bn = get_subject_maxima('nine_ten', 'ইংরেজি দ্বিতীয় পত্র', school_id=self.school_custom.id)
+        self.assertEqual(sum(e2_bn.values()), 50)
+        self.assertEqual(e2_bn.get('written'), 35)
+        self.assertEqual(e2_bn.get('mcq'), 15)
 
         ict = get_subject_maxima('six_to_eight', 'তথ্য ও যোগাযোগ প্রযুক্তি (আইসিটি)', school_id=self.school_custom.id)
         self.assertEqual(sum(ict.values()), 100)

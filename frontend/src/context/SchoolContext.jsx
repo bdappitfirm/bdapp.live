@@ -18,7 +18,16 @@ const SchoolContext = createContext({
 export function SchoolProvider({ children }) {
   const location = useLocation();
   const [schoolId, setSchoolId] = useState(() => localStorage.getItem('currentSchoolId'));
-  const [school, setSchool] = useState(null);
+  const [school, setSchool] = useState(() => {
+    const initId = localStorage.getItem('currentSchoolId');
+    if (!initId) return null;
+    try {
+      const cached = localStorage.getItem(`cached_school_${initId}`);
+      return cached ? JSON.parse(cached) : null;
+    } catch (_) {
+      return null;
+    }
+  });
 
   // Keep localStorage in sync
   useEffect(() => {
@@ -36,10 +45,18 @@ export function SchoolProvider({ children }) {
   // Load school data when schoolId changes
   useEffect(() => {
     if (!schoolId) { setSchool(null); return; }
+    try {
+      const cached = localStorage.getItem(`cached_school_${schoolId}`);
+      if (cached) {
+        setSchool(JSON.parse(cached));
+      }
+    } catch (_) {}
+
     (async () => {
       try {
         const res = await api.get(`/api/schools/${schoolId}/`);
         setSchool(res.data);
+        localStorage.setItem(`cached_school_${schoolId}`, JSON.stringify(res.data));
       } catch (e) {
         // ignore
       }
@@ -51,6 +68,7 @@ export function SchoolProvider({ children }) {
     try {
       const res = await api.get(`/api/schools/${schoolId}/`);
       setSchool(res.data);
+      localStorage.setItem(`cached_school_${schoolId}`, JSON.stringify(res.data));
     } catch (e) {}
   }, [schoolId]);
 
