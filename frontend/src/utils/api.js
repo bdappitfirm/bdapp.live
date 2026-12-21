@@ -329,8 +329,8 @@ api.interceptors.request.use(
     if (method === 'get' && !config._skipCache && !config._forceRefresh) {
       const cacheKey = getCacheKey(config);
       const cached = fastMemoryCache.get(cacheKey);
-      // Fast in-memory cache valid for 3 minutes for instant navigation
-      if (cached && (Date.now() - cached.timestamp < 180000)) {
+      // Fast in-memory cache valid for 5 minutes for instant 0ms navigation
+      if (cached && (Date.now() - cached.timestamp < 300000)) {
         config.adapter = () => Promise.resolve({
           data: cached.data,
           status: 200,

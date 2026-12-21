@@ -73,10 +73,16 @@ def is_effective_admin(user, request=None):
     designation = str(getattr(profile, 'designation', '') or '').strip().lower()
     role = str(getattr(profile, 'role', '') or '').strip().lower()
 
-    is_head = any(x in designation for x in ['headmaster', 'principal', 'প্রধান শিক্ষক', 'head master', 'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান'])
+    is_admin_role = role in ('admin', 'super_admin', 'school_admin', 'moderator', 'admin_staff')
+    is_head = any(x in designation for x in [
+        'headmaster', 'principal', 'প্রধান শিক্ষক', 'head master',
+        'সহকারী প্রধান শিক্ষক', 'সহকারী প্রধান', 'এডমিন', 'অ্যাডমিন',
+        'মডারেটর', 'admin', 'moderator', 'কম্পিউটার ল্যাব', 'ল্যাব অপারেটর'
+    ])
+    is_staff_user = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
 
-    # Role Admin or Super Admin or Headmaster -> Full Admin access!
-    if role in ('admin', 'super_admin') or is_head:
+    # Role Admin or Super Admin or Headmaster / Admin designation -> Full Admin access!
+    if is_admin_role or is_head or is_staff_user:
         # If a specific school is targetted, it MUST match the user's school
         if target_school_id and str(target_school_id) != user_school_id:
             return False

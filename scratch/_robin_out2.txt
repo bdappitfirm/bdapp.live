@@ -1,0 +1,69 @@
+=== Classrooms of school 57 ===
+  classroom id=208 name='ষষ্ঠ শ্রেণি'
+  classroom id=209 name='অষ্টম শ্রেণি'
+  classroom id=210 name='নবম শ্রেণি'
+  classroom id=211 name='দশম শ্রেণি'
+  classroom id=212 name='সপ্তম শ্রেণী'
+  classroom id=469 name='ষষ্ঠ শ্রেণি-২০২৭'
+  classroom id=470 name='অষ্টম শ্রেণি-২০২৭'
+  classroom id=471 name='নবম শ্রেণি-২০২৭'
+  classroom id=472 name='দশম শ্রেণি-২০২৭'
+  classroom id=473 name='সপ্তম শ্রেণী-২০২৭'
+
+=== Sections of school 57 (classroom_id, name) ===
+  section id=197 classroom_id=208 classroom='ষষ্ঠ শ্রেণি' name='ক'
+  section id=457 classroom_id=208 classroom='ষষ্ঠ শ্রেণি' name='খ'
+  section id=518 classroom_id=208 classroom='ষষ্ঠ শ্রেণি' name='গ'
+  section id=198 classroom_id=209 classroom='অষ্টম শ্রেণি' name='ক'
+  section id=462 classroom_id=209 classroom='অষ্টম শ্রেণি' name='খ'
+  section id=463 classroom_id=209 classroom='অষ্টম শ্রেণি' name='গ'
+  section id=199 classroom_id=210 classroom='নবম শ্রেণি' name='বিজ্ঞান'
+  section id=464 classroom_id=210 classroom='নবম শ্রেণি' name='ক'
+  section id=465 classroom_id=210 classroom='নবম শ্রেণি' name='মানবিক'
+  section id=466 classroom_id=210 classroom='নবম শ্রেণি' name='ব্যবসায়'
+  section id=467 classroom_id=210 classroom='নবম শ্রেণি' name='খ'
+  section id=472 classroom_id=210 classroom='নবম শ্রেণি' name='গ'
+  section id=200 classroom_id=211 classroom='দশম শ্রেণি' name='মানবিক'
+  section id=468 classroom_id=211 classroom='দশম শ্রেণি' name='বিজ্ঞান'
+  section id=469 classroom_id=211 classroom='দশম শ্রেণি' name='ব্যবসায়'
+  section id=470 classroom_id=211 classroom='দশম শ্রেণি' name='ক'
+  section id=471 classroom_id=211 classroom='দশম শ্রেণি' name='খ'
+  section id=476 classroom_id=211 classroom='দশম শ্রেণি' name='গ'
+  section id=201 classroom_id=212 classroom='সপ্তম শ্রেণী' name='ক'
+  section id=460 classroom_id=212 classroom='সপ্তম শ্রেণী' name='খ'
+  section id=461 classroom_id=212 classroom='সপ্তম শ্রেণী' name='গ'
+  section id=762 classroom_id=469 classroom='ষষ্ঠ শ্রেণি-২০২৭' name='খ'
+  section id=763 classroom_id=469 classroom='ষষ্ঠ শ্রেণি-২০২৭' name='ক'
+  section id=764 classroom_id=469 classroom='ষষ্ঠ শ্রেণি-২০২৭' name='গ'
+  section id=765 classroom_id=470 classroom='অষ্টম শ্রেণি-২০২৭' name='ক'
+  section id=766 classroom_id=470 classroom='অষ্টম শ্রেণি-২০২৭' name='গ'
+  section id=767 classroom_id=470 classroom='অষ্টম শ্রেণি-২০২৭' name='খ'
+  section id=768 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='খ'
+  section id=769 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='বিজ্ঞান'
+  section id=770 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='মানবিক'
+  section id=771 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='ক'
+  section id=772 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='ব্যবসায়'
+  section id=773 classroom_id=471 classroom='নবম শ্রেণি-২০২৭' name='গ'
+  section id=774 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='গ'
+  section id=775 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='মানবিক'
+  section id=776 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='বিজ্ঞান'
+  section id=777 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='ব্যবসায়'
+  section id=778 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='ক'
+  section id=779 classroom_id=472 classroom='দশম শ্রেণি-২০২৭' name='খ'
+  section id=780 classroom_id=473 classroom='সপ্তম শ্রেণী-২০২৭' name='খ'
+  section id=781 classroom_id=473 classroom='সপ্তম শ্রেণী-২০২৭' name='ক'
+  section id=782 classroom_id=473 classroom='সপ্তম শ্রেণী-২০২৭' name='গ'
+
+=== Subject 375 name='গণিত' school_id=57 ===
+  classrooms = [(208, 'ষষ্ঠ শ্রেণি'), (209, 'অষ্টম শ্রেণি'), (210, 'নবম শ্রেণি'), (211, 'দশম শ্রেণি'), (212, 'সপ্তম শ্রেণী'), (469, 'ষষ্ঠ শ্রেণি-২০২৭'), (470, 'অষ্টম শ্রেণি-২০২৭'), (471, 'নবম শ্রেণি-২০২৭'), (472, 'দশম শ্রেণি-২০২৭'), (473, 'সপ্তম শ্রেণী-২০২৭')]
+  sections   = [(457, 'খ'), (460, 'খ'), (467, 'খ'), (476, 'গ'), (197, 'ক'), (198, 'ক'), (199, 'বিজ্ঞান'), (200, 'মানবিক'), (201, 'ক'), (461, 'গ'), (463, 'গ'), (465, 'মানবিক'), (468, 'বিজ্ঞান'), (469, 'ব্যবসায়'), (470, 'ক'), (471, 'খ'), (518, 'গ'), (462, 'খ'), (464, 'ক'), (466, 'ব্যবসায়'), (472, 'গ'), (762, 'খ'), (763, 'ক'), (764, 'গ'), (765, 'ক'), (766, 'গ'), (767, 'খ'), (768, 'খ'), (769, 'বিজ্ঞান'), (770, 'মানবিক'), (771, 'ক'), (772, 'ব্যবসায়'), (773, 'গ'), (774, 'গ'), (775, 'মানবিক'), (776, 'বিজ্ঞান'), (777, 'ব্যবসায়'), (778, 'ক'), (779, 'খ'), (780, 'খ'), (781, 'ক'), (782, 'গ')]
+  assignments = [(2629, 98192, 212, None), (2630, 98192, 209, None), (2631, 98192, 210, None), (2632, 98192, 211, None), (2061, 6485, 210, None), (2062, 6485, 211, None), (2069, 93916, 208, None), (2117, 93921, 208, 457), (2590, 93739, 212, None), (2058, 93917, 211, None), (2145, 93918, 209, 198), (2146, 93918, 210, 464), (2171, 93920, 209, 463), (2280, 93922, 212, 461), (2281, 93922, 212, 201)]
+
+=== Subject 1306 name='ইংরেজি প্রথম পত্র' school_id=57 ===
+  classrooms = [(208, 'ষষ্ঠ শ্রেণি'), (209, 'অষ্টম শ্রেণি'), (210, 'নবম শ্রেণি'), (211, 'দশম শ্রেণি'), (212, 'সপ্তম শ্রেণী'), (469, 'ষষ্ঠ শ্রেণি-২০২৭'), (470, 'অষ্টম শ্রেণি-২০২৭'), (471, 'নবম শ্রেণি-২০২৭'), (472, 'দশম শ্রেণি-২০২৭'), (473, 'সপ্তম শ্রেণী-২০২৭')]
+  sections   = [(457, 'খ'), (460, 'খ'), (467, 'খ'), (476, 'গ'), (197, 'ক'), (198, 'ক'), (199, 'বিজ্ঞান'), (200, 'মানবিক'), (201, 'ক'), (461, 'গ'), (463, 'গ'), (465, 'মানবিক'), (468, 'বিজ্ঞান'), (469, 'ব্যবসায়'), (470, 'ক'), (471, 'খ'), (518, 'গ'), (462, 'খ'), (464, 'ক'), (466, 'ব্যবসায়'), (472, 'গ'), (762, 'খ'), (763, 'ক'), (764, 'গ'), (765, 'ক'), (766, 'গ'), (767, 'খ'), (768, 'খ'), (769, 'বিজ্ঞান'), (770, 'মানবিক'), (771, 'ক'), (772, 'ব্যবসায়'), (773, 'গ'), (774, 'গ'), (775, 'মানবিক'), (776, 'বিজ্ঞান'), (777, 'ব্যবসায়'), (778, 'ক'), (779, 'খ'), (780, 'খ'), (781, 'ক'), (782, 'গ')]
+  assignments = [(2626, 98192, 212, None), (2627, 98192, 209, None), (2628, 98192, 210, None), (2090, 93926, 210, 464), (2091, 93926, 212, None), (2159, 93925, 208, None), (2077, 93929, 208, None), (2108, 93928, 211, 470), (2109, 93928, 209, 463)]
+
+=== Simulate SubjectViewSet queryset for classroom=212 (সপ্তম শ্রেণী) ===
+  after classroom filter: [(375, 'গণিত'), (376, 'বিজ্ঞান'), (377, 'বাংলাদেশ ও বিশ্বপরিচয়'), (378, 'ইসলাম ও নৈতিক শিক্ষা'), (379, 'তথ্য ও যোগাযোগ প্রযুক্তি'), (776, 'শারীরিক শিক্ষা ও স্বাস্থ্য'), (777, 'ক্যারিয়ার শিক্ষা'), (780, 'কৃষি শিক্ষা'), (791, 'গার্হস্থ্য বিজ্ঞান'), (1304, 'বাংলা প্রথম পত্র'), (1305, 'বাংলা দ্বিতীয় পত্র'), (1306, 'ইংরেজি প্রথম পত্র'), (1307, 'ইংরেজি দ্বিতীয় পত্র'), (1308, 'স্বাস্থ্য সুরক্ষা'), (1309, 'জীবন ও জীবিকা'), (1310, 'শিল্প ও সংস্কৃতি'), (1610, 'আরবি'), (1776, 'সংস্কৃতি')]
+  after teacher filter  : [(375, 'গণিত'), (1306, 'ইংরেজি প্রথম পত্র')]

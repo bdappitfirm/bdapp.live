@@ -37,14 +37,17 @@ const getSubjectMaxima = (name, isNT, group = '') => {
 
   if (lower.includes('বাংলা') || lower.includes('bangla')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 140, mcq: 60, pr: 0 };
-    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
-    if (!isNT) return { cq: 100, mcq: 30, pr: 0 };
+    // ৬-৮: দুই পত্র একসাথে (১ম+২য়) — ১৫০ পূর্ণমান
+    if (!isNT && (lower.includes('১ম+২য়') || lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 105, mcq: 45, pr: 0 };
+    if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 35, mcq: 15, pr: 0 };
     return { cq: 70, mcq: 30, pr: 0 };
   }
 
   if (lower.includes('english') || lower.includes('ইংরেজি') || lower.includes('ইংরেজী') || lower.includes('eng')) {
     if (isNT && (lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 200, mcq: 0, pr: 0 };
     if (isNT) return { cq: 100, mcq: 0, pr: 0 };
+    // ৬-৮: দুই পত্র একসাথে (১ম+২য়) — ১৫০ পূর্ণমান
+    if (!isNT && (lower.includes('১ম+২য়') || lower.includes('১ম+২য়') || lower.includes('1st+2nd'))) return { cq: 150, mcq: 0, pr: 0 };
     if (!isNT && (lower.includes('২য়') || lower.includes('২য়') || lower.includes('2nd') || lower.includes('second') || lower.includes('ii'))) return { cq: 50, mcq: 0, pr: 0 };
     return { cq: 100, mcq: 0, pr: 0 };
   }

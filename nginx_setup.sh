@@ -92,6 +92,21 @@ server {
         add_header Cache-Control "public";
     }
 
+    # Font files handling with correct MIME types and CORS
+    location ~* \.(eot|ttf|woff|woff2|otf)$ {
+        add_header Access-Control-Allow-Origin "*";
+        expires 30d;
+        add_header Cache-Control "public, no-transform";
+        types {
+            font/ttf ttf;
+            font/otf otf;
+            application/font-woff woff;
+            application/font-woff2 woff2;
+            application/x-font-ttf ttf;
+            application/x-font-opentype otf;
+        }
+    }
+
     # Django Server-Rendered Endpoints:
     location = / {
         include proxy_params;

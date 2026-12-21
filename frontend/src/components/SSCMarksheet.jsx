@@ -83,6 +83,11 @@ export default function SSCMarksheet({ studentData, results, overallResult, exam
         const p = parseFloat(r.practical_marks) || 0;
         const hasMarks = tot > 0 || w > 0 || m > 0 || p > 0;
 
+        const isAssigned = (optId && sid === optId) || (optName && (sname === optName || sname.includes(optName) || optName.includes(sname)));
+        if (optId || optName) {
+            return isAssigned;
+        }
+
         const isHM = sname.includes('উচ্চতর') || sname.includes('higher');
         const isAgri = sname.includes('কৃষি') || sname.includes('agriculture') || sname.includes('গার্হস্থ্য') || sname.includes('home science');
 
@@ -90,7 +95,6 @@ export default function SSCMarksheet({ studentData, results, overallResult, exam
             return hasMarks || !isSciGroup;
         }
         if (isHM) {
-            const isAssigned = (optId && sid === optId) || (optName && (sname === optName || sname.includes(optName)));
             if (!isSciGroup && !isAssigned) return false;
             return isSciGroup || hasMarks;
         }
@@ -127,8 +131,9 @@ export default function SSCMarksheet({ studentData, results, overallResult, exam
         }
 
         if (primary) {
+            const unchosen = optCandidates.filter(r => r !== primary);
             return {
-                main: mainList,
+                main: [...mainList, ...unchosen],
                 optional: [primary],
                 coCurricular: validResults.filter(r => isCoCurricular(r.subject?.name || r.subject_name))
             };

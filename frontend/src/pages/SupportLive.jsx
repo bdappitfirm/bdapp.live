@@ -1,10 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Typography, Button, Paper, Alert, Stack, Divider, List, ListItem, ListItemText } from '@mui/material';
+import { Box, Typography, Button, Paper, Alert, Stack, Divider, List, ListItem, ListItemText, TextField } from '@mui/material';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import CallEndIcon from '@mui/icons-material/CallEnd';
 import CallIcon from '@mui/icons-material/Call';
+import KeyIcon from '@mui/icons-material/Key';
+import SecurityIcon from '@mui/icons-material/Security';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { saveTokens } from '../utils/auth';
 import api from '../utils/api';
 
 const isSupportAgentUser = (u) => {
@@ -42,6 +46,85 @@ export default function SupportLive() {
   const [queue, setQueue] = useState([]);
   const [busy, setBusy] = useState(false);
   const [meetingActive, setMeetingActive] = useState(false);
+
+  const [supportPin, setSupportPin] = useState('');
+  const [inputPin, setInputPin] = useState('');
+  const [inputUsername, setInputUsername] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleGeneratePin = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.post('/api/users/support/generate-pin/');
+      if (res.data?.support_pin) {
+        setSupportPin(res.data.support_pin);
+      } else {
+        setError('সাপোর্ট পিন জেনারেট করা যায়নি।');
+      }
+    } catch (e) {
+      console.error('Failed to generate support pin:', e);
+      setError('সাপোর্ট পিন পাওয়া যায়নি। ইন্টারনেট বা লগইন স্ট্যাটাস চেক করুন।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImpersonateByPin = async () => {
+    if (!inputPin.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.post('/api/users/support/impersonate/', { support_pin: inputPin.trim() });
+      if (res.data?.access) {
+        localStorage.removeItem('cached_user_profile');
+        sessionStorage.removeItem('lastPath');
+        localStorage.setItem('is_impersonated', 'true');
+        saveTokens(res.data.access, res.data.refresh);
+
+        const targetSchoolId = res.data.school_id || res.data.profile?.school?.id || res.data.profile?.school;
+        if (targetSchoolId) {
+          localStorage.setItem('currentSchoolId', targetSchoolId);
+          window.location.href = `/school/${targetSchoolId}`;
+        } else {
+          window.location.href = '/';
+        }
+      }
+    } catch (e) {
+      console.error('Failed to impersonate by pin:', e);
+      setError(e.response?.data?.error || 'ভুল বা মেয়াদোত্তীর্ণ সাপোর্ট পিন।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImpersonateByUsername = async () => {
+    if (!inputUsername.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.post('/api/users/support/impersonate/', { username: inputUsername.trim() });
+      if (res.data?.access) {
+        localStorage.removeItem('cached_user_profile');
+        sessionStorage.removeItem('lastPath');
+        localStorage.setItem('is_impersonated', 'true');
+        saveTokens(res.data.access, res.data.refresh);
+
+        const targetSchoolId = res.data.school_id || res.data.profile?.school?.id || res.data.profile?.school;
+        if (targetSchoolId) {
+          localStorage.setItem('currentSchoolId', targetSchoolId);
+          window.location.href = `/school/${targetSchoolId}`;
+        } else {
+          window.location.href = '/';
+        }
+      }
+    } catch (e) {
+      console.error('Failed to impersonate by username:', e);
+      setError(e.response?.data?.error || 'ইউজার পাওয়া যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const jitsiContainerRef = useRef(null);
   const jitsiApiRef = useRef(null);
@@ -378,6 +461,107 @@ export default function SupportLive() {
           </Typography>
         )}
       </Paper>
+
+      {/* 1. Support PIN Section (Available for All Users) */}
+      <Paper elevation={2} sx={{ p: 3, borderRadius: 2, mb: 3, background: 'linear-gradient(135deg, #e3f2fd 0%, #ffffff 100%)', border: '1px solid #90caf9' }}>
+        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0d47a1', display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+          <KeyIcon /> রিমোট অ্যাসিস্ট্যান্স সাপোর্ট পিন (Support PIN)
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          কোম্পানির প্রতিনিধি আপনার সমস্যার সমাধানের জন্য পিন চাইলে নিচের বাটনে ক্লিক করে ৬-ডিজিটের পিনটি শেয়ার করুন।
+        </Typography>
+
+        {!supportPin ? (
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={<KeyIcon />}
+            onClick={handleGeneratePin}
+            disabled={busy}
+            sx={{ borderRadius: 2, fontWeight: 700, px: 3, py: 1 }}
+          >
+            সহায়তা পিন পান (Get Support PIN)
+          </Button>
+        ) : (
+          <Box sx={{ p: 2, bgcolor: '#ffffff', borderRadius: 2, border: '2px dashed #1976d2', display: 'inline-block' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}>
+              আপনার সক্রিয় সাপোর্ট পিন (১৫ মিনিট কার্যকর):
+            </Typography>
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: 4, color: '#d32f2f' }}>
+                {supportPin}
+              </Typography>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<ContentCopyIcon />}
+                onClick={() => {
+                  navigator.clipboard.writeText(supportPin);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+              >
+                {copied ? 'কপি হয়েছে!' : 'কপি করুন'}
+              </Button>
+            </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+              * প্রতিনিধি এই পিন দিয়ে আপনার অ্যাকাউন্টে রিমোট প্রবেশ করে সরাসরি সমস্যা ঠিক করতে পারবেন।
+            </Typography>
+          </Box>
+        )}
+      </Paper>
+
+      {/* 2. Admin Remote Access Box (Only visible to Support Agents / Admins) */}
+      {isSupportAgent && (
+        <Paper elevation={2} sx={{ p: 3, borderRadius: 2, mb: 3, background: 'linear-gradient(135deg, #fff3e0 0%, #ffffff 100%)', border: '1px solid #ffcc80' }}>
+          <Typography variant="h6" sx={{ fontWeight: 800, color: '#e65100', display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <SecurityIcon /> অ্যাডমিন রিমোট এক্সেস (Remote Impersonation)
+          </Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+            ইউজারের দেওয়া ৬-ডিজিটের সাপোর্ট পিন অথবা ইউজারনেম দিয়ে সরাসরি ইউজারের একাউন্টে রিমোট প্রবেশ করুন।
+          </Typography>
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" sx={{ mb: 2 }}>
+            <TextField
+              label="সাপোর্ট পিন (যেমন: 584920)"
+              size="small"
+              value={inputPin}
+              onChange={(e) => setInputPin(e.target.value)}
+              sx={{ minWidth: 240, bgcolor: '#ffffff' }}
+            />
+            <Button
+              variant="contained"
+              color="warning"
+              onClick={handleImpersonateByPin}
+              disabled={busy || !inputPin.trim()}
+              sx={{ fontWeight: 700, px: 3, py: 1 }}
+            >
+              পিন দিয়ে এক্সেস নিন
+            </Button>
+          </Stack>
+
+          <Divider sx={{ my: 1.5 }} />
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
+            <TextField
+              label="ইউজারনেম (Username)"
+              size="small"
+              value={inputUsername}
+              onChange={(e) => setInputUsername(e.target.value)}
+              sx={{ minWidth: 240, bgcolor: '#ffffff' }}
+            />
+            <Button
+              variant="outlined"
+              color="warning"
+              onClick={handleImpersonateByUsername}
+              disabled={busy || !inputUsername.trim()}
+              sx={{ fontWeight: 700, px: 3, py: 1 }}
+            >
+              ইউজারনেম দিয়ে এক্সেস নিন
+            </Button>
+          </Stack>
+        </Paper>
+      )}
 
       {isSupportAgent && (
         <Paper elevation={1} sx={{ p: 2.5, borderRadius: 2, mb: 3 }}>

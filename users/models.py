@@ -1,7 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from schools.models import School
-from .image_utils import resize_image, create_thumbnail
+from .image_utils import process_profile_photo, create_thumbnail, resize_image
 
 
 class User(AbstractUser):
@@ -32,9 +32,12 @@ class User(AbstractUser):
 
         if is_new_photo and self.photo:
             try:
-                # Resize original to max 800x800
-                resize_image(self.photo, size=(800, 800))
-                # Create thumbnail 150x150
+                # Remove background, apply Sky Blue BG (#87CEEB), resize to 400x400 & compress down to 15-30 KB
+                process_profile_photo(self.photo, size=(400, 400), quality=75, apply_sky_blue=True)
+                # Save updated photo path to database
+                super().save(update_fields=['photo'])
+
+                # Create thumbnail 150x150 (~5 KB)
                 thumb_content = create_thumbnail(self.photo, size=(150, 150))
                 if thumb_content:
                     import os

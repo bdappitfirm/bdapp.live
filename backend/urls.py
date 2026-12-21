@@ -63,9 +63,9 @@ urlpatterns = [
 
 # React serve (ONLY when build exists)
 if not settings.DEBUG:
-    # Use re_path with negative lookahead to exclude root, api, admin, whatsapp-sender, portal-admin, school-admin, website, media, static
+    # Use re_path with negative lookahead to exclude root, api, admin, whatsapp-sender, portal-admin, school-admin, school, website, media, static
     urlpatterns += [
-        re_path(r'^(?!api|admin|whatsapp-sender|portal-admin|school-admin|website|media|static|$).*$', TemplateView.as_view(template_name="index.html")),
+        re_path(r'^(?!api|admin|whatsapp-sender|portal-admin|school-admin|school|website|media|static|$).*$', TemplateView.as_view(template_name="index.html")),
     ]
 else:
     # In debug, show the root JSON view only for the exact root path

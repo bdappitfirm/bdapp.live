@@ -1,0 +1,7766 @@
+{
+ "school": 57,
+ "classroom": 212,
+ "section": 460,
+ "exam": 1715,
+ "class_name": "সপ্তম শ্রেণী",
+ "class_subjects": [
+  {
+   "id": 1610,
+   "name": "আরবি"
+  },
+  {
+   "id": 378,
+   "name": "ইসলাম ও নৈতিক শিক্ষা"
+  },
+  {
+   "id": 375,
+   "name": "গণিত"
+  },
+  {
+   "id": 376,
+   "name": "বিজ্ঞান"
+  },
+  {
+   "id": 377,
+   "name": "বাংলাদেশ ও বিশ্বপরিচয়"
+  },
+  {
+   "id": 379,
+   "name": "তথ্য ও যোগাযোগ প্রযুক্তি"
+  },
+  {
+   "id": 776,
+   "name": "শারীরিক শিক্ষা ও স্বাস্থ্য"
+  },
+  {
+   "id": 777,
+   "name": "ক্যারিয়ার শিক্ষা"
+  },
+  {
+   "id": 780,
+   "name": "কৃষি শিক্ষা"
+  },
+  {
+   "id": 791,
+   "name": "গার্হস্থ্য বিজ্ঞান"
+  },
+  {
+   "id": 1304,
+   "name": "বাংলা প্রথম পত্র"
+  },
+  {
+   "id": 1305,
+   "name": "বাংলা দ্বিতীয় পত্র"
+  },
+  {
+   "id": 1306,
+   "name": "ইংরেজি প্রথম পত্র"
+  },
+  {
+   "id": 1307,
+   "name": "ইংরেজি দ্বিতীয় পত্র"
+  },
+  {
+   "id": 1308,
+   "name": "স্বাস্থ্য সুরক্ষা"
+  },
+  {
+   "id": 1309,
+   "name": "জীবন ও জীবিকা"
+  },
+  {
+   "id": 1310,
+   "name": "শিল্প ও সংস্কৃতি"
+  },
+  {
+   "id": 1776,
+   "name": "সংস্কৃতি"
+  }
+ ],
+ "configs": [
+  {
+   "id": 4,
+   "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+   "category": "nine_ten",
+   "full_marks": 100,
+   "written_max": 70,
+   "mcq_max": 30,
+   "practical_max": null
+  },
+  {
+   "id": 2,
+   "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+   "category": "six_to_eight",
+   "full_marks": 100,
+   "written_max": 100,
+   "mcq_max": null,
+   "practical_max": null
+  },
+  {
+   "id": 3,
+   "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+   "category": "six_to_eight",
+   "full_marks": 100,
+   "written_max": 70,
+   "mcq_max": 30,
+   "practical_max": 0
+  },
+  {
+   "id": 1,
+   "subject_name": "বাংলা দ্বিতীয় পত্র",
+   "category": "six_to_eight",
+   "full_marks": 100,
+   "written_max": 70,
+   "mcq_max": 30,
+   "practical_max": 0
+  }
+ ],
+ "students": [
+  {
+   "id": 9048,
+   "roll": "1",
+   "group": "",
+   "rows": [
+    {
+     "id": 58490,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "60.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 88.6
+    },
+    {
+     "id": 55255,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "68.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 102.0
+    },
+    {
+     "id": 65709,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "60.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 116.0
+    },
+    {
+     "id": 62772,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "66.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 65926,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "57.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 108.0
+    },
+    {
+     "id": 55310,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "25.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "8.00",
+     "total_obtained": 53.0
+    },
+    {
+     "id": 54348,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.5
+    },
+    {
+     "id": 54403,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "50.00",
+     "hw_marks": "",
+     "total_obtained": 90.0
+    },
+    {
+     "id": 56743,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "95.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "47.00",
+     "hw_marks": "10.00",
+     "total_obtained": 95.3
+    },
+    {
+     "id": 58221,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "93.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 123.0
+    },
+    {
+     "id": 73001,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 70.0
+    },
+    {
+     "id": 68397,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9057,
+   "roll": "10",
+   "group": "",
+   "rows": [
+    {
+     "id": 58499,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "38.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 63.5
+    },
+    {
+     "id": 55264,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "49.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 48.0
+    },
+    {
+     "id": 65718,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "50.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 62781,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "48.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 53.0
+    },
+    {
+     "id": 65935,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "47.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 55319,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54357,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "45.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 54412,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "68.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.9
+    },
+    {
+     "id": 56752,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "77.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.3
+    },
+    {
+     "id": 58230,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "80.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 114.0
+    },
+    {
+     "id": 73007,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 68406,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9058,
+   "roll": "11",
+   "group": "",
+   "rows": [
+    {
+     "id": 58500,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "30.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "9.00",
+     "total_obtained": 49.3
+    },
+    {
+     "id": 55265,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "46.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 65719,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "52.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "14.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 62782,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "47.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 65936,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "27.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 55320,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54358,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 82.4
+    },
+    {
+     "id": 54413,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.5
+    },
+    {
+     "id": 56753,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "58.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.6
+    },
+    {
+     "id": 58231,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "50.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "47.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.0
+    },
+    {
+     "id": 73008,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "9.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 68407,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9059,
+   "roll": "12",
+   "group": "",
+   "rows": [
+    {
+     "id": 58501,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "46.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "9.00",
+     "total_obtained": 65.6
+    },
+    {
+     "id": 55266,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "46.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 65720,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "57.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 62783,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "53.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 65937,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "32.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.0
+    },
+    {
+     "id": 55321,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54359,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "50.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.5
+    },
+    {
+     "id": 54414,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 96.1
+    },
+    {
+     "id": 56754,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "65.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.9
+    },
+    {
+     "id": 58232,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "60.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "47.00",
+     "hw_marks": "10.00",
+     "total_obtained": 99.0
+    },
+    {
+     "id": 73009,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 61.0
+    },
+    {
+     "id": 68408,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9060,
+   "roll": "13",
+   "group": "",
+   "rows": [
+    {
+     "id": 58502,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "38.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "8.00",
+     "total_obtained": 59.2
+    },
+    {
+     "id": 55267,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "42.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 41.0
+    },
+    {
+     "id": 65721,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "41.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 62784,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "50.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 65938,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "49.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.0
+    },
+    {
+     "id": 55322,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54360,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "41.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.5
+    },
+    {
+     "id": 54415,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 96.8
+    },
+    {
+     "id": 56755,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "59.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.3
+    },
+    {
+     "id": 58233,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "45.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.0
+    },
+    {
+     "id": 73010,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 68409,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9061,
+   "roll": "14",
+   "group": "",
+   "rows": [
+    {
+     "id": 58503,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "25.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 43.5
+    },
+    {
+     "id": 55268,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "35.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 40.0
+    },
+    {
+     "id": 65722,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "52.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.0
+    },
+    {
+     "id": 62785,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "53.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 65939,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "46.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 55323,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54361,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "48.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.9
+    },
+    {
+     "id": 54416,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 96.3
+    },
+    {
+     "id": 56756,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "65.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.5
+    },
+    {
+     "id": 58234,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "43.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 85.0
+    },
+    {
+     "id": 73011,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 68410,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9062,
+   "roll": "15",
+   "group": "",
+   "rows": [
+    {
+     "id": 58504,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "28.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "9.00",
+     "total_obtained": 45.7
+    },
+    {
+     "id": 55269,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "30.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65723,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "52.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.0
+    },
+    {
+     "id": 62786,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "50.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 51.0
+    },
+    {
+     "id": 65940,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "47.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.0
+    },
+    {
+     "id": 55324,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54362,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "41.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.5
+    },
+    {
+     "id": 54417,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 96.3
+    },
+    {
+     "id": 56757,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "63.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "28.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.3
+    },
+    {
+     "id": 58235,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "52.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.0
+    },
+    {
+     "id": 73012,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "65.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 68411,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9063,
+   "roll": "16",
+   "group": "",
+   "rows": [
+    {
+     "id": 58505,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "12.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "8.00",
+     "total_obtained": 33.7
+    },
+    {
+     "id": 55270,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "33.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 65724,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "39.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 76.0
+    },
+    {
+     "id": 62787,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "29.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 65941,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "30.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 71.0
+    },
+    {
+     "id": 55325,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54363,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "34.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.2
+    },
+    {
+     "id": 54418,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "65.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 89.3
+    },
+    {
+     "id": 56758,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "61.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.3
+    },
+    {
+     "id": 58236,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "54.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.0
+    },
+    {
+     "id": 73013,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 68412,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9064,
+   "roll": "17",
+   "group": "",
+   "rows": [
+    {
+     "id": 58506,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "46.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 55271,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "32.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 65725,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "41.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 71.0
+    },
+    {
+     "id": 62788,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "48.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 65942,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "34.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 55326,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54364,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "41.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.8
+    },
+    {
+     "id": 54419,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 89.0
+    },
+    {
+     "id": 56759,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "43.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.3
+    },
+    {
+     "id": 58237,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "24.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.0
+    },
+    {
+     "id": 73014,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 49.0
+    },
+    {
+     "id": 68413,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9065,
+   "roll": "18",
+   "group": "",
+   "rows": [
+    {
+     "id": 58507,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "14.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "8.00",
+     "total_obtained": 36.1
+    },
+    {
+     "id": 55272,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "29.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 30.0
+    },
+    {
+     "id": 65726,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "45.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "10.00",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 62789,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "42.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 47.0
+    },
+    {
+     "id": 65943,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "38.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.0
+    },
+    {
+     "id": 55327,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54365,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "52.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 79.4
+    },
+    {
+     "id": 54420,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "62.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 56760,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "36.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 44.0
+    },
+    {
+     "id": 58238,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "36.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 73015,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "66.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 68414,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9066,
+   "roll": "19",
+   "group": "",
+   "rows": [
+    {
+     "id": 58508,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "53.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "9.00",
+     "total_obtained": 71.4
+    },
+    {
+     "id": 55273,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "24.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 26.0
+    },
+    {
+     "id": 65727,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "46.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 72.0
+    },
+    {
+     "id": 62790,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "39.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 44.0
+    },
+    {
+     "id": 65944,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "43.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 55328,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54366,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "49.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.3
+    },
+    {
+     "id": 54421,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.9
+    },
+    {
+     "id": 56761,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "51.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.5
+    },
+    {
+     "id": 58239,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "58.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 96.0
+    },
+    {
+     "id": 73016,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 68415,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9049,
+   "roll": "2",
+   "group": "",
+   "rows": [
+    {
+     "id": 58491,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "47.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.7
+    },
+    {
+     "id": 55256,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "47.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 65710,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "57.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "10.00",
+     "total_obtained": 86.0
+    },
+    {
+     "id": 62773,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "55.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 103.0
+    },
+    {
+     "id": 65927,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "44.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 100.0
+    },
+    {
+     "id": 55311,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54349,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "56.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.3
+    },
+    {
+     "id": 54404,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.0
+    },
+    {
+     "id": 56744,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "87.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 88.5
+    },
+    {
+     "id": 58222,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "53.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.0
+    },
+    {
+     "id": 80703,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68398,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "70.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 58.8
+    }
+   ]
+  },
+  {
+   "id": 9067,
+   "roll": "20",
+   "group": "",
+   "rows": [
+    {
+     "id": 58509,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "26.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "8.00",
+     "total_obtained": 50.4
+    },
+    {
+     "id": 55274,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "64.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 65728,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "45.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.0
+    },
+    {
+     "id": 62791,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "36.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 65945,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "37.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 55329,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54367,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "39.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 68.4
+    },
+    {
+     "id": 54422,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "64.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 87.9
+    },
+    {
+     "id": 56762,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "40.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 50.4
+    },
+    {
+     "id": 58240,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "42.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 73017,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68416,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9068,
+   "roll": "21",
+   "group": "",
+   "rows": [
+    {
+     "id": 58510,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "12.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "8.00",
+     "total_obtained": 37.9
+    },
+    {
+     "id": 55275,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "16.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 22.0
+    },
+    {
+     "id": 65729,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "23.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 61.0
+    },
+    {
+     "id": 62792,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "23.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 31.0
+    },
+    {
+     "id": 65946,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "33.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 55330,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54368,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "31.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 54423,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "44.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 56763,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "52.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "36.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.8
+    },
+    {
+     "id": 58241,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "25.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 71.0
+    },
+    {
+     "id": 73018,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "52.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 68417,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9069,
+   "roll": "22",
+   "group": "",
+   "rows": [
+    {
+     "id": 58511,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "4.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "36.00",
+     "hw_marks": "10.00",
+     "total_obtained": 38.4
+    },
+    {
+     "id": 55276,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "36.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 65730,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "35.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "14.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.0
+    },
+    {
+     "id": 62793,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "40.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 86.0
+    },
+    {
+     "id": 65947,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "27.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.0
+    },
+    {
+     "id": 55331,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54369,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "41.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 71.4
+    },
+    {
+     "id": 54424,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.4
+    },
+    {
+     "id": 56764,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "54.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.2
+    },
+    {
+     "id": 58242,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 80706,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68418,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "50.00",
+     "mcq_marks": "2.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.4
+    }
+   ]
+  },
+  {
+   "id": 9070,
+   "roll": "23",
+   "group": "",
+   "rows": [
+    {
+     "id": 58512,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "8.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "8.00",
+     "total_obtained": 30.9
+    },
+    {
+     "id": 55277,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "44.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 41.0
+    },
+    {
+     "id": 65731,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "45.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 85.0
+    },
+    {
+     "id": 62794,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "43.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.0
+    },
+    {
+     "id": 65948,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "38.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 55332,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54370,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "59.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.1
+    },
+    {
+     "id": 54425,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "64.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "47.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.4
+    },
+    {
+     "id": 56765,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "71.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.3
+    },
+    {
+     "id": 58243,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "59.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 88.0
+    },
+    {
+     "id": 80707,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68419,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "60.00",
+     "mcq_marks": "5.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 45.5
+    }
+   ]
+  },
+  {
+   "id": 9071,
+   "roll": "24",
+   "group": "",
+   "rows": [
+    {
+     "id": 58513,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "16.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "8.00",
+     "total_obtained": 40.4
+    },
+    {
+     "id": 55278,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "34.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65732,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "47.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "14.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 62795,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "25.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 65949,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "27.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 72.0
+    },
+    {
+     "id": 55333,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54371,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "46.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.7
+    },
+    {
+     "id": 54426,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "60.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 88.1
+    },
+    {
+     "id": 56766,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "37.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 48.7
+    },
+    {
+     "id": 58244,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "22.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.0
+    },
+    {
+     "id": 73019,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "61.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 68420,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9072,
+   "roll": "25",
+   "group": "",
+   "rows": [
+    {
+     "id": 58514,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "24.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "8.00",
+     "total_obtained": 48.1
+    },
+    {
+     "id": 55279,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "64.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 65733,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "23.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 62796,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "29.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 65950,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "34.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 79.0
+    },
+    {
+     "id": 55334,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54372,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "39.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 68.8
+    },
+    {
+     "id": 54427,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "54.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 79.6
+    },
+    {
+     "id": 56767,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "38.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 48.6
+    },
+    {
+     "id": 58245,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "28.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.0
+    },
+    {
+     "id": 73020,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "64.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 45.0
+    },
+    {
+     "id": 68421,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9073,
+   "roll": "26",
+   "group": "",
+   "rows": [
+    {
+     "id": 58515,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "30.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "9.00",
+     "total_obtained": 53.3
+    },
+    {
+     "id": 55280,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "37.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 65734,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "34.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.0
+    },
+    {
+     "id": 62797,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "35.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 65951,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "40.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 55335,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54373,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "39.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.5
+    },
+    {
+     "id": 54428,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "68.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 89.3
+    },
+    {
+     "id": 56768,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 71.7
+    },
+    {
+     "id": 58246,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "37.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 73021,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 68422,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9074,
+   "roll": "27",
+   "group": "",
+   "rows": [
+    {
+     "id": 58516,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "27.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "7.00",
+     "total_obtained": 50.9
+    },
+    {
+     "id": 55281,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "35.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 65735,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "32.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 62798,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "40.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 82.0
+    },
+    {
+     "id": 65952,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "32.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 55336,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54374,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "40.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 64.4
+    },
+    {
+     "id": 54429,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.7
+    },
+    {
+     "id": 56769,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "38.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 50.2
+    },
+    {
+     "id": 58247,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "34.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 76.0
+    },
+    {
+     "id": 80708,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68423,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "60.00",
+     "mcq_marks": "7.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.9
+    }
+   ]
+  },
+  {
+   "id": 9075,
+   "roll": "28",
+   "group": "",
+   "rows": [
+    {
+     "id": 58517,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "12.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "8.00",
+     "total_obtained": 41.1
+    },
+    {
+     "id": 55282,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "34.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 65736,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "24.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "12.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.0
+    },
+    {
+     "id": 62799,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "40.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 86.0
+    },
+    {
+     "id": 65953,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "28.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "16.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 55337,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54375,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "44.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.7
+    },
+    {
+     "id": 54430,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "52.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 76.1
+    },
+    {
+     "id": 56770,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "48.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 56.4
+    },
+    {
+     "id": 58248,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "26.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.0
+    },
+    {
+     "id": 80709,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68424,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "60.00",
+     "mcq_marks": "4.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 44.8
+    }
+   ]
+  },
+  {
+   "id": 9076,
+   "roll": "29",
+   "group": "",
+   "rows": [
+    {
+     "id": 58518,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "23.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "8.00",
+     "total_obtained": 44.3
+    },
+    {
+     "id": 55283,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "30.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 29.0
+    },
+    {
+     "id": 65737,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "39.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "10.00",
+     "hw_marks": "10.00",
+     "total_obtained": 61.0
+    },
+    {
+     "id": 62800,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "25.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65954,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "33.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "16.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.0
+    },
+    {
+     "id": 55338,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54376,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "37.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 68.4
+    },
+    {
+     "id": 54431,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.0
+    },
+    {
+     "id": 56771,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "21.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 31.5
+    },
+    {
+     "id": 58249,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "20.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 59.0
+    },
+    {
+     "id": 73022,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 42.0
+    },
+    {
+     "id": 68425,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9050,
+   "roll": "3",
+   "group": "",
+   "rows": [
+    {
+     "id": 58492,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "55.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "0.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.3
+    },
+    {
+     "id": 55257,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "56.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.0
+    },
+    {
+     "id": 65711,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "55.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 62774,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "64.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 65928,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "37.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 81.0
+    },
+    {
+     "id": 55312,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54350,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "54.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.9
+    },
+    {
+     "id": 54405,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.7
+    },
+    {
+     "id": 56745,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "85.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 85.5
+    },
+    {
+     "id": 58223,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "66.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 104.0
+    },
+    {
+     "id": 73002,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 68399,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9077,
+   "roll": "30",
+   "group": "",
+   "rows": [
+    {
+     "id": 58519,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "12.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "7.00",
+     "total_obtained": 29.0
+    },
+    {
+     "id": 55284,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "30.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 29.0
+    },
+    {
+     "id": 65738,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "24.00",
+     "mcq_marks": "27.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 59.0
+    },
+    {
+     "id": 62801,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "41.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 65955,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "36.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.0
+    },
+    {
+     "id": 55339,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54377,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "59.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.6
+    },
+    {
+     "id": 54432,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.8
+    },
+    {
+     "id": 56772,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "44.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 47.6
+    },
+    {
+     "id": 58250,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "18.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 73023,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "65.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 68426,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9078,
+   "roll": "31",
+   "group": "",
+   "rows": [
+    {
+     "id": 58520,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "7.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "7.00",
+     "total_obtained": 27.7
+    },
+    {
+     "id": 55285,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "29.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65739,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "42.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 62802,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "32.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 65956,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "39.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.0
+    },
+    {
+     "id": 55340,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54378,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "45.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.4
+    },
+    {
+     "id": 54433,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "56.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 79.0
+    },
+    {
+     "id": 56773,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "44.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 50.4
+    },
+    {
+     "id": 58251,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "15.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 61.0
+    },
+    {
+     "id": 73024,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 68427,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9079,
+   "roll": "32",
+   "group": "",
+   "rows": [
+    {
+     "id": 58521,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "24.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "9.00",
+     "total_obtained": 43.9
+    },
+    {
+     "id": 55286,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "32.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 65740,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "47.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 62803,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "37.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 41.0
+    },
+    {
+     "id": 65957,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "32.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.0
+    },
+    {
+     "id": 55341,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54379,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 81.7
+    },
+    {
+     "id": 54434,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.1
+    },
+    {
+     "id": 56774,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "10.00",
+     "total_obtained": 41.1
+    },
+    {
+     "id": 58252,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "18.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 73025,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 68428,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9080,
+   "roll": "33",
+   "group": "",
+   "rows": [
+    {
+     "id": 58522,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "10.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "11.00",
+     "hw_marks": "6.00",
+     "total_obtained": 27.9
+    },
+    {
+     "id": 55287,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "21.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 20.0
+    },
+    {
+     "id": 65741,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "11.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.0
+    },
+    {
+     "id": 62804,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "19.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65958,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "31.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 55342,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54380,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "36.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.6
+    },
+    {
+     "id": 54435,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "45.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "36.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.6
+    },
+    {
+     "id": 56775,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "37.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 45.1
+    },
+    {
+     "id": 58253,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "23.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 73026,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "61.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 68429,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9081,
+   "roll": "34",
+   "group": "",
+   "rows": [
+    {
+     "id": 58523,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "2.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 27.1
+    },
+    {
+     "id": 55288,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "34.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65742,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "39.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.0
+    },
+    {
+     "id": 62805,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "30.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 65959,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "29.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.0
+    },
+    {
+     "id": 55343,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54381,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "46.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.4
+    },
+    {
+     "id": 54436,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "66.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.5
+    },
+    {
+     "id": 56776,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "20.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "16.00",
+     "hw_marks": "10.00",
+     "total_obtained": 30.4
+    },
+    {
+     "id": 58254,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "13.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.0
+    },
+    {
+     "id": 73027,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "7.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 54.0
+    },
+    {
+     "id": 68430,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9082,
+   "roll": "35",
+   "group": "",
+   "rows": [
+    {
+     "id": 58524,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "0.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "14.00",
+     "hw_marks": "10.00",
+     "total_obtained": 26.1
+    },
+    {
+     "id": 55289,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "27.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 26.0
+    },
+    {
+     "id": 65743,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "32.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 64.0
+    },
+    {
+     "id": 62806,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "30.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 65960,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "29.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 59.0
+    },
+    {
+     "id": 55344,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54382,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "35.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.5
+    },
+    {
+     "id": 54437,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "36.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.1
+    },
+    {
+     "id": 56777,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "16.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 28.0
+    },
+    {
+     "id": 58255,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "9.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 41.0
+    },
+    {
+     "id": 73028,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "68.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 48.0
+    },
+    {
+     "id": 68431,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9083,
+   "roll": "36",
+   "group": "",
+   "rows": [
+    {
+     "id": 58525,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "25.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "9.00",
+     "total_obtained": 43.6
+    },
+    {
+     "id": 55290,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "26.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65744,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "30.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "28.00",
+     "hw_marks": "",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 62807,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "41.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 47.0
+    },
+    {
+     "id": 65961,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "37.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 79.0
+    },
+    {
+     "id": 55345,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54383,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "51.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.3
+    },
+    {
+     "id": 54438,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "60.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.3
+    },
+    {
+     "id": 56778,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "25.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 39.5
+    },
+    {
+     "id": 58256,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "22.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.0
+    },
+    {
+     "id": 73029,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "57.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 40.0
+    },
+    {
+     "id": 68432,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9084,
+   "roll": "37",
+   "group": "",
+   "rows": [
+    {
+     "id": 58526,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "36.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 60.1
+    },
+    {
+     "id": 55291,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "43.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 40.0
+    },
+    {
+     "id": 65745,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "51.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "",
+     "total_obtained": 77.0
+    },
+    {
+     "id": 62808,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "43.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 48.0
+    },
+    {
+     "id": 65962,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "43.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 91.0
+    },
+    {
+     "id": 55346,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54384,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "53.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 81.7
+    },
+    {
+     "id": 54439,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "65.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.3
+    },
+    {
+     "id": 56779,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 64.7
+    },
+    {
+     "id": 58257,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.0
+    },
+    {
+     "id": 73030,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "62.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 68433,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 8202,
+   "roll": "38",
+   "group": "",
+   "rows": [
+    {
+     "id": 58527,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "4.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "9.00",
+     "total_obtained": 22.4
+    },
+    {
+     "id": 55292,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "39.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 65746,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "34.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 62809,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "38.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 44.0
+    },
+    {
+     "id": 65963,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "43.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 42.0
+    },
+    {
+     "id": 55347,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54385,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "43.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 72.7
+    },
+    {
+     "id": 54440,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "50.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.3
+    },
+    {
+     "id": 56780,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "47.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 54.9
+    },
+    {
+     "id": 58258,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "26.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 68.0
+    },
+    {
+     "id": 73031,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "5.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 68434,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9085,
+   "roll": "39",
+   "group": "",
+   "rows": [
+    {
+     "id": 58528,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "4.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "6.00",
+     "total_obtained": 25.5
+    },
+    {
+     "id": 55293,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "46.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 65747,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "31.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.0
+    },
+    {
+     "id": 62810,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "29.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 65964,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "36.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 55348,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54386,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "43.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.8
+    },
+    {
+     "id": 54441,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "56.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.0
+    },
+    {
+     "id": 56781,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 46.7
+    },
+    {
+     "id": 58259,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "21.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.0
+    },
+    {
+     "id": 73032,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "5.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 68435,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9051,
+   "roll": "4",
+   "group": "",
+   "rows": [
+    {
+     "id": 58493,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "48.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 76.0
+    },
+    {
+     "id": 55258,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "67.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "10.00",
+     "total_obtained": 75.0
+    },
+    {
+     "id": 65712,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "59.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 109.0
+    },
+    {
+     "id": 62775,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "61.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 65929,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "54.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 108.0
+    },
+    {
+     "id": 55313,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54351,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "65.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 94.7
+    },
+    {
+     "id": 54406,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "50.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.2
+    },
+    {
+     "id": 56746,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "89.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.7
+    },
+    {
+     "id": 58224,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "87.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 119.0
+    },
+    {
+     "id": 73003,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "65.00",
+     "mcq_marks": "30.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 68400,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9086,
+   "roll": "40",
+   "group": "",
+   "rows": [
+    {
+     "id": 58529,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "2.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "11.00",
+     "hw_marks": "8.00",
+     "total_obtained": 22.2
+    },
+    {
+     "id": 55294,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "26.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 26.0
+    },
+    {
+     "id": 65748,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "34.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "8.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.0
+    },
+    {
+     "id": 62811,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "33.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 65965,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "31.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 62.0
+    },
+    {
+     "id": 55349,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54387,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "38.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.0
+    },
+    {
+     "id": 54442,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "63.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.6
+    },
+    {
+     "id": 56782,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "19.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "28.00",
+     "hw_marks": "10.00",
+     "total_obtained": 34.5
+    },
+    {
+     "id": 58260,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "23.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 73033,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "70.00",
+     "mcq_marks": "4.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 68436,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9087,
+   "roll": "41",
+   "group": "",
+   "rows": [
+    {
+     "id": 58530,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "7.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "6.00",
+     "total_obtained": 26.2
+    },
+    {
+     "id": 55295,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "28.00",
+     "mcq_marks": "9.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 26.0
+    },
+    {
+     "id": 65749,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "51.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 62812,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "43.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 41.0
+    },
+    {
+     "id": 65966,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "49.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.0
+    },
+    {
+     "id": 55350,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54388,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "67.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.6
+    },
+    {
+     "id": 54443,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "68.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.6
+    },
+    {
+     "id": 56783,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "36.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 42.4
+    },
+    {
+     "id": 58261,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "20.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 69.0
+    },
+    {
+     "id": 73034,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "57.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 40.0
+    },
+    {
+     "id": 68437,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9088,
+   "roll": "42",
+   "group": "",
+   "rows": [
+    {
+     "id": 58531,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "9.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 34.7
+    },
+    {
+     "id": 55296,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "23.00",
+     "mcq_marks": "6.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 20.0
+    },
+    {
+     "id": 65750,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "35.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "12.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 62813,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "41.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 85.0
+    },
+    {
+     "id": 65967,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "31.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.0
+    },
+    {
+     "id": 55351,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54389,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "40.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "42.00",
+     "hw_marks": "10.00",
+     "total_obtained": 64.6
+    },
+    {
+     "id": 54444,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "53.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 75.1
+    },
+    {
+     "id": 56784,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "28.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 40.0
+    },
+    {
+     "id": 58262,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "12.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 80710,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68438,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "60.00",
+     "mcq_marks": "3.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 44.1
+    }
+   ]
+  },
+  {
+   "id": 9089,
+   "roll": "43",
+   "group": "",
+   "rows": [
+    {
+     "id": 58532,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 55297,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 65751,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 62814,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 65968,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 55352,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54390,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "0.00",
+     "mcq_marks": "0.00",
+     "practical_marks": "",
+     "ca_marks": "0.00",
+     "hw_marks": "0.00",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54445,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "0.00",
+     "mcq_marks": "0.00",
+     "practical_marks": "",
+     "ca_marks": "0.00",
+     "hw_marks": "0.00",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 56785,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 23.1
+    },
+    {
+     "id": 58263,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "0.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "0.00",
+     "hw_marks": "0.00",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 80711,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68439,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9090,
+   "roll": "44",
+   "group": "",
+   "rows": [
+    {
+     "id": 58533,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "4.00",
+     "mcq_marks": "5.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "6.00",
+     "total_obtained": 19.1
+    },
+    {
+     "id": 55298,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "27.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 28.0
+    },
+    {
+     "id": 65752,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "27.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "10.00",
+     "hw_marks": "10.00",
+     "total_obtained": 47.0
+    },
+    {
+     "id": 62815,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "29.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 65969,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "23.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 55353,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54391,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "44.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.6
+    },
+    {
+     "id": 54446,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "48.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.0
+    },
+    {
+     "id": 56786,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "26.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "28.00",
+     "hw_marks": "10.00",
+     "total_obtained": 39.4
+    },
+    {
+     "id": 58264,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "19.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 73035,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "65.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 68440,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9091,
+   "roll": "45",
+   "group": "",
+   "rows": [
+    {
+     "id": 58534,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "8.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "9.00",
+     "total_obtained": 28.6
+    },
+    {
+     "id": 55299,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "21.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65753,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "23.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "10.00",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 62816,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "30.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 31.0
+    },
+    {
+     "id": 65970,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "23.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.0
+    },
+    {
+     "id": 55354,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54392,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "30.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 55.6
+    },
+    {
+     "id": 54447,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "48.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.0
+    },
+    {
+     "id": 56787,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 43.1
+    },
+    {
+     "id": 58265,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "13.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 73036,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "53.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 68441,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9092,
+   "roll": "46",
+   "group": "",
+   "rows": [
+    {
+     "id": 58535,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "11.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "8.00",
+     "total_obtained": 33.9
+    },
+    {
+     "id": 55300,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "28.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 27.0
+    },
+    {
+     "id": 65754,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "24.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 62817,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "41.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 65971,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "23.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "28.00",
+     "hw_marks": "10.00",
+     "total_obtained": 63.0
+    },
+    {
+     "id": 55355,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54393,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "37.00",
+     "mcq_marks": "9.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 57.4
+    },
+    {
+     "id": 54448,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "48.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 70.9
+    },
+    {
+     "id": 56788,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "28.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "34.00",
+     "hw_marks": "10.00",
+     "total_obtained": 43.2
+    },
+    {
+     "id": 58266,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "16.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 65.0
+    },
+    {
+     "id": 73037,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "54.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 68442,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9093,
+   "roll": "47",
+   "group": "",
+   "rows": [
+    {
+     "id": 58536,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "8.00",
+     "total_obtained": 13.2
+    },
+    {
+     "id": 55301,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 65755,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 28.0
+    },
+    {
+     "id": 62818,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "10.00",
+     "total_obtained": 10.0
+    },
+    {
+     "id": 65972,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 55356,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54394,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "0.00",
+     "mcq_marks": "0.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 22.8
+    },
+    {
+     "id": 54449,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "0.00",
+     "mcq_marks": "0.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 25.6
+    },
+    {
+     "id": 56789,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "16.00",
+     "hw_marks": "10.00",
+     "total_obtained": 16.4
+    },
+    {
+     "id": 58267,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 80712,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68443,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9094,
+   "roll": "48",
+   "group": "",
+   "rows": [
+    {
+     "id": 58537,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "24.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "6.00",
+     "total_obtained": 37.3
+    },
+    {
+     "id": 55302,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "26.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 25.0
+    },
+    {
+     "id": 65756,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "26.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "10.00",
+     "total_obtained": 47.0
+    },
+    {
+     "id": 62819,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "33.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65973,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "20.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 55357,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54395,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "26.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.4
+    },
+    {
+     "id": 54450,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "47.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 73.8
+    },
+    {
+     "id": 56790,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "27.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "15.00",
+     "hw_marks": "10.00",
+     "total_obtained": 34.9
+    },
+    {
+     "id": 58268,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "18.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 73038,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "63.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 44.0
+    },
+    {
+     "id": 68444,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9095,
+   "roll": "49",
+   "group": "",
+   "rows": [
+    {
+     "id": 58538,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "3.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "14.00",
+     "hw_marks": "8.00",
+     "total_obtained": 23.4
+    },
+    {
+     "id": 55303,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "12.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 17.0
+    },
+    {
+     "id": 65757,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "14.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "8.00",
+     "hw_marks": "10.00",
+     "total_obtained": 38.0
+    },
+    {
+     "id": 62820,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "30.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 65974,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "29.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "10.00",
+     "total_obtained": 49.0
+    },
+    {
+     "id": 55358,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54396,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "29.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 54.1
+    },
+    {
+     "id": 54451,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "51.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 66.2
+    },
+    {
+     "id": 56791,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "18.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 32.2
+    },
+    {
+     "id": 58269,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "10.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "26.00",
+     "hw_marks": "10.00",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 73039,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "49.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 34.0
+    },
+    {
+     "id": 68445,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9052,
+   "roll": "5",
+   "group": "",
+   "rows": [
+    {
+     "id": 58494,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "28.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 56.3
+    },
+    {
+     "id": 55259,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "58.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "10.00",
+     "total_obtained": 60.0
+    },
+    {
+     "id": 65713,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "50.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 76.0
+    },
+    {
+     "id": 62776,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "54.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 65930,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "46.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 91.0
+    },
+    {
+     "id": 55314,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54352,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "63.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 90.1
+    },
+    {
+     "id": 54407,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "50.00",
+     "hw_marks": "10.00",
+     "total_obtained": 99.3
+    },
+    {
+     "id": 56747,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "77.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 78.7
+    },
+    {
+     "id": 58225,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "81.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 113.0
+    },
+    {
+     "id": 73004,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "65.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 64.0
+    },
+    {
+     "id": 68401,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9096,
+   "roll": "50",
+   "group": "",
+   "rows": [
+    {
+     "id": 58539,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "2.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "7.00",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 55304,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "18.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 20.0
+    },
+    {
+     "id": 65758,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "19.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "10.00",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 62821,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "24.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 26.0
+    },
+    {
+     "id": 65975,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "18.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "23.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.0
+    },
+    {
+     "id": 55359,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54397,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "32.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.2
+    },
+    {
+     "id": 54452,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "56.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 74.0
+    },
+    {
+     "id": 56792,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "11.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 22.9
+    },
+    {
+     "id": 58270,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "6.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "35.00",
+     "hw_marks": "10.00",
+     "total_obtained": 49.0
+    },
+    {
+     "id": 73040,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "36.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 25.0
+    },
+    {
+     "id": 68446,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9097,
+   "roll": "51",
+   "group": "",
+   "rows": [
+    {
+     "id": 58540,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "4.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "15.00",
+     "hw_marks": "6.00",
+     "total_obtained": 23.9
+    },
+    {
+     "id": 55305,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "14.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 15.0
+    },
+    {
+     "id": 65759,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "12.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.0
+    },
+    {
+     "id": 62822,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "18.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65976,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "10.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "21.00",
+     "hw_marks": "10.00",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 55360,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54398,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "27.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "39.00",
+     "hw_marks": "10.00",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 54453,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "28.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.9
+    },
+    {
+     "id": 56793,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "13.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "10.00",
+     "total_obtained": 26.3
+    },
+    {
+     "id": 58271,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "12.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 50.0
+    },
+    {
+     "id": 73041,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "53.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 68447,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9098,
+   "roll": "52",
+   "group": "",
+   "rows": [
+    {
+     "id": 58541,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "2.00",
+     "mcq_marks": "10.00",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 23.6
+    },
+    {
+     "id": 55306,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "16.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 20.0
+    },
+    {
+     "id": 65760,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "10.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "12.00",
+     "hw_marks": "10.00",
+     "total_obtained": 37.0
+    },
+    {
+     "id": 62823,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "34.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 65977,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "23.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "15.00",
+     "hw_marks": "10.00",
+     "total_obtained": 49.0
+    },
+    {
+     "id": 55361,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54399,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "32.00",
+     "mcq_marks": "9.00",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.1
+    },
+    {
+     "id": 54454,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "42.00",
+     "mcq_marks": "6.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.4
+    },
+    {
+     "id": 56794,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "20.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "15.00",
+     "hw_marks": "10.00",
+     "total_obtained": 30.0
+    },
+    {
+     "id": 58272,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "7.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 45.0
+    },
+    {
+     "id": 73042,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "50.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 35.0
+    },
+    {
+     "id": 68448,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 8203,
+   "roll": "53",
+   "group": "",
+   "rows": [
+    {
+     "id": 58542,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "14.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "6.00",
+     "total_obtained": 33.1
+    },
+    {
+     "id": 55307,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "21.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65761,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "24.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 30.0
+    },
+    {
+     "id": 62824,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "16.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 29.0
+    },
+    {
+     "id": 65978,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "23.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 61.0
+    },
+    {
+     "id": 55362,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54400,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "22.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 50.8
+    },
+    {
+     "id": 54455,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "38.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.3
+    },
+    {
+     "id": 56795,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "9.00",
+     "hw_marks": "10.00",
+     "total_obtained": 36.7
+    },
+    {
+     "id": 58273,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "12.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "30.00",
+     "hw_marks": "10.00",
+     "total_obtained": 48.0
+    },
+    {
+     "id": 73043,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "47.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 33.0
+    },
+    {
+     "id": 68449,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9100,
+   "roll": "54",
+   "group": "",
+   "rows": [
+    {
+     "id": 58543,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "12.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "18.00",
+     "hw_marks": "6.00",
+     "total_obtained": 29.3
+    },
+    {
+     "id": 55308,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "19.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 21.0
+    },
+    {
+     "id": 65762,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "10.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "17.00",
+     "hw_marks": "10.00",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 62825,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "10.00",
+     "mcq_marks": "19.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 20.0
+    },
+    {
+     "id": 65979,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "18.00",
+     "mcq_marks": "12.00",
+     "practical_marks": "",
+     "ca_marks": "27.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 55363,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54401,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "18.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 51.2
+    },
+    {
+     "id": 54456,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "47.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "36.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.8
+    },
+    {
+     "id": 56796,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "33.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "13.00",
+     "hw_marks": "10.00",
+     "total_obtained": 38.3
+    },
+    {
+     "id": 58274,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "6.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "25.00",
+     "hw_marks": "10.00",
+     "total_obtained": 39.0
+    },
+    {
+     "id": 73044,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "44.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 31.0
+    },
+    {
+     "id": 68450,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9101,
+   "roll": "55",
+   "group": "",
+   "rows": [
+    {
+     "id": 58544,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "0.00",
+     "mcq_marks": "11.00",
+     "practical_marks": "",
+     "ca_marks": "11.00",
+     "hw_marks": "8.00",
+     "total_obtained": 20.1
+    },
+    {
+     "id": 55309,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "19.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 22.0
+    },
+    {
+     "id": 65763,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "23.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "10.00",
+     "hw_marks": "10.00",
+     "total_obtained": 47.0
+    },
+    {
+     "id": 62826,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "21.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 24.0
+    },
+    {
+     "id": 65980,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "21.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "24.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 55364,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54402,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "23.00",
+     "mcq_marks": "8.00",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 44.9
+    },
+    {
+     "id": 54457,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "50.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.9
+    },
+    {
+     "id": 56797,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "20.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "22.00",
+     "hw_marks": "10.00",
+     "total_obtained": 32.8
+    },
+    {
+     "id": 58275,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "22.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "33.00",
+     "hw_marks": "10.00",
+     "total_obtained": 58.0
+    },
+    {
+     "id": 73045,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "51.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 36.0
+    },
+    {
+     "id": 68451,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9053,
+   "roll": "6",
+   "group": "",
+   "rows": [
+    {
+     "id": 58495,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "25.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 57.0
+    },
+    {
+     "id": 55260,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "57.00",
+     "mcq_marks": "18.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 52.0
+    },
+    {
+     "id": 65714,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "51.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "19.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.0
+    },
+    {
+     "id": 62777,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "52.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 107.0
+    },
+    {
+     "id": 65931,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "45.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "36.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.0
+    },
+    {
+     "id": 55315,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54353,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "57.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.1
+    },
+    {
+     "id": 54408,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 94.9
+    },
+    {
+     "id": 56748,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "83.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "41.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.5
+    },
+    {
+     "id": 58226,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "54.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.0
+    },
+    {
+     "id": 80704,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68402,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "70.00",
+     "mcq_marks": "6.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 53.2
+    }
+   ]
+  },
+  {
+   "id": 9054,
+   "roll": "7",
+   "group": "",
+   "rows": [
+    {
+     "id": 58496,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "23.00",
+     "mcq_marks": "14.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 53.5
+    },
+    {
+     "id": 55261,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "45.00",
+     "mcq_marks": "17.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 43.0
+    },
+    {
+     "id": 65715,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "52.00",
+     "mcq_marks": "24.00",
+     "practical_marks": "",
+     "ca_marks": "20.00",
+     "hw_marks": "10.00",
+     "total_obtained": 83.0
+    },
+    {
+     "id": 62778,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "56.00",
+     "mcq_marks": "25.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 112.0
+    },
+    {
+     "id": 65932,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "47.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 95.0
+    },
+    {
+     "id": 55316,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54354,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "53.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 87.0
+    },
+    {
+     "id": 54409,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "48.00",
+     "hw_marks": "10.00",
+     "total_obtained": 98.5
+    },
+    {
+     "id": 56749,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "78.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 80.6
+    },
+    {
+     "id": 58227,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "55.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 94.0
+    },
+    {
+     "id": 80705,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 68403,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "70.00",
+     "mcq_marks": "13.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 58.1
+    }
+   ]
+  },
+  {
+   "id": 9055,
+   "roll": "8",
+   "group": "",
+   "rows": [
+    {
+     "id": 58497,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "44.00",
+     "mcq_marks": "15.00",
+     "practical_marks": "",
+     "ca_marks": "40.00",
+     "hw_marks": "10.00",
+     "total_obtained": 67.3
+    },
+    {
+     "id": 55262,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "43.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 46.0
+    },
+    {
+     "id": 65716,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "60.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "16.00",
+     "hw_marks": "10.00",
+     "total_obtained": 84.0
+    },
+    {
+     "id": 62779,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "55.00",
+     "mcq_marks": "29.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 59.0
+    },
+    {
+     "id": 65933,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "50.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "31.00",
+     "hw_marks": "10.00",
+     "total_obtained": 92.0
+    },
+    {
+     "id": 55317,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54355,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "51.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "44.00",
+     "hw_marks": "10.00",
+     "total_obtained": 81.5
+    },
+    {
+     "id": 54410,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "68.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "45.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.8
+    },
+    {
+     "id": 56750,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "86.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 88.6
+    },
+    {
+     "id": 58228,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "64.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "43.00",
+     "hw_marks": "10.00",
+     "total_obtained": 98.0
+    },
+    {
+     "id": 73005,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "16.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 53.0
+    },
+    {
+     "id": 68404,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  },
+  {
+   "id": 9056,
+   "roll": "9",
+   "group": "",
+   "rows": [
+    {
+     "id": 58498,
+     "subject_id": 375,
+     "subject_name": "গণিত",
+     "written_marks": "53.00",
+     "mcq_marks": "22.00",
+     "practical_marks": "",
+     "ca_marks": "37.00",
+     "hw_marks": "10.00",
+     "total_obtained": 77.3
+    },
+    {
+     "id": 55263,
+     "subject_id": 376,
+     "subject_name": "বিজ্ঞান",
+     "written_marks": "48.00",
+     "mcq_marks": "21.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 48.0
+    },
+    {
+     "id": 65717,
+     "subject_id": 377,
+     "subject_name": "বাংলাদেশ ও বিশ্বপরিচয়",
+     "written_marks": "51.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "32.00",
+     "hw_marks": "10.00",
+     "total_obtained": 97.0
+    },
+    {
+     "id": 62780,
+     "subject_id": 378,
+     "subject_name": "ইসলাম ও নৈতিক শিক্ষা",
+     "written_marks": "50.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 55.0
+    },
+    {
+     "id": 65934,
+     "subject_id": 379,
+     "subject_name": "তথ্য ও যোগাযোগ প্রযুক্তি",
+     "written_marks": "42.00",
+     "mcq_marks": "23.00",
+     "practical_marks": "",
+     "ca_marks": "29.00",
+     "hw_marks": "10.00",
+     "total_obtained": 85.0
+    },
+    {
+     "id": 55318,
+     "subject_id": 776,
+     "subject_name": "শারীরিক শিক্ষা ও স্বাস্থ্য",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    },
+    {
+     "id": 54356,
+     "subject_id": 1304,
+     "subject_name": "বাংলা প্রথম পত্র",
+     "written_marks": "59.00",
+     "mcq_marks": "26.00",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 87.9
+    },
+    {
+     "id": 54411,
+     "subject_id": 1305,
+     "subject_name": "বাংলা দ্বিতীয় পত্র",
+     "written_marks": "70.00",
+     "mcq_marks": "28.00",
+     "practical_marks": "",
+     "ca_marks": "49.00",
+     "hw_marks": "10.00",
+     "total_obtained": 98.2
+    },
+    {
+     "id": 56751,
+     "subject_id": 1306,
+     "subject_name": "ইংরেজি প্রথম পত্র",
+     "written_marks": "93.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "47.00",
+     "hw_marks": "10.00",
+     "total_obtained": 93.9
+    },
+    {
+     "id": 58229,
+     "subject_id": 1307,
+     "subject_name": "ইংরেজি দ্বিতীয় পত্র",
+     "written_marks": "80.00",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "46.00",
+     "hw_marks": "10.00",
+     "total_obtained": 112.0
+    },
+    {
+     "id": 73006,
+     "subject_id": 1610,
+     "subject_name": "আরবি",
+     "written_marks": "60.00",
+     "mcq_marks": "20.00",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 56.0
+    },
+    {
+     "id": 68405,
+     "subject_id": 1776,
+     "subject_name": "সংস্কৃতি",
+     "written_marks": "",
+     "mcq_marks": "",
+     "practical_marks": "",
+     "ca_marks": "",
+     "hw_marks": "",
+     "total_obtained": 0.0
+    }
+   ]
+  }
+ ]
+}

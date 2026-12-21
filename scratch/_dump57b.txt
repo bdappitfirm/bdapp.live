@@ -1,0 +1,59 @@
+﻿Section: 197 ক classroom= 208 ষষ্ঠ শ্রেণি
+Exam 1714 বার্ষিক পরীক্ষা annual classroom= 208 school= 57
+Students in section 197: 83
+Result rows for section 197: 913
+
+--- duplicate (student, subject) check ---
+students with duplicate subject rows: 0
+
+Student 8263 roll=1 মোঃ নওশাদ কাজী
+    'আরবি'                             w=70.00 m=13.00 p=None ca=None hw=None tot=58.00 grade=B passed=True
+    'ইংরেজি দ্বিতীয় পত্র'             w=91.00 m=30.00 p=None ca=45.00 hw=10.00 tot=113.00 grade=A+ passed=True
+    'ইংরেজি প্রথম পত্র'                w=94.00 m=None p=None ca=50.00 hw=10.00 tot=96.00 grade=A+ passed=True
+    'ইসলাম ও নৈতিক শিক্ষা'             w=70.00 m=13.00 p=None ca=None hw=None tot=58.00 grade=B passed=True
+    'গণিত'                             w=62.00 m=23.00 p=None ca=41.00 hw=10.00 tot=86.00 grade=A+ passed=True
+    'তথ্য ও যোগাযোগ প্রযুক্তি'         w=62.00 m=28.00 p=None ca=33.00 hw=10.00 tot=86.00 grade=A+ passed=True
+    'বাংলা দ্বিতীয় পত্র'              w=62.00 m=18.00 p=None ca=45.00 hw=10.00 tot=84.00 grade=A+ passed=True
+    'বাংলা প্রথম পত্র'                 w=46.00 m=18.00 p=None ca=47.00 hw=10.00 tot=74.00 grade=A passed=True
+    'বাংলাদেশ ও বিশ্বপরিচয়'           w=62.00 m=24.00 p=None ca=None hw=None tot=60.00 grade=A- passed=True
+    'বিজ্ঞান'                          w=60.00 m=30.00 p=None ca=46.00 hw=10.00 tot=91.00 grade=A+ passed=True
+    'সংস্কৃতি'                         w=None m=None p=None ca=None hw=None tot=0.00 grade=AB passed=False
+
+Student 8264 roll=2 নাজমুল খান
+    'আরবি'                             w=70.00 m=None p=None ca=None hw=None tot=49.00 grade=C passed=True
+    'ইংরেজি দ্বিতীয় পত্র'             w=57.00 m=15.00 p=None ca=27.00 hw=10.00 tot=71.00 grade=A passed=True
+    'ইংরেজি প্রথম পত্র'                w=89.00 m=None p=None ca=44.00 hw=10.00 tot=90.00 grade=A+ passed=True
+    'ইসলাম ও নৈতিক শিক্ষা'             w=70.00 m=None p=None ca=None hw=None tot=49.00 grade=C passed=True
+    'গণিত'                             w=43.00 m=12.00 p=None ca=30.00 hw=10.00 tot=61.00 grade=A- passed=True
+    'তথ্য ও যোগাযোগ প্রযুক্তি'         w=31.00 m=19.00 p=None ca=23.00 hw=10.00 tot=54.00 grade=B passed=True
+    'বাংলা দ্বিতীয় পত্র'              w=39.00 m=16.00 p=None ca=35.00 hw=10.00 tot=63.00 grade=A- passed=True
+    'বাংলা প্রথম পত্র'                 w=46.00 m=17.00 p=None ca=31.00 hw=10.00 tot=66.00 grade=A- passed=True
+    'বাংলাদেশ ও বিশ্বপরিচয়'           w=65.00 m=25.00 p=None ca=None hw=None tot=63.00 grade=A- passed=True
+    'বিজ্ঞান'                          w=33.00 m=15.00 p=None ca=25.00 hw=10.00 tot=54.00 grade=B passed=True
+    'সংস্কৃতি'                         w=None m=None p=None ca=None hw=None tot=0.00 grade=AB passed=False
+
+Student 8266 roll=4 মোঃ মাজিদ রহমান মিয়াজী
+    'আরবি'                             w=61.00 m=None p=None ca=None hw=None tot=43.00 grade=C passed=True
+    'ইংরেজি দ্বিতীয় পত্র'             w=90.00 m=26.00 p=None ca=42.00 hw=10.00 tot=108.00 grade=A+ passed=True
+    'ইংরেজি প্রথম পত্র'                w=91.00 m=None p=None ca=50.00 hw=10.00 tot=94.00 grade=A+ passed=True
+    'ইসলাম ও নৈতিক শিক্ষা'             w=61.00 m=None p=None ca=None hw=None tot=43.00 grade=C passed=True
+    'গণিত'                             w=46.00 m=13.00 p=None ca=34.00 hw=10.00 tot=65.00 grade=A- passed=True
+    'তথ্য ও যোগাযোগ প্রযুক্তি'         w=55.00 m=27.00 p=None ca=22.00 hw=10.00 tot=76.00 grade=A passed=True
+    'বাংলা দ্বিতীয় পত্র'              w=33.00 m=14.00 p=None ca=44.00 hw=10.00 tot=61.00 grade=A- passed=True
+    'বাংলা প্রথম পত্র'                 w=35.00 m=16.00 p=None ca=25.00 hw=10.00 tot=56.00 grade=B passed=True
+    'বাংলাদেশ ও বিশ্বপরিচয়'           w=34.00 m=25.00 p=None ca=None hw=None tot=41.00 grade=C passed=True
+    'বিজ্ঞান'                          w=56.00 m=26.00 p=None ca=44.00 hw=10.00 tot=85.00 grade=A+ passed=True
+    'সংস্কৃতি'                         w=None m=None p=None ca=None hw=None tot=0.00 grade=AB passed=False
+
+Student 8269 roll=7 মোস্তাকীম শেখ তারিফ
+    'আরবি'                             w=70.00 m=1.00 p=None ca=None hw=None tot=50.00 grade=B passed=True
+    'ইংরেজি দ্বিতীয় পত্র'             w=74.00 m=21.00 p=None ca=30.00 hw=10.00 tot=89.00 grade=A+ passed=True
+    'ইংরেজি প্রথম পত্র'                w=89.00 m=None p=None ca=50.00 hw=10.00 tot=92.00 grade=A+ passed=True
+    'ইসলাম ও নৈতিক শিক্ষা'             w=70.00 m=1.00 p=None ca=None hw=None tot=50.00 grade=B passed=True
+    'গণিত'                             w=60.00 m=23.00 p=None ca=41.00 hw=10.00 tot=84.00 grade=A+ passed=True
+    'তথ্য ও যোগাযোগ প্রযুক্তি'         w=62.00 m=20.00 p=None ca=27.00 hw=10.00 tot=78.00 grade=A passed=True
+    'বাংলা দ্বিতীয় পত্র'              w=54.00 m=23.00 p=None ca=42.00 hw=10.00 tot=81.00 grade=A+ passed=True
+    'বাংলা প্রথম পত্র'                 w=42.00 m=20.00 p=None ca=32.00 hw=10.00 tot=66.00 grade=A- passed=True
+    'বাংলাদেশ ও বিশ্বপরিচয়'           w=None m=None p=None ca=None hw=None tot=0.00 grade=AB passed=False
+    'বিজ্ঞান'                          w=65.00 m=21.00 p=None ca=28.00 hw=10.00 tot=81.00 grade=A+ passed=True
+    'সংস্কৃতি'                         w=None m=None p=None ca=None hw=None tot=0.00 grade=AB passed=False

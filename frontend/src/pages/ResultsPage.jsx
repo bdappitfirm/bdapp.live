@@ -504,7 +504,20 @@ export default function ResultsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { school: schoolInfo } = useSchool();
-  const enableAnnualResult = Boolean(schoolInfo?.enable_annual_result);
+  const [fetchedSchool, setFetchedSchool] = useState(null);
+
+  useEffect(() => {
+    if (!id) return;
+    api.get(`/api/schools/${id}/`).then(res => {
+      setFetchedSchool(res.data);
+    }).catch(() => {});
+  }, [id]);
+
+  const activeSchool = (fetchedSchool && String(fetchedSchool.id) === String(id))
+    ? fetchedSchool
+    : ((schoolInfo && String(schoolInfo.id) === String(id)) ? schoolInfo : null);
+
+  const enableAnnualResult = Boolean(activeSchool?.enable_annual_result);
   const isSuperUser = !!(
      user?.is_superuser || 
      user?.user?.is_superuser || 
@@ -605,8 +618,10 @@ export default function ResultsPage() {
       const isScienceSub = /পদার্থ|physics|রসায়ন|রসায়ন|chemistry|জীব|biology|উচ্চতর\s*গণিত|higher\s*math/i.test(subName);
       const isCommerceSub = /হিসাব|accounting|ফিন্যান্স|finance|ব্যবসায়|ব্যবসায়|entrepreneurship|উদ্যোগ/i.test(subName);
       const isArtsSub = /ইতিহাস|history|পৌরনীতি|civics|ভূগোল|geography|অর্থনীতি|economics/i.test(subName);
+      const isGeneralScience = /^(science|বিজ্ঞান|general science|সাধারণ বিজ্ঞান)$/i.test(subName.trim()) || (subName.includes('science') && !isScienceSub && !isCommerceSub && !/bgs|বাংলাদেশ|global/i.test(subName));
+      const isBGS = /bgs|bangladesh|global studies|বাংলাদেশ ও বিশ্ব|বিশ্বপরিচয়|বিশ্বপরিচয়/i.test(subName);
 
-      if (isScienceSub || isCommerceSub || isArtsSub) {
+      if (isScienceSub || isCommerceSub || isArtsSub || isGeneralScience || isBGS) {
         list = list.filter(s => {
           const sGroup = String(s.student_group || s.group || '').toLowerCase().trim();
           const optId = parseInt(s.optional_subject?.id || s.optional_subject || 0);
@@ -614,7 +629,7 @@ export default function ResultsPage() {
 
           if (optId === subId || (subName && optName.includes(subName))) return true;
 
-          if (isScienceSub) {
+          if (isScienceSub || isBGS) {
             return sGroup === 'science' || sGroup === '' || sGroup === 'general';
           }
           if (isCommerceSub) {
@@ -622,6 +637,10 @@ export default function ResultsPage() {
           }
           if (isArtsSub) {
             return sGroup === 'arts' || sGroup === 'humanities' || sGroup === 'manobik' || sGroup === '' || sGroup === 'general';
+          }
+          if (isGeneralScience) {
+            // General Science is for Commerce and Humanities in 9-10. Not for Science.
+            return sGroup === 'commerce' || sGroup === 'business' || sGroup === 'arts' || sGroup === 'humanities' || sGroup === 'manobik' || sGroup === '' || sGroup === 'general';
           }
           return true;
         });
@@ -815,7 +834,15 @@ export default function ResultsPage() {
       .then(async res => {
         const data = Array.isArray(res.data) ? res.data : res.data.results || [];
         setExaminations(data);
-        if (data.length > 0) await cacheData('examinations', data);
+        if (data.length > 0) {
+          await cacheData('examinations', data);
+          setBulkForm(prev => {
+            if (!prev.exam || !data.some(ex => String(ex.id) === String(prev.exam))) {
+              return { ...prev, exam: String(data[0].id) };
+            }
+            return prev;
+          });
+        }
         setLoading(false);
         if (data.length === 0) {
           toast.info('এই শ্রেণির জন্য কোনো পরীক্ষা পাওয়া যায়নি');
@@ -895,11 +922,26 @@ export default function ResultsPage() {
 
   const loadSubjectsByClass = useCallback(async (classId, sectionId = null) => {
     if (!classId) return;
+    const isSubjectForClass = (s, clsId) => {
+      if (!s || !clsId) return false;
+      if (Array.isArray(s.classrooms) && s.classrooms.length > 0) {
+        return s.classrooms.some(c => String(c.id ?? c) === String(clsId));
+      }
+      const cid = String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '');
+      return !cid || cid === String(clsId);
+    };
+
     try {
       const cached = (await getCachedData(`subjects_${classId}`)) || (await getCachedData('subjects'));
-      const filtered = Array.isArray(cached) ? cached.filter(s => String(s.classroom_id ?? s.classroom?.id ?? s.classroom ?? '') === String(classId) || !s.classroom) : [];
+      const filtered = Array.isArray(cached) ? cached.filter(s => isSubjectForClass(s, classId)) : [];
       if (filtered.length > 0) {
         setSubjects(filtered);
+        setBulkForm(prev => {
+          if (!prev.subject || !filtered.some(sub => String(sub.id) === String(prev.subject))) {
+            return { ...prev, subject: filtered.length > 0 ? String(filtered[0].id) : '' };
+          }
+          return prev;
+        });
         setLoadingSubjects(false);
         const initial = {};
         for (const s of filtered) initial[s.id] = { written: '', mcq: '', practical: '', ca: '', hw: '' };
@@ -913,7 +955,12 @@ export default function ResultsPage() {
 
     const params = { classroom: classId };
     if (sectionId && sectionId !== 'all' && !(Array.isArray(sectionId) && sectionId.length === 0)) {
-      params.section = sectionId;
+      params.section = Array.isArray(sectionId) ? sectionId.map(String).join(',') : String(sectionId);
+    }
+    const userRole = user?.profile?.role || user?.role;
+    const isAdmin = isSuperUser || userRole === 'admin';
+    if (!isAdmin) {
+      params.assigned_only = 'true';
     }
     scopedGet('/api/academics/subjects/', id, params, { timeout: 30000 })
       .then(async res => {
@@ -928,6 +975,13 @@ export default function ResultsPage() {
         });
 
         setSubjects(filtered);
+        setBulkForm(prev => {
+          if (!prev.subject || !filtered.some(sub => String(sub.id) === String(prev.subject))) {
+            return { ...prev, subject: filtered.length > 0 ? String(filtered[0].id) : '' };
+          }
+          return prev;
+        });
+
         if (filtered.length > 0) {
           await cacheData(`subjects_${classId}`, filtered);
           await cacheData('subjects', filtered);
@@ -1668,7 +1722,10 @@ export default function ResultsPage() {
       const pMax = parseFloat(selectedExamObj.practical_max) || 0;
       const totalMax = (wMax + mMax + pMax) || (parseFloat(selectedExamObj.total_marks) || 0);
       const percentage = totalMax > 0 ? Math.round((totalMarks / totalMax) * 100) : 0;
-      
+      // পাশ থ্রেশহোল্ড = round(max × 0.33) (যেমন ২৫ → ৮, ১০ → ৩, ৫০ → ১৬)। পাস করলে শতকরা ৩৩-এর
+      // নিচে হলেও (round-off, যেমন ৮/২৫ = ৩২%) সর্বনিম্ন গ্রেড 'D' — কখনো 'F' দেখানো হবে না।
+      const isPassing = totalMax > 0 && totalMarks >= Math.round(totalMax * 0.33 - 0.5);
+
       let grade = '';
       if (percentage >= 80) grade = 'A+';
       else if (percentage >= 70) grade = 'A';
@@ -1676,7 +1733,7 @@ export default function ResultsPage() {
       else if (percentage >= 50) grade = 'B';
       else if (percentage >= 40) grade = 'C';
       else if (percentage >= 33) grade = 'D';
-      else grade = 'F';
+      else grade = isPassing ? 'D' : 'F';
       
       setCalculatedGrade(grade);
     }
@@ -2000,8 +2057,9 @@ export default function ResultsPage() {
     setBulkMarks({});
 
     if (currentClassId) {
-      loadSubjectsByClass(currentClassId);
-      loadStudentsByClass(currentClassId, selectedSectionMain ? [selectedSectionMain] : []);
+      const initialSecs = selectedSectionMain ? [String(selectedSectionMain)] : [];
+      loadSubjectsByClass(currentClassId, initialSecs);
+      loadStudentsByClass(currentClassId, initialSecs);
       loadSectionsByClass(currentClassId);
     }
   };
@@ -2648,11 +2706,8 @@ export default function ResultsPage() {
                           if (is910) {
                               const spec = getSubjectMaximaForClass(sname, classroom.id);
                               const totPossible = spec.written + spec.mcq + spec.practical || 100;
-                              const cqPass = spec.written === 0 || w >= Math.round(spec.written * 0.33 - 0.5);
-                              const mcqPass = spec.mcq === 0 || m >= Math.round(spec.mcq * 0.33 - 0.5);
-                              const prPass = spec.practical === 0 || p >= Math.round(spec.practical * 0.33 - 0.5);
-                              const totPass = obtained >= Math.round(totPossible * 0.33 - 0.5);
-                              return !(cqPass && mcqPass && prPass && totPass);
+                              // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (অংশভিত্তিক শর্ত বাদ)।
+                              return obtained < Math.round(totPossible * 0.33 - 0.5);
                           } else {
                               const spec = getSubjectMaximaForClass(sname, classroom.id);
                               const totPossible = spec.written + spec.mcq + spec.practical || 100;
@@ -2685,12 +2740,8 @@ export default function ResultsPage() {
                                   const spec = getSubjectMaximaForClass(nm, classroom.id);
                                   const totPossible = spec.written + spec.mcq + spec.practical || 100;
 
-                                  const cqPass = spec.written === 0 || w >= Math.round(spec.written * 0.33 - 0.5);
-                                  const mcqPass = spec.mcq === 0 || m >= Math.round(spec.mcq * 0.33 - 0.5);
-                                  const prPass = spec.practical === 0 || p >= Math.round(spec.practical * 0.33 - 0.5);
-                                  const totPass = obtained >= Math.round(totPossible * 0.33 - 0.5);
-
-                                  return !(cqPass && mcqPass && prPass && totPass);
+                                  // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (অংশভিত্তিক শর্ত বাদ)।
+                                  return obtained < Math.round(totPossible * 0.33 - 0.5);
                                 });
                               }
                             }
@@ -3384,9 +3435,6 @@ export default function ResultsPage() {
                 <InputLabel>শ্রেণি</InputLabel>
                 <Select
                   value={String(bulkForm.classroom)}
-                  open={classSelectOpen}
-                  onOpen={() => setClassSelectOpen(true)}
-                  onClose={() => setClassSelectOpen(false)}
                   onChange={(e) => {
                     const v = e.target.value;
                     setBulkForm(prev => ({ ...prev, classroom: v, section: [], exam: '', subject: '' }));
@@ -3394,7 +3442,6 @@ export default function ResultsPage() {
                     loadSectionsByClass(v);
                     loadSubjectsByClass(v);
                     loadExaminationsByClass(v);
-                    setClassSelectOpen(false);
                   }}
                   label="শ্রেণি"
                   disabled={loadingClasses}
@@ -3410,9 +3457,6 @@ export default function ResultsPage() {
                 <InputLabel>সেকশন</InputLabel>
                 <Select
                   multiple
-                  open={sectionSelectOpen}
-                  onOpen={() => setSectionSelectOpen(true)}
-                  onClose={() => setSectionSelectOpen(false)}
                   value={(bulkForm.section || []).map(String)}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -3422,7 +3466,6 @@ export default function ResultsPage() {
                         loadStudentsByClass(bulkForm.classroom, []);
                         loadSubjectsByClass(bulkForm.classroom, []);
                       }
-                      setSectionSelectOpen(false);
                       return;
                     }
                     setBulkForm(prev => ({ ...prev, section: value, subject: '' }));
@@ -3430,7 +3473,6 @@ export default function ResultsPage() {
                       loadStudentsByClass(bulkForm.classroom, value);
                       loadSubjectsByClass(bulkForm.classroom, value);
                     }
-                    setSectionSelectOpen(false);
                   }}
                   renderValue={(selected) => {
                     if (selected.length === 0) return 'সব সেকশন (All)';
@@ -3454,12 +3496,8 @@ export default function ResultsPage() {
                 <InputLabel>পরীক্ষা</InputLabel>
                 <Select
                   value={String(bulkForm.exam)}
-                  open={examSelectOpen}
-                  onOpen={() => setExamSelectOpen(true)}
-                  onClose={() => setExamSelectOpen(false)}
                   onChange={(e) => {
                     setBulkForm(prev => ({ ...prev, exam: e.target.value }));
-                    setExamSelectOpen(false);
                   }}
                   label="পরীক্ষা"
                   disabled={!bulkForm.classroom}
@@ -3495,12 +3533,8 @@ export default function ResultsPage() {
                 <InputLabel>বিষয়</InputLabel>
                 <Select
                   value={String(bulkForm.subject)}
-                  open={subjectSelectOpen}
-                  onOpen={() => setSubjectSelectOpen(true)}
-                  onClose={() => setSubjectSelectOpen(false)}
                   onChange={(e) => {
                     setBulkForm(prev => ({ ...prev, subject: e.target.value }));
-                    setSubjectSelectOpen(false);
                   }}
                   label="বিষয়"
                   disabled={!bulkForm.classroom || (loadingSubjects && subjects.length === 0)}

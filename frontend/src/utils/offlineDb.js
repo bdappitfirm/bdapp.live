@@ -52,7 +52,7 @@ export const getCachedApiResponse = async (url) => {
 export const cacheData = async (storeName, data) => {
     try {
         if (!db[storeName]) {
-            console.error(`Store ${storeName} does not exist in Dexie DB`);
+            await cacheApiResponse(storeName, data);
             return;
         }
         const activeSchoolId = typeof window !== 'undefined' ? (localStorage.getItem('currentSchoolId') || localStorage.getItem('active_school_id')) : null;
@@ -141,7 +141,10 @@ export const optimisticSave = async (storeName, data) => {
  */
 export const getCachedData = async (storeName, filter = null) => {
     try {
-        if (!db[storeName]) return [];
+        if (!db[storeName]) {
+            const cached = await getCachedApiResponse(storeName);
+            return Array.isArray(cached) ? cached : (cached ? [cached] : []);
+        }
 
         if (!filter) {
             return await db[storeName].toArray();

@@ -7,7 +7,7 @@ from users.permissions import (
     is_global_admin, get_user_school_id
 )
 from rest_framework.permissions import IsAuthenticated
-from .models import Examination, Result, StudentOverallResult, ExamSlot
+from .models import Examination, Result, StudentOverallResult, ExamSlot, _is_never_fail_subject
 from .serializers import ExaminationSerializer, ResultSerializer, StudentOverallResultSerializer, ExamSlotSerializer
 from django.db.models import Q
 from datetime import datetime
@@ -63,7 +63,7 @@ class ExamSlotViewSet(CachedListMixin, viewsets.ModelViewSet):
         designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
         is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
 
-        if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+        if assigned_only and not is_effective_admin(user, self.request):
             profile = getattr(user, 'profile', None)
             from academics.models import TeacherAssignment
             assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
@@ -261,7 +261,7 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
         designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
         is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
 
-        if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+        if assigned_only and not is_effective_admin(user, self.request):
             profile = getattr(user, 'profile', None)
             from academics.models import TeacherAssignment
             assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
@@ -494,7 +494,9 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
                         'failed_count': 0
                     }
                 student_results[r.student_id]['results'].append(r)
-                if not r.is_passed:
+                # never-fail বিষয় (শারীরিক শিক্ষা, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা, জীবন ও জীবিকা,
+                # শিল্প ও সংস্কৃতি, আরবি, সংস্কৃতি) কখনো ফেল হিসেবে গোনা হয় না।
+                if not r.is_passed and not _is_never_fail_subject(r.subject.name if r.subject else ''):
                     student_results[r.student_id]['failed_count'] += 1
 
                 # Track max subjects per class

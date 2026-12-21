@@ -1,0 +1,23 @@
+﻿School: 57 বালিয়া আদর্শ উচ্চ বিদ্যালয় annual= True ca_max= 50 hw_max= 10
+
+--- SubjectMarkConfig school 57 ---
+  'তথ্য ও যোগাযোগ প্রযুক্তি' cat=nine_ten full=100 w=70 m=30 p=None
+  'ইংরেজি দ্বিতীয় পত্র' cat=six_to_eight full=100 w=100 m=None p=None
+  'তথ্য ও যোগাযোগ প্রযুক্তি' cat=six_to_eight full=100 w=70 m=30 p=0
+  'বাংলা দ্বিতীয় পত্র' cat=six_to_eight full=100 w=70 m=30 p=0
+
+Exam 1714 বার্ষিক পরীক্ষা annual= annual
+Total result rows for exam: 2344
+
+Students in exam: 343
+.venv\Scripts\python.exe : Traceback (most recent call last):
+At line:15 char:2230
++ ... M = 'dumb'; .venv\Scripts\python.exe scratch\inspect57.py > scratch\_ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "F:\bdedubd\scratch\inspect57.py", line 37, in <module>
+    print(f'\nStudent {sid} roll={s.roll_number} name={s.name} section_id={secid} section={secname} rows={len(lst)}')
+                                                       ^^^^^^
+AttributeError: 'StudentProfile' object has no attribute 'name'

@@ -319,7 +319,39 @@ const isOptionalSubject = (r, student, isClassNineOrTen, group = '') => {
   return sname.includes('optional') || sname.includes('ঐচ্ছিক') || sname.includes('fourth') || sname.includes('৪র্থ');
 };
 
-const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
+const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs = []) => {
+  const canonicalKey = (str) => {
+    const strNorm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (strNorm.includes('ict') || strNorm.includes('তথ্য') || strNorm.includes('যোগাযোগ') || strNorm.includes('আইসিটি')) return 'ict';
+    if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('২য়') || strNorm.includes('২য়') || strNorm.includes('2nd') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('দ্বিতীয়') || strNorm.includes('দ্বিতীয়'))) return 'bangla_2nd';
+    if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('১ম') || strNorm.includes('1st') || strNorm.includes('first') || strNorm.includes('প্রথম'))) return 'bangla_1st';
+    return strNorm;
+  };
+
+  const lowerStr = String(name || '').toLowerCase();
+  const groupCategory = isClassNineOrTen ? 'nine_ten' : 'six_to_eight';
+  
+  if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lowerStr) {
+    const targetKey = canonicalKey(lowerStr);
+    const matchedCfg = subjectMarkConfigs.find(cfg => {
+      const cfgCat = cfg.category;
+      if (cfgCat && cfgCat !== 'all' && cfgCat !== groupCategory) return false;
+      const cfgKey = canonicalKey(cfg.subject_name);
+      return cfgKey === targetKey || (cfgKey.length > 3 && targetKey.includes(cfgKey)) || (targetKey.length > 3 && cfgKey.includes(targetKey));
+    });
+    if (matchedCfg) {
+      const w = matchedCfg.written_max != null ? parseFloat(matchedCfg.written_max) : null;
+      const m = matchedCfg.mcq_max != null ? parseFloat(matchedCfg.mcq_max) : null;
+      const p = matchedCfg.practical_max != null ? parseFloat(matchedCfg.practical_max) : null;
+      const wVal = w != null && !isNaN(w) ? w : 0;
+      const mVal = m != null && !isNaN(m) ? m : 0;
+      const pVal = p != null && !isNaN(p) ? p : 0;
+      if (wVal > 0 || mVal > 0 || pVal > 0) {
+        return { cq: wVal, mcq: mVal, pr: pVal };
+      }
+    }
+  }
+
   const effectiveName = getEffectiveSubjectForGroup(name, group);
   const lower = String(effectiveName || '').toLowerCase();
 
@@ -337,7 +369,7 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
   }
 
   if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ') || lower.includes('আইসিটি')) {
-    return { cq: 70, mcq: 30, pr: 0 };
+    return isClassNineOrTen ? { cq: 0, mcq: 25, pr: 25 } : { cq: 10, mcq: 15, pr: 25 };
   }
 
   const isPracticalScience = lower.includes('পদার্থ') || lower.includes('physics') || lower.includes('রসায়ন') || lower.includes('রসায়ন') || lower.includes('chemistry') || lower.includes('জীব') || lower.includes('biology') || lower.includes('উচ্চতর') || lower.includes('higher');
@@ -357,13 +389,16 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
   return { cq: 70, mcq: 30, pr: 0 };
 };
 
-const computeGrade = (pct) => {
+const computeGrade = (pct, isPassed = false) => {
+  // পাস করেছে কিন্তু শতকরা এখনো ৩৩-এর নিচে (round-off, যেমন ৮/২৫ = ৩২%) — সর্বনিম্ন গ্রেড 'D'।
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 'A+'; if (pct >= 70) return 'A'; if (pct >= 60) return 'A-';
   if (pct >= 50) return 'B'; if (pct >= 40) return 'C'; if (pct >= 33) return 'D';
   return 'F';
 };
 
-const computeGpa = (pct) => {
+const computeGpa = (pct, isPassed = false) => {
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 5.0; if (pct >= 70) return 4.0; if (pct >= 60) return 3.5;
   if (pct >= 50) return 3.0; if (pct >= 40) return 2.0; if (pct >= 33) return 1.0;
   return 0.0;
@@ -469,7 +504,7 @@ const cleanAndDeduplicateName = (fullName) => {
 
 const isRelSubj = (subjName) => /religion|islam|hindu|buddhist|christian|ধর্ম|ইসলাম|হিন্দু|বৌদ্ধ|খ্রিস্ট/i.test(String(subjName));
 
-const ResultCard = memo(({ studentData, results: rawResults, overallResult, examination, school, forceLanguage, translatedData }) => {
+const ResultCard = memo(({ studentData, results: rawResults, overallResult, examination, school, forceLanguage, translatedData, subjectMarkConfigs = [] }) => {
   const student = useMemo(() => studentData?.student || {}, [studentData]);
   const user = useMemo(() => student?.user || {}, [student]);
   const resolvedSchool = useMemo(() => school || {}, [school]);
@@ -834,7 +869,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
       const p = sumStr(r.practical_marks);
 
       const isPrimaryGroup = !isClassNineOrTen && inferredGroup === 'primary';
-      const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, inferredGroup);
+      const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, inferredGroup, resolvedSchool?.subject_mark_configs || []);
 
       let totalPossible = spec.cq + spec.mcq + spec.pr || 100;
       let obtained = (w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0);
@@ -861,16 +896,12 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
 
       const percentage = totalPossible > 0 ? (obtained / totalPossible) * 100 : 0;
 
-      // Part-wise pass check (Strict only for 9-10)
-      const cqPass = spec.cq === 0 || w >= Math.round(spec.cq * 0.33 - 0.5);
-      const mcqPass = spec.mcq === 0 || m >= Math.round(spec.mcq * 0.33 - 0.5);
-      const prPass = spec.pr === 0 || p >= Math.round(spec.pr * 0.33 - 0.5);
+      // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (CQ/MCQ/ব্যবহারিক অংশভিত্তিক শর্ত বাদ)।
       const totPass = isPrimaryGroup ? (w >= Math.round(totalPossible * 0.33 - 0.5)) : (obtained >= Math.round(totalPossible * 0.33 - 0.5));
 
-      const isCoCurric = isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen);
-      let isPassed = !isActuallyAbsent && (isClassNineOrTen ? (isCoCurric ? totPass : (cqPass && mcqPass && prPass && totPass)) : totPass);
+      let isPassed = !isActuallyAbsent && totPass;
 
-      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: isPassed ? computeGrade(percentage) : 'F', gpa: isPassed ? computeGpa(percentage).toFixed(2) : '0.00', is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
+      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: isPassed ? computeGrade(percentage, isPassed) : 'F', gpa: isPassed ? computeGpa(percentage, isPassed).toFixed(2) : '0.00', is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
     });
   }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup]);
 
@@ -952,7 +983,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
             let baseRecord = { ...r };
             // Ensure merged religion is always named "Religion"
             if (normKey === 'religion') {
-                baseRecord.subject = { name: 'Religion' };
+                baseRecord.subject = { name: 'ধর্ম' };
                 baseRecord.subject_name = 'Religion';
             }
             resultsMap.set(normKey, { ...baseRecord,
@@ -1104,9 +1135,24 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
     }
 
     let coCurricularResults = filteredResults.filter(r => isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen));
-    if (isClassNineOrTen) {
+    const buildResultSet = () => {
       const merged = [];
       const handledSubjectIds = new Set();
+
+      // বাংলা ও ইংরেজি ১ম+২য় পত্র থাকলে সব শ্রেণিতেই এক ইউনিটে (একসাথে) দেখানো ও পাশ-ফেল বিচার হয়।
+      // শুধু এক পত্র/একক বিষয় (যেমন প্রাথমিকের বাংলা) হলে merge ছাড়া আগের মতোই থাকে।
+      const hasTwoPapers = (list) => list.length > 1 || list.some(r => /১ম|২য়|২য়|1st|2nd|first|second|প্রথম|দ্বিতীয়|দ্বিতীয়/i.test(String(r.subject?.name || r.subject_name || '')));
+      const isBanglaName = (sname) => (sname.includes('বাংলা') || sname.includes('bangla')) && !sname.includes('বাংলাদেশ') && !sname.includes('দেশ') && !sname.includes('bgs');
+      const isEnglishName = (sname) => sname.includes('english') || sname.includes('ইংরেজি') || sname.includes('ইংরেজী');
+      const markHandledByTest = (test) => {
+        mainResults.forEach(r => {
+          const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
+          if (!test(sname)) return;
+          const sid = r.subject?.id || r.subject;
+          if (sid) handledSubjectIds.add(String(sid));
+          if (sname) handledSubjectIds.add(sname);
+        });
+      };
 
       const getPaperNum = (nm) => {
         const low = String(nm || '').toLowerCase();
@@ -1120,12 +1166,6 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
             const list = mainResults.filter(r => {
                 const subjLower = String(r.subject?.name || r.subject_name || '').toLowerCase();
                 return (subjLower.includes('বাংলা') || subjLower.includes('bangla')) && !subjLower.includes('বাংলাদেশ') && !subjLower.includes('দেশ') && !subjLower.includes('bgs');
-            });
-            list.forEach(r => {
-                const sid = r.subject?.id || r.subject;
-                if (sid) handledSubjectIds.add(String(sid));
-                const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
-                if (sname) handledSubjectIds.add(sname);
             });
             const paperMap = new Map();
             list.forEach(r => {
@@ -1141,12 +1181,6 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
             const list = mainResults.filter(r => {
                 const subjLower = String(r.subject?.name || r.subject_name || '').toLowerCase();
                 return subjLower.includes('english') || subjLower.includes('ইংরেজি') || subjLower.includes('ইংরেজী');
-            });
-            list.forEach(r => {
-                const sid = r.subject?.id || r.subject;
-                if (sid) handledSubjectIds.add(String(sid));
-                const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
-                if (sname) handledSubjectIds.add(sname);
             });
             const paperMap = new Map();
             list.forEach(r => {
@@ -1165,34 +1199,14 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
         if (!anyMarks) return false;
 
         const sumObtained = paperList.reduce((s, r) => s + (parseFloat(r.total_obtained) || 0), 0);
-        // Special case: if one record already has double possible marks (combined), use its spec
-        const totalCQMax = paperList.reduce((s, r) => s + (r.spec?.cq || 0), 0);
-        const totalMCQMax = paperList.reduce((s, r) => s + (r.spec?.mcq || 0), 0);
-        const totalPRMax = paperList.reduce((s, r) => s + (r.spec?.pr || 0), 0);
-
-        const sumW = paperList.reduce((s, r) => {
-            const val = String(r.written_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-        const sumM = paperList.reduce((s, r) => {
-            const val = String(r.mcq_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-        const sumP = paperList.reduce((s, r) => {
-            const val = String(r.practical_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-
-        // Board rules: combined CQ+CQ, MCQ+MCQ (both papers merged), 33% each + total 33%
-        const cqPass = totalCQMax === 0 || sumW >= Math.round(totalCQMax * 0.33 - 0.5);
-        const mcqPass = totalMCQMax === 0 || sumM >= Math.round(totalMCQMax * 0.33 - 0.5);
-        const prPass = totalPRMax === 0 || sumP >= Math.round(totalPRMax * 0.33 - 0.5);
+        // সব শ্রেণিতে একই নিয়ম: দুই পত্রের সম্মিলিত মোট নম্বর যৌথ সর্বোচ্চের ৩৩% হলেই দুই পত্রই পাশ,
+        // নাহলে দুই পত্রই ফেল (CQ/MCQ/practical আলাদা করে পাশ-ফেল হয় না)।
         const totPass = sumObtained >= Math.round(totPossible * 0.33 - 0.5);
-
-        return cqPass && mcqPass && prPass && totPass;
+        return totPass;
       };
 
-      if (papers.bangla.length > 0) {
+      if (hasTwoPapers(papers.bangla)) {
+        markHandledByTest(isBanglaName);
         const sumObtained = papers.bangla.reduce((s, r) => s + r.total_obtained, 0);
         const totalPossible = papers.bangla.length > 1 ? papers.bangla.reduce((s, r) => s + r.total_possible, 0) : (papers.bangla[0]?.total_possible || 100);
         const anyMarks = papers.bangla.some(r => !r.isActuallyAbsent);
@@ -1206,9 +1220,10 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
         const anyHw = papers.bangla.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
         const hwVal = anyHw ? sumHw : null;
 
-        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
+        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100, allPassed) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100, allPassed).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
-      if (papers.english.length > 0) {
+      if (hasTwoPapers(papers.english)) {
+        markHandledByTest(isEnglishName);
         const sumObtained = papers.english.reduce((s, r) => s + r.total_obtained, 0);
         const totalPossible = papers.english.length > 1 ? papers.english.reduce((s, r) => s + r.total_possible, 0) : (papers.english[0]?.total_possible || 100);
         const anyMarks = papers.english.some(r => !r.isActuallyAbsent);
@@ -1222,19 +1237,16 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
         const anyHw = papers.english.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
         const hwVal = anyHw ? sumHw : null;
 
-        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
+        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100, allPassed) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100, allPassed).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
       mainResults.forEach(r => {
           const sid = r.subject?.id || r.subject;
           const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
-          const isBanglaPaper = (sname.includes('বাংলা') || sname.includes('bangla')) && !sname.includes('বাংলাদেশ') && !sname.includes('দেশ') && !sname.includes('bgs');
-          const isEnglishPaper = sname.includes('english') || sname.includes('ইংরেজি') || sname.includes('ইংরেজী');
-          if (isBanglaPaper || isEnglishPaper) return;
           if (!handledSubjectIds.has(String(sid)) && !handledSubjectIds.has(sname)) merged.push(r);
       });
       return { main: sortSubjectsByOrder(merged, allRecalculated, studentGroup), optional: sortSubjectsByOrder(optionalResults, allRecalculated, studentGroup), coCurricular: sortSubjectsByOrder(coCurricularResults, allRecalculated, studentGroup) };
-    }
-    return { main: sortSubjectsByOrder(mainResults, allRecalculated, studentGroup), optional: sortSubjectsByOrder(optionalResults, allRecalculated, studentGroup), coCurricular: sortSubjectsByOrder(coCurricularResults, allRecalculated, studentGroup) };
+    };
+    return buildResultSet();
   }, [allRecalculated, isClassNineOrTen, student, inferredGroup]);
 
   const isPrimary = useMemo(() => {
@@ -1289,12 +1301,12 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
         if (!hasMarks) return false;
         const g = parseFloat(r.gpa);
         if (!Number.isFinite(g)) return false;
-        return r.is_passed === false || g <= 0;
+        if (r.neverFail) return false; return r.is_passed === false || g <= 0;
       });
       const obt = parseFloat(overallResult.total_marks_obtained ?? overallResult.totalObtained ?? 0);
       const poss = parseFloat(overallResult.total_marks_possible ?? overallResult.totalPossible ?? (displayResults.main.length * 100));
       let cg = String(overallResult.cgpa ?? overallResult.gpa ?? '0.00');
-      let passed = !hasFailInRecalculated;
+      let passed = (overallResult?.failed_subjects_count === 0) || (overallResult?.failed_subjects_count === undefined && !hasFailInRecalculated && parseFloat(cg) > 0);
 
       if (passed) {
         let sumGpa = 0, count = 0;
@@ -1329,7 +1341,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
       };
     }
 
-    let totalObtained = 0, totalPossible = 0, sumGpa = 0, count = 0, hasFail = false;
+    let totalObtained = 0, totalPossible = 0, sumGpa = 0, count = 0, hasFail = overallResult?.failed_subjects_count > 0;
     displayResults.main.forEach(r => {
       totalObtained += r.total_obtained; totalPossible += r.total_possible;
       const gpa = parseFloat(r.gpa);
@@ -1340,7 +1352,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                        (parseFloat(r.practical_marks) || 0) > 0;
       if (isAbsent) { hasFail = true; sumGpa += 0; count++; return; }
       if (!Number.isFinite(gpa)) return;
-      if (gpa <= 0) { hasFail = true; sumGpa += 0; count++; return; }
+      if (r.neverFail) { sumGpa += gpa; count++; return; } if (gpa <= 0) { hasFail = true; sumGpa += 0; count++; return; }
       sumGpa += gpa; count++;
     });
     const opt = displayResults.optional[0];
@@ -1836,9 +1848,21 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                       const caValForSum = scaledCa !== null ? scaledCa : 0;
                       const ccValForSum = scaledCc !== null ? scaledCc : 0;
 
-                      const coreTotal = w + m + p;
+                      // কনফিগ-সচেতন মোট: যেসব অংশের সর্বোচ্চ ০, সেগুলোর নম্বর বাদ
+                      const activeW = (r.spec?.cq === undefined || r.spec.cq > 0) ? w : 0;
+                      const activeM = (r.spec?.mcq === undefined || r.spec.mcq > 0) ? m : 0;
+                      const activeP = (r.spec?.pr === undefined || r.spec.pr > 0) ? p : 0;
+                      const coreTotal = activeW + activeM + activeP;
                       const score70 = Math.round(coreTotal * 0.70);
-                      const grandTotal = Math.round(score70 + caValForSum + ccValForSum);
+                      let grandTotal = Math.round(score70 + caValForSum + ccValForSum);
+                      const subjMaxTotal = r.total_possible || 100;
+                      if (grandTotal > subjMaxTotal) grandTotal = subjMaxTotal;
+                      // গ্রেড ও GPA সবসময় চূড়ান্ত TOTAL (৭০% + CA + CC) ভিত্তিক — CA/CC না থাকলে (Absent)
+                      // সেগুলো শূন্য ধরে শুধু ৭০% থেকেই হিসাব হয়, তাই CA/CC অনুপস্থিত/ফেল হলেও কখনো ভুলভাবে
+                      // 'F' দেখায় না (Class Results / Merit List / Result.save()-এর সঙ্গে হুবহু মিল)।
+                      const gradePct = subjMaxTotal > 0 ? (grandTotal / subjMaxTotal) * 100 : 0;
+                      const caCcGrade = (!r.isActuallyAbsent && r.is_passed) ? computeGrade(gradePct, true) : 'F';
+                      const caCcGpa = (!r.isActuallyAbsent && r.is_passed) ? computeGpa(gradePct, true).toFixed(2) : '0.00';
                       const hasCq = (r.spec?.cq !== undefined ? r.spec.cq > 0 : w > 0);
                       const hasPr = (r.spec?.pr !== undefined ? r.spec.pr > 0 : p > 0);
                       const hasMcq = (r.spec?.mcq !== undefined ? r.spec.mcq > 0 : m > 0);
@@ -1854,8 +1878,8 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                           <TableCell align="center">{scaledCa !== null ? formatMark(scaledCa) : formatMark(null)}</TableCell>
                           <TableCell align="center">{scaledCc !== null ? formatMark(scaledCc) : formatMark(null)}</TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(grandTotal)}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
-                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: caCcGrade === 'F' ? 'red' : 'inherit' }}>{formatNum(caCcGpa)}</TableCell>
+                          <TableCell align="center" sx={{ color: caCcGrade === 'F' ? 'red' : 'inherit', fontWeight: 'bold' }}>{caCcGrade}</TableCell>
                           {idx === 0 && (
                             <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>

@@ -24,7 +24,8 @@ export default function BillingPage() {
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [studentCount, setStudentCount] = useState(0);
   const [schoolLink, setSchoolLink] = useState('');
-  const [ratePerStudent, setRatePerStudent] = useState(100);
+  const [ratePerStudent, setRatePerStudent] = useState('');
+  const [annualFee, setAnnualFee] = useState('');
   const [monthlyFee, setMonthlyFee] = useState(0);
   const [monthCount, setMonthCount] = useState(0);
   const [isMonthlyPerStudent, setIsMonthlyPerStudent] = useState(true);
@@ -41,34 +42,52 @@ export default function BillingPage() {
 
   const fetchSchools = async () => {
     try {
-      const res = await api.get('/api/schools/');
-      const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
-
-      const firm = list.find(s => String(s.id) === '6');
-      if (firm) {
-        setFirmSchool(firm);
+      // 1. Check for globally cached schools to provide instant load
+      if (window.__BDAPP_GLOBAL_SCHOOLS__) {
+        populateSchools(window.__BDAPP_GLOBAL_SCHOOLS__);
       } else {
-        try {
-          const firmRes = await api.get('/api/schools/6/');
-          setFirmSchool(firmRes.data);
-        } catch (e) {
-          console.error('Failed to fetch school 6', e);
+        // 2. Fallback to localStorage for instant load across sessions
+        const cached = localStorage.getItem('bdapp_billing_schools');
+        if (cached) {
+          try {
+            const list = JSON.parse(cached);
+            window.__BDAPP_GLOBAL_SCHOOLS__ = list;
+            populateSchools(list);
+          } catch (e) {}
         }
       }
 
-      setSchools(list.filter(s => String(s.id) !== '6'));
+      // 3. Always fetch from API in background to get the latest student counts
+      const res = await api.get('/api/schools/');
+      const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+
+      // Cache globally and locally for nanosecond reload next time
+      window.__BDAPP_GLOBAL_SCHOOLS__ = list;
+      localStorage.setItem('bdapp_billing_schools', JSON.stringify(list));
+
+      populateSchools(list);
     } catch (err) {
       console.error('Failed to fetch schools', err);
     }
   };
 
-  const fetchSchoolIncomes = async (schoolId) => {
+  const populateSchools = (list) => {
+    const firm = list.find(s => String(s.id) === '6');
+    if (firm) {
+      setFirmSchool(firm);
+    } else {
+      api.get('/api/schools/6/').then(firmRes => setFirmSchool(firmRes.data)).catch(e => console.error(e));
+    }
+    setSchools(list.filter(s => String(s.id) !== '6'));
+  };
+
+  const fetchSchoolIncomes = async (school) => {
     try {
-      const res = await api.get(`/api/software-accounts/incomes/?school_id=${schoolId}`);
+      const res = await api.get(`/api/software-accounts/incomes/?school_id=${school.id}`);
       const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
       setSchoolIncomes(list);
       const manualTotal = list.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-      const billingPaid = Number(selectedSchool?.billing?.total_paid || 0);
+      const billingPaid = Number(school?.billing?.total_paid || 0);
       setPreviouslyPaid(manualTotal > 0 ? manualTotal : billingPaid);
     } catch (err) {
       console.error('Failed to fetch school incomes', err);
@@ -93,7 +112,7 @@ export default function BillingPage() {
         }).catch(() => {});
       }
       toast.success('পরিশোধিত টাকা সফলভাবে আপডেট ও সেভ হয়েছে');
-      fetchSchoolIncomes(selectedSchool.id);
+      fetchSchoolIncomes(selectedSchool);
     } catch (err) {
       toast.error('আপডেট করতে সমস্যা হয়েছে');
     } finally {
@@ -125,18 +144,23 @@ export default function BillingPage() {
 
   const numStudents = Number(studentCount) || 0;
   const ratePerStud = Number(ratePerStudent) || 0;
+  const aFee = Number(annualFee) || 0;
   const mFee = Number(monthlyFee) || 0;
   const mCount = Number(monthCount) || 0;
   const comm = Number(commission) || 0;
   const prevPaid = Number(previouslyPaid) || 0;
 
   const oneTimeTotal = numStudents * ratePerStud;
+  const annualTotal = aFee;
   const monthlyTotal = mFee * mCount * (isMonthlyPerStudent && numStudents > 0 ? numStudents : 1);
-  const totalAmount = oneTimeTotal + monthlyTotal;
+  const totalAmount = oneTimeTotal + monthlyTotal + annualTotal;
   const commissionAmount = (totalAmount * comm) / 100;
   const afterCommission = totalAmount - commissionAmount;
   const netPayable = afterCommission - prevPaid;
   const firmSignatureUrl = getMediaUrl(firmSchool?.principal_signature);
+
+  let slCounter = 1;
+  const getSl = () => String(slCounter++).padStart(2, '0').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
   return (
     <Box sx={{ p: { xs: 2, md: 4 } }}>
@@ -155,7 +179,7 @@ export default function BillingPage() {
                 if (newValue) {
                   setSchoolLink(`https://bdapp.live/school/${newValue.id}`);
                   setStudentCount(newValue.student_count || 0);
-                  fetchSchoolIncomes(newValue.id);
+                  fetchSchoolIncomes(newValue);
                 } else {
                   setSchoolIncomes([]);
                   setPreviouslyPaid(0);
@@ -201,7 +225,17 @@ export default function BillingPage() {
             />
           </Grid>
 
-          {/* Row 2: Monthly fee, Month count, Per student option, Previously paid, Date */}
+          {/* Row 2: Annual fee, Monthly fee, Month count, Per student option, Previously paid, Date */}
+          <Grid item xs={12} md={2}>
+            <TextField
+              label="বাৎসরিক রিনিউ"
+              type="number"
+              fullWidth
+              value={annualFee}
+              onChange={(e) => setAnnualFee(e.target.value)}
+              helperText="ডোমেইন, সার্ভার ইত্যাদি"
+            />
+          </Grid>
           <Grid item xs={12} md={2}>
             <TextField
               label="মাসিক ফি"
@@ -348,89 +382,104 @@ export default function BillingPage() {
             </TableRow>
           </TableHead>
           <TableBody>
-            <TableRow>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">০১</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }}>
-                <strong>পূর্ণাঙ্গ ডাটাবেস ক্রিয়েশন:</strong> প্রতিটি শিক্ষার্থীর বিস্তারিত তথ্য (নাম, রোল, ছবি, অভিভাবক) এন্ট্রি এবং ক্লাউড সার্ভার কনফিগারেশন।
-              </TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">{ratePerStud}/- (এককালীন)</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">{numStudents} জন</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center"><strong>{oneTimeTotal.toLocaleString()}/-</strong></TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">০২</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }}>
-                <strong>সফটওয়্যার কাস্টমাইজেশন:</strong> হাজিরা (QR ও ম্যানুয়াল), রেজাল্ট প্রসেসিং, ডিজিটাল আইডি কার্ড এবং অটো-অ্যাডমিশন কার্ড জেনারেটর মডিউল তৈরি।
-              </TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">অন্তর্ভুক্ত</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">-</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">-</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">০৩</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }}>
-                <strong>ইনস্টলেশন ও ট্রেনিং:</strong> প্রতিষ্ঠানের পিসি এবং শিক্ষকদের মোবাইলে PWA (App) ইনস্টল, কিউআর স্ক্যানার সেটআপ এবং ব্যবহারের পূর্ণ প্রশিক্ষণ।
-              </TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">অন্তর্ভুক্ত</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">-</TableCell>
-              <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">-</TableCell>
-            </TableRow>
+            {ratePerStud > 0 && (
+              <>
+                <TableRow>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">{getSl()}</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }}>
+                    <strong>পূর্ণাঙ্গ ডাটাবেস ক্রিয়েশন:</strong> প্রতিটি শিক্ষার্থীর বিস্তারিত তথ্য (নাম, রোল, ছবি, অভিভাবক) এন্ট্রি এবং ক্লাউড সার্ভার কনফিগারেশন।
+                  </TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">{ratePerStud}/- (এককালীন)</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">{numStudents} জন</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center"><strong>{oneTimeTotal.toLocaleString()}/-</strong></TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">{getSl()}</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }}>
+                    <strong>সফটওয়্যার কাস্টমাইজেশন:</strong> হাজিরা (QR ও ম্যানুয়াল), রেজাল্ট প্রসেসিং, ডিজিটাল আইডি কার্ড এবং অটো-অ্যাডমিশন কার্ড জেনারেটর মডিউল তৈরি।
+                  </TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">অন্তর্ভুক্ত</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">-</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">-</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">{getSl()}</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }}>
+                    <strong>ইনস্টলেশন ও ট্রেনিং:</strong> প্রতিষ্ঠানের পিসি এবং শিক্ষকদের মোবাইলে PWA (App) ইনস্টল, কিউআর স্ক্যানার সেটআপ এবং ব্যবহারের পূর্ণ প্রশিক্ষণ।
+                  </TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">অন্তর্ভুক্ত</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">-</TableCell>
+                  <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5, color: '#000' }} align="center">-</TableCell>
+                </TableRow>
+              </>
+            )}
+            {annualTotal > 0 && (
+              <TableRow>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">{getSl()}</TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }}>
+                  <strong>বাৎসরিক রিনিউ চার্জ:</strong> ডোমেইন, হোস্টিং, সার্ভার, ডাটাবেইজ ক্রিয়েট, শিক্ষার্থী ও শিক্ষক প্রফাইল তৈরিসহ যাবতীয় মেইনটেন্যান্স।
+                </TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">{aFee}/- (বাৎসরিক)</TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">-</TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '1.1rem', fontWeight: '900', py: 0.5, color: '#000' }} align="center">{annualTotal.toLocaleString()}/-</TableCell>
+              </TableRow>
+            )}
             {monthlyTotal > 0 && (
               <TableRow>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">০৪</TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }}>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">{getSl()}</TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }}>
                   <strong>সফটওয়্যার মাসিক সার্ভিস চার্জ ({mCount} মাস):</strong> ক্লাউড সার্ভার ব্যাকআপ, নিয়মিত সিস্টেম আপডেট এবং কারিগরি সহায়তা সেবা।
                 </TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">{mFee}/- (মাসিক)</TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">{mFee}/- (মাসিক)</TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">
                   {isMonthlyPerStudent && numStudents > 0 ? `${numStudents} জন × ${mCount} মাস` : `${mCount} মাস`}
                 </TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center"><strong>{monthlyTotal.toLocaleString()}/-</strong></TableCell>
+                <TableCell sx={{ border: '1px solid black', fontSize: '1.1rem', fontWeight: '900', py: 0.5, color: '#000' }} align="center">{monthlyTotal.toLocaleString()}/-</TableCell>
               </TableRow>
             )}
             <TableRow>
-              <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.85rem' }}>
+              <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.95rem', color: '#000' }}>
                 মোট (Total) =
               </TableCell>
-              <TableCell sx={{ border: '1px solid black', fontWeight: 'bold', fontSize: '0.85rem', py: 0.5 }} align="center">
+              <TableCell sx={{ border: '1px solid black', fontWeight: '900', fontSize: '1.2rem', py: 0.5, color: '#000' }} align="center">
                 {totalAmount.toLocaleString()}/-
               </TableCell>
             </TableRow>
             {comm > 0 && (
               <TableRow>
-                <TableCell colSpan={4} sx={{ border: '1px solid black', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.8rem' }}>
+                <TableCell colSpan={4} sx={{ border: '1px solid black', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.8rem', color: '#000' }}>
                   (-) কমিশন ({comm}%) =
                 </TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">
+                <TableCell sx={{ border: '1px solid black', fontSize: '0.9rem', py: 0.5, color: '#000' }} align="center">
                   {commissionAmount.toLocaleString()}/-
                 </TableCell>
               </TableRow>
             )}
             {comm > 0 && (
               <TableRow>
-                <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.85rem' }}>
+                <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.9rem', color: '#000' }}>
                   কমিশন পরবর্তী মোট =
                 </TableCell>
-                <TableCell sx={{ border: '1px solid black', fontWeight: 'bold', fontSize: '0.85rem', py: 0.5 }} align="center">
+                <TableCell sx={{ border: '1px solid black', fontWeight: 'bold', fontSize: '1rem', py: 0.5, color: '#000' }} align="center">
                   {afterCommission.toLocaleString()}/-
                 </TableCell>
               </TableRow>
             )}
             {prevPaid > 0 && (
               <TableRow>
-                <TableCell colSpan={4} sx={{ border: '1px solid black', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.8rem' }}>
+                <TableCell colSpan={4} sx={{ border: '1px solid black', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.9rem', color: '#000' }}>
                   (-) পূর্বের পরিশোধিত টাকা =
                 </TableCell>
-                <TableCell sx={{ border: '1px solid black', fontSize: '0.8rem', py: 0.5 }} align="center">
+                <TableCell sx={{ border: '1px solid black', fontSize: '1rem', fontWeight: 'bold', py: 0.5, color: '#000' }} align="center">
                   {prevPaid.toLocaleString()}/-
                 </TableCell>
               </TableRow>
             )}
             <TableRow sx={{ bgcolor: '#e3f2fd' }}>
-              <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 0.5, px: 1.5, fontSize: '0.9rem' }}>
+              <TableCell colSpan={4} sx={{ border: '1px solid black', fontWeight: 'bold', textAlign: 'right', py: 1, px: 1.5, fontSize: '1.1rem', color: '#000' }}>
                 নিট বকেয়া (Net Payable) =
               </TableCell>
-              <TableCell sx={{ border: '1px solid black', fontWeight: 'bold', fontSize: '1rem' }} align="center">
+              <TableCell sx={{ border: '1px solid black', fontWeight: '900', fontSize: '1.4rem', color: '#000' }} align="center">
                 {netPayable.toLocaleString()}/-
               </TableCell>
             </TableRow>

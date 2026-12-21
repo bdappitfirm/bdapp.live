@@ -237,7 +237,9 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
   return { cq: 70, mcq: 30, pr: 0 };
 };
 
-const computeGpa = (pct) => {
+const computeGpa = (pct, isPassed = false) => {
+  // পাস করেছে কিন্তু শতকরা ৩৩-এর নিচে (round-off, যেমন ৮/২৫ = ৩২%) — সর্বনিম্ন গ্রেড পয়েন্ট ১.০।
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 5.0; if (pct >= 70) return 4.0; if (pct >= 60) return 3.5;
   if (pct >= 50) return 3.0; if (pct >= 40) return 2.0; if (pct >= 33) return 1.0;
   return 0.0;
@@ -394,6 +396,17 @@ export default function ResultCardGenerator() {
     refreshExaminations
   } = useAcademics();
   
+  const [subjectMarkConfigs, setSubjectMarkConfigs] = useState([]);
+  useEffect(() => {
+    if (id) {
+      scopedGet('/api/v1/subject-mark-configs/', id)
+        .then(res => {
+          setSubjectMarkConfigs(Array.isArray(res.data) ? res.data : (res.data?.results || []));
+        })
+        .catch(() => setSubjectMarkConfigs([]));
+    }
+  }, [id]);
+
   const [examTypes] = useState([
     { value: 'half_yearly', label: 'অর্ধবার্ষিক' },
     { value: 'annual', label: 'বার্ষিক' },
@@ -429,6 +442,8 @@ export default function ResultCardGenerator() {
   const [isTranslating, setIsTranslating] = useState(false);
   const [translatedData, setTranslatedData] = useState(null);
   const [layout, setLayout] = useState('standard');
+  // নতুন রোল ডিফল্টভাবে হায়েড; "নতুন রোল" বাটনে ক্লিক করলে মেধাক্রমের বদলে নতুন রোল দেখানো হয়।
+  const [showNewRoll, setShowNewRoll] = useState(false);
 
   const isMounted = React.useRef(true);
 
@@ -543,293 +558,6 @@ export default function ResultCardGenerator() {
     });
     return names;
   }, [contextSubjects, selectedClass]);
-
-  const calculateStudentRank = useCallback(async (studentId, listResults = null, overrideSectionId = null) => {
-    try {
-        const targetSectionId = overrideSectionId || selectedSection;
-        // Strict: rank is computed only from the results of the selected exam.
-        // Re-querying without an examination mixed in every other exam's results.
-        const allResults = listResults;
-        if (!Array.isArray(allResults) || allResults.length === 0) return null;
-
-        const isNT = isClassNineOrTen;
-
-        // Robust Student ID Extraction
-        const getSid = (r) => {
-            const s = r.student;
-            if (s && typeof s === 'object') return String(s.id);
-            return String(r.student_id || s || '');
-        };
-
-        const studentIds = Array.from(new Set(allResults.map(getSid).filter(Boolean)));
-        const resultsPool = [];
-        const allResultsSorted = [...allResults].sort((a, b) => (parseInt(a.id) || 0) - (parseInt(b.id) || 0));
-
-        // Fetch ALL students of the classroom to ensure we don't miss anyone who has results in this section
-        const stuRes = await scopedGet('/api/academics/students/', id, {
-            classroom: selectedClass,
-            page_size: 2000
-        });
-        const allStudentsInClass = Array.from(stuRes.data.results || stuRes.data || []);
-
-        for (const sid of studentIds) {
-            const stuResults = allResultsSorted.filter(r => getSid(r) === sid);
-            if (stuResults.length === 0) continue;
-
-            const stuObj = allStudentsInClass.find(s => String(s.id) === sid);
-            // Skip students not in the classroom list
-            if (!stuObj) continue;
-
-            // CRITICAL: If we are ranking for a specific section, only include students
-            // who are officially in that section OR have results in that section.
-            const stuSectionId = String(stuObj.section?.id || stuObj.section || '');
-            if (targetSectionId && stuSectionId !== String(targetSectionId)) {
-                // If student is not officially in target section, check if their RESULTS are in the target section
-                const hasResultsInSection = stuResults.some(r => String(r.section?.id || r.section || '') === String(targetSectionId));
-                if (!hasResultsInSection) continue;
-            }
-            const fn = (stuObj.user?.first_name || '').toUpperCase();
-            const ln = (stuObj.user?.last_name || '').toUpperCase();
-            const fullName = (fn + ' ' + ln).trim();
-            if (fullName.includes('TC') || fn.includes('TC') || ln.includes('TC')) continue;
-            if (!fn && !ln && !stuObj.roll_number) continue;
-
-            // 1. Religion suppression & Deduplication logic (exactly matching MeritListPage)
-            const relResults = stuResults.filter(r => isRelSubjLocal(r.subject?.name || r.subject_name));
-            let suppressedIds = new Set();
-            if (relResults.length > 1) {
-                const withMarks = relResults.map(r => {
-                    const w = sumStr(r.written_marks), m = sumStr(r.mcq_marks), p = sumStr(r.practical_marks);
-                    const hasActual = (r.written_marks !== '' && r.written_marks !== null) || (r.mcq_marks !== '' && r.mcq_marks !== null) || (r.practical_marks !== '' && r.practical_marks !== null);
-                    const total = (w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0);
-                    return { sid: String(r.subject?.id || r.subject || r.subject_name), total, hasActual };
-                }).filter(x => x.total > 0).sort((a, b) => {
-                    if (a.hasActual !== b.hasActual) return a.hasActual ? -1 : 1;
-                    return b.total - a.total;
-                });
-                if (withMarks.length > 0) {
-                    const bestRelSubId = withMarks[0].sid;
-                    relResults.forEach(r => {
-                        const rid = String(r.subject?.id || r.subject || r.subject_name);
-                        if (rid !== bestRelSubId) suppressedIds.add(rid);
-                    });
-                }
-            }
-
-            const subjectMap = new Map();
-            stuResults.forEach(r => {
-                const sid = String(r.subject?.id || r.subject || r.subject_name);
-                if (suppressedIds.has(sid)) return;
-
-                const rawName = String(r.subject_name || r.subject?.name).toLowerCase().trim();
-                let key = normalizeSubjKeyLocal(rawName);
-
-                // Distinguish papers for deduplication so we don't lose one before merging
-                if (key === 'bangla' || key === 'english') {
-                    const is2 = BN_2ND_REGEX.test(rawName);
-                    key = key + (is2 ? '_p2' : '_p1');
-                }
-
-                const isCombined = !rawName.match(/(1st|2nd|১ম|২য়|২য়)/);
-                const hasSpecificPapers = stuResults.some(x => {
-                    const xName = String(x.subject_name || x.subject?.name || '').toLowerCase();
-                    const xKey = normalizeSubjKeyLocal(xName);
-                    return (xKey.startsWith(key.split('_')[0]) && xName.match(/(1st|2nd|১ম|২য়|২য়)/)) || xKey === key + '_p1' || xKey === key + '_p2';
-                });
-                if (isNT && isCombined && hasSpecificPapers) return;
-
-                const w = sumStr(r.written_marks), m = sumStr(r.mcq_marks), p = sumStr(r.practical_marks);
-                const rTotal = (w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0);
-                const hasActualMarks = (r.written_marks !== '' && r.written_marks !== null) || (r.mcq_marks !== '' && r.mcq_marks !== null) || (r.practical_marks !== '' && r.practical_marks !== null);
-
-                const existing = subjectMap.get(key);
-                if (!existing || (hasActualMarks && !existing.hasActualMarks) || (hasActualMarks === !!existing.hasActualMarks && rTotal > (existing.total_obtained || 0))) {
-                    subjectMap.set(key, { ...r, sumW: w, sumM: m, sumP: p, hasActualMarks, total_obtained: rTotal });
-                }
-            });
-
-            // Re-group for calculation
-            const consolidatedMap = new Map();
-            Array.from(subjectMap.values()).forEach(r => {
-                const nm = String(r.subject?.name || r.subject_name || '').toLowerCase();
-                let key = normalizeSubjKeyLocal(nm);
-                if (!isNT && (key === 'bangla' || key === 'english')) {
-                    const is2 = nm.includes('2nd') || nm.includes('২য়') || nm.includes('২য়') || nm.includes('second');
-                    key = key + (is2 ? '_p2' : '_p1');
-                }
-                if (!consolidatedMap.has(key)) consolidatedMap.set(key, []);
-                consolidatedMap.get(key).push(r);
-            });
-
-            const classGroupFromAllResults = inferClassGroupFromAllResultsLocal(allResults, isNT, contextSubjects);
-            const group = (stuObj.student_group || stuObj.group || inferGroupLocal(stuResults, isNT, stuObj) || classGroupFromAllResults || '').toLowerCase();
-            const validSubjKeysInRank = new Set();
-            (allResults || []).forEach(r => {
-                if (hasDataEntryLocal(r)) {
-                    const k = normalizeSubjKeyLocal(r.subject?.name || r.subject_name);
-                    if (k) {
-                        validSubjKeysInRank.add(k);
-                        validSubjKeysInRank.add(k.split('_')[0]);
-                    }
-                }
-            });
-            const classSubjs = new Set(allResults.map(r => r.subject?.name || r.subject_name));
-            const expectedKeys = getExpectedSubjectsLocal(group, isNT, classSubjs, classAssignedSubjectNames, validSubjKeysInRank);
-            const relWithMarks = Array.from(subjectMap.values()).find(r => isRelSubjLocal(r.subject?.name || r.subject_name) && (parseFloat(r.total_obtained) > 0));
-            const takenRelId = relWithMarks?.subject?.id || relWithMarks?.subject;
-
-            let score = 0, fails = 0, hasAnyMarks = false, totalPoints = 0, subjectCount = 0;
-            const allSubjectKeys = new Set([...consolidatedMap.keys(), ...expectedKeys, 'higher', 'agriculture', 'civics', 'economics', 'geography', 'science', 'bgs']);
-            let electiveCounted = false;
-
-            allSubjectKeys.forEach(key => {
-                const papers = consolidatedMap.get(key) || [];
-                const isRel = isRelSubjLocal(key);
-                let isMandatory = expectedKeys.has(key);
-                const belongsToGroup = (isScienceGroupLocal(group) && ['physics', 'chemistry', 'biology'].includes(key)) ||
-                                       (isCommerceGroupLocal(group) && ['accounting', 'finance', 'business'].includes(key)) ||
-                                       (isHumanitiesGroupLocal(group) && ['history', 'geography', 'civics', 'economics'].includes(key));
-
-                if (isNT && isHumanitiesGroupLocal(group)) {
-                    if (key === 'civics' || key === 'economics') {
-                        if (papers.length > 0 && !electiveCounted) {
-                            isMandatory = true; electiveCounted = true;
-                        } else if (key === 'civics' && consolidatedMap.has('economics')) {
-                            isMandatory = false;
-                        } else if (key === 'economics' && consolidatedMap.has('civics')) {
-                            isMandatory = false;
-                        } else if (key === 'civics' && !electiveCounted && !consolidatedMap.has('economics')) {
-                            isMandatory = true; electiveCounted = true;
-                        } else {
-                            isMandatory = false;
-                        }
-                    }
-                }
-
-                if (isMandatory || belongsToGroup) { if (!isRel || (isRel && (!takenRelId || consolidatedMap.has(key)))) { subjectCount++; } }
-
-                if (papers.length === 0) {
-                    if (isMandatory) {
-                        if (isRel && takenRelId) return;
-                        if (isNT) {
-                            const takesSciGroup = consolidatedMap.has('physics') || consolidatedMap.has('chemistry') || consolidatedMap.has('biology');
-                            if (isScienceGroupLocal(group) && takesSciGroup && key === 'science') return;
-                            if ((!isScienceGroupLocal(group) || !takesSciGroup) && ['physics', 'chemistry', 'biology'].includes(key)) return;
-                        }
-                        if (!isNT && (key === 'bangla' || key === 'english')) {
-                            if (consolidatedMap.has(key + '_p1') || consolidatedMap.has(key + '_p2')) return;
-                        }
-                        // Mirroring Merit List fail logic
-                        if (stuResults.length > 0) {
-                             if (!(isNT === false && (key.includes('শারীরিক') || key.includes('physical')))) {
-                                 fails++;
-                             }
-                        }
-                    }
-                    return;
-                }
-
-                let tMarks = 0, tPoss = 0, sumW = 0, sumM = 0, sumP = 0, cqMax = 0, mcqMax = 0, prMax = 0, pPresent = false, wPoss = 0;
-                papers.forEach(r => {
-                    const w = sumStr(r.written_marks), m = sumStr(r.mcq_marks), p = sumStr(r.practical_marks);
-                    const hasActual = (r.hasActualMarks !== undefined ? r.hasActualMarks : ((r.written_marks !== '' && r.written_marks !== null) || (r.mcq_marks !== '' && r.mcq_marks !== null) || (r.practical_marks !== '' && r.practical_marks !== null)));
-                    if (hasActual || (w+m+p) > 0 || parseFloat(r.total_obtained) > 0) { hasAnyMarks = true; pPresent = true; }
-                    const sName = r.subject?.name || r.subject_name;
-                    const spec = isPrimaryClass ? primarySpecForSubject(sName) : getSubjectMaxima(sName, isNT, group);
-                    const maxPossible = (spec.cq + spec.mcq + spec.pr || 100);
-
-                    let obt = (w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0);
-                    const cappedObt = obt > maxPossible ? maxPossible : obt;
-
-                    tMarks += cappedObt; tPoss += maxPossible;
-                    sumW += w; sumM += m; sumP += p;
-                    cqMax += spec.cq; mcqMax += spec.mcq; prMax += spec.pr;
-                    wPoss += primaryWrittenMax(sName);
-                });
-
-                if (isNT && (key === 'bangla' || key === 'english')) { tPoss = Math.max(tPoss, 200); if (tMarks > 200) tMarks = 200; }
-
-                const cqPass = cqMax === 0 || sumW >= Math.round(cqMax * 0.33 - 0.5);
-                const mcqPass = mcqMax === 0 || sumM >= Math.round(mcqMax * 0.33 - 0.5);
-                const prPass = prMax === 0 || sumP >= Math.round(prMax * 0.33 - 0.5);
-                const totPass = isPrimaryClass
-                    ? sumW >= Math.round((wPoss || 100) * 0.33 - 0.5)
-                    : tMarks >= Math.round(tPoss * 0.33 - 0.5);
-
-                const isCoCurric = isCoCurricularLocal(key, isNT);
-                let isPassed = pPresent && (isNT ? (isCoCurric ? totPass : (cqPass && mcqPass && prPass && totPass)) : totPass);
-                // SPECIAL SYNC: School 63 English/Combined Subject Correction (mirror MeritListPage.jsx L591-592)
-                if (isNT && key === 'english' && tPoss === 200 && tMarks >= 66) isPassed = true;
-                if (isNT && key === 'english' && tPoss === 100 && tMarks >= 33) isPassed = true;
-                const gp = isPassed
-                    ? computeGpa(((isPrimaryClass ? (wPoss > 0 ? sumW / wPoss : 0) : (tPoss > 0 ? tMarks / tPoss : 0)) * 100))
-                    : 0;
-
-                if (key === 'higher' || key === 'agriculture') {
-                    if (isNT) {
-                        const threshold = tPoss * 0.4;
-                        if (tMarks > threshold) { score += (tMarks - threshold); }
-                        totalPoints += Math.max(0, gp - 2.0);
-                    }
-                } else if (isMandatory || belongsToGroup) {
-                    if (!isNT && (key === 'higher' || key === 'agriculture')) return;
-                    score += tMarks; totalPoints += gp;
-                    if (isMandatory && !isPassed) {
-                        // Mirroring Merit List fail logic
-                        if (!(isNT === false && (key.includes('শারীরিক') || key.includes('physical')))) {
-                            fails++;
-                        }
-                    }
-                }
-            });
-
-            if (!hasAnyMarks) fails = 999;
-            const finalCgpa = (subjectCount > 0 && fails === 0) ? Math.min(5.0, totalPoints / subjectCount) : 0;
-            const studentRoll = stuObj.roll_number ? parseInt(String(stuObj.roll_number).replace(/\D/g, ''), 10) : 999999;
-            const studentSectionId = String(stuObj.section?.id || stuObj.section || 'other');
-
-            resultsPool.push({
-                sid: String(sid),
-                total: Math.round(score),
-                rawScore: score,
-                points: finalCgpa,
-                fails,
-                isAbsent: !hasAnyMarks,
-                roll: studentRoll,
-                section_id: studentSectionId
-            });
-        }
-
-        const finalRankMap = {};
-        const bySection = new Map();
-        resultsPool.forEach(item => {
-            // Group by section to ensure section-relative rank
-            const secId = item.section_id || 'other';
-            if (!bySection.has(secId)) bySection.set(secId, []);
-            bySection.get(secId).push(item);
-        });
-
-        for (const sectionItems of bySection.values()) {
-            sectionItems.sort((a, b) => {
-                if (a.isAbsent !== b.isAbsent) return a.isAbsent ? 1 : -1;
-                if (a.fails !== b.fails) return a.fails - b.fails;
-                if (Math.abs(b.points - a.points) > 0.00001) return b.points - a.points;
-                if (Math.abs(b.rawScore - a.rawScore) > 0.001) return b.rawScore - a.rawScore;
-                return a.roll - b.roll;
-            });
-            sectionItems.forEach((c, idx) => {
-                finalRankMap[c.sid] = c.isAbsent ? null : (idx + 1);
-            });
-        }
-
-        return finalRankMap[String(studentId)] || null;
-
-    } catch (e) {
-        console.error('Rank calculation error:', e);
-        return null;
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, selectedClass, selectedSection, selectedYear, isClassNineOrTen]);
 
   useEffect(() => {
     return () => {
@@ -1128,20 +856,22 @@ export default function ResultCardGenerator() {
     return normalizeLower(mapped);
   };
 
-  const calculateGradeAndGPA = (obtained, total) => {
+  const calculateGradeAndGPA = (obtained, total, isPassed = false) => {
     if (!total || total === 0) return { grade: 'F', gpa: '0.00', is_passed: false };
     const percentage = (obtained / total) * 100;
     let grade = 'F';
     let gpa = 0.00;
-    
-    if (percentage >= 80) { grade = 'A+'; gpa = 5.00; }
+
+    // পাস করেছে কিন্তু শতকরা ৩৩-এর নিচে (round-off, যেমন ৮/২৫ = ৩২%, ৩/১০ = ৩০%) — সর্বনিম্ন 'D'/১.০০।
+    if (isPassed && percentage < 33) { grade = 'D'; gpa = 1.00; }
+    else if (percentage >= 80) { grade = 'A+'; gpa = 5.00; }
     else if (percentage >= 70) { grade = 'A'; gpa = 4.00; }
     else if (percentage >= 60) { grade = 'A-'; gpa = 3.50; }
     else if (percentage >= 50) { grade = 'B'; gpa = 3.00; }
     else if (percentage >= 40) { grade = 'C'; gpa = 2.00; }
     else if (percentage >= 33) { grade = 'D'; gpa = 1.00; }
-    
-    return { grade, gpa: gpa.toFixed(2), is_passed: grade !== 'F' };
+
+    return { grade, gpa: gpa.toFixed(2), is_passed: isPassed || grade !== 'F' };
   };
 
   const getExamMax = (ex) => {
@@ -1446,22 +1176,23 @@ export default function ResultCardGenerator() {
         gradeObtained = w;
       }
 
+      const passed = isPrimaryGroupForCalc ?
+        computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination) :
+        ((r.is_passed !== undefined && r.is_passed !== null) ? r.is_passed : computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination));
+
       let gradeRecalc, gpaRecalc;
       if (isPrimaryGroupForCalc) {
-        const rec = calculateGradeAndGPA(gradeObtained, gradeTotalMax);
+        const rec = calculateGradeAndGPA(gradeObtained, gradeTotalMax, passed);
         gradeRecalc = rec.grade;
         gpaRecalc = rec.gpa;
       } else {
         const pre = (r.grade && r.gpa) ? { grade: r.grade, gpa: r.gpa } : null;
-        const rec = calculateGradeAndGPA(gradeObtained, gradeTotalMax);
+        const rec = calculateGradeAndGPA(gradeObtained, gradeTotalMax, passed);
         gradeRecalc = pre ? pre.grade : rec.grade;
         gpaRecalc = pre ? pre.gpa : rec.gpa;
       }
       const grade = gradeRecalc;
       const gpa = gpaRecalc;
-      const passed = isPrimaryGroupForCalc ?
-        computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination) :
-        ((r.is_passed !== undefined && r.is_passed !== null) ? r.is_passed : computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination));
 
       let cleanName = r.subject?.name || r.subject_name || subjName;
       cleanName = cleanName.replace(/\s*\(.*?\)\s*/g, '').trim();
@@ -1920,8 +1651,8 @@ export default function ResultCardGenerator() {
             // Sort the list exactly like the Merit List page would
             const sortedList = [...sectionList].sort((a, b) => {
                 // Determine Fails proxy if field missing
-                const aFails = a.failed_subjects_count !== undefined ? Number(a.failed_subjects_count) : (a.is_passed ? 0 : 1);
-                const bFails = b.failed_subjects_count !== undefined ? Number(b.failed_subjects_count) : (b.is_passed ? 0 : 1);
+                const aFails = a.failed_subjects_count !== undefined && a.failed_subjects_count !== null ? Number(a.failed_subjects_count) : (a.is_passed ? 0 : 1);
+                const bFails = b.failed_subjects_count !== undefined && b.failed_subjects_count !== null ? Number(b.failed_subjects_count) : (b.is_passed ? 0 : 1);
                 if (aFails !== bFails) return aFails - bFails;
 
                 const aCgpa = parseFloat(a.cgpa || 0);
@@ -1944,13 +1675,18 @@ export default function ResultCardGenerator() {
 
             if (matchIndex !== -1) {
               const match = sortedList[matchIndex];
-              // Sequential Rank within filtered section list - use frontend sorted position first (not stale backend rank)
-              const finalRank = Number(matchIndex + 1);
+              // Prefer the backend's stored merit (authoritative, computed by calculate_ranks on
+              // the canonical overall totals). Fall back to the position in the sorted list only
+              // when the stored rank is missing, so the card can never disagree with the
+              // Merit List / Class Results that read the same stored rank.
+              const storedRank = Number(match.rank) || null;
+              const finalRank = storedRank || Number(matchIndex + 1);
 
               overall = {
                 percentage: match.percentage,
                 rank: finalRank,
                 rank_in_section: finalRank,
+                new_roll: match.new_roll ?? null,
                 is_passed: match.is_passed,
                 total_marks_obtained: match.total_marks_obtained,
                 total_marks_possible: match.total_marks_possible,
@@ -1973,6 +1709,7 @@ export default function ResultCardGenerator() {
             if (row) {
               overall = {
                 percentage: row.percentage, rank: Number(row.rank || row.position || 0) || null,
+                new_roll: row.new_roll ?? null,
                 is_passed: row.is_passed, total_marks_obtained: row.total_marks_obtained,
                 total_marks_possible: row.total_marks_possible, cgpa: row.cgpa, grade: row.grade
               };
@@ -1994,17 +1731,6 @@ export default function ResultCardGenerator() {
           percentage: (totalPossible > 0 ? (totalObtained / totalPossible * 100).toFixed(2) : 0),
           cgpa: "0.00", grade: 'F', is_passed: false, rank: null
         };
-      }
-
-      if (overall) {
-          // Always derive the merit from the raw exam results so the Result Card agrees with
-          // the Merit List / Class Results. The combined list's stored order/total is built from
-          // an all-subject sum and can disagree, so it is only a fallback now.
-          const newRank = await calculateStudentRank(student.id, sectionResults.length > 0 ? sectionResults : null, stuSectionId);
-          if (newRank) {
-              overall.rank = newRank;
-              overall.rank_in_section = newRank;
-          }
       }
 
       setOverallResult(overall);
@@ -2235,6 +1961,7 @@ export default function ResultCardGenerator() {
            if (row) {
              overall = {
                percentage: row.percentage, rank: Number(row.rank || 0), is_passed: row.is_passed,
+               new_roll: row.new_roll ?? null,
                total_marks_obtained: row.total_marks_obtained, total_marks_possible: row.total_marks_possible,
                cgpa: row.cgpa, grade: row.grade
              };
@@ -2436,11 +2163,9 @@ export default function ResultCardGenerator() {
           const consolidatedMap = new Map();
           Array.from(subjectMap.values()).forEach(r => {
               const nm = String(r.subject?.name || r.subject_name || '').toLowerCase();
-              let key = normalizeSubjKeyLocal(nm);
-              if (!isNT && (key === 'bangla' || key === 'english')) {
-                  const is2 = nm.includes('2nd') || nm.includes('২য়') || nm.includes('২য়') || nm.includes('second');
-                  key = key + (is2 ? '_p2' : '_p1');
-              }
+              // সব শ্রেণিতেই বাংলা ১ম+২য় ও ইংরেজি ১ম+২য় এক ইউনিটে (একসাথে) পাশ-ফেল বিচার হয় —
+              // তাই আলাদা পত্রে (_p1/_p2) ভাগ না করে বেস key-এ একত্র করা হয় (৯–১০-এর মতো)।
+              const key = normalizeSubjKeyLocal(nm);
               if (!consolidatedMap.has(key)) consolidatedMap.set(key, []);
               consolidatedMap.get(key).push(r);
           });
@@ -2491,9 +2216,6 @@ export default function ResultCardGenerator() {
                           if (isScienceGroupLocal(group) && key === 'science') return;
                           if (!isScienceGroupLocal(group) && ['physics', 'chemistry', 'biology', 'bgs'].includes(key)) return;
                       }
-                      if (!isNT && (key === 'bangla' || key === 'english')) {
-                          if (consolidatedMap.has(key + '_p1') || consolidatedMap.has(key + '_p2')) return;
-                      }
                       if (stuResults.length > 0) {
                            if (!(isNT === false && (key.includes('শারীরিক') || key.includes('physical')))) {
                                fails++;
@@ -2523,22 +2245,17 @@ export default function ResultCardGenerator() {
 
               if (isNT && (key === 'bangla' || key === 'english')) { tPoss = Math.max(tPoss, 200); if (tMarks > 200) tMarks = 200; }
 
-              const cqPass = cqMax === 0 || sumW >= Math.round(cqMax * 0.33 - 0.5);
-              const mcqPass = mcqMax === 0 || sumM >= Math.round(mcqMax * 0.33 - 0.5);
-              const prPass = prMax === 0 || sumP >= Math.round(prMax * 0.33 - 0.5);
-              // PRIMARY: the টিউটোরিয়াল must not decide pass/fail or the grade points - judge the
-              // written mark against the written maximum, exactly like Result.save() / Class Results.
+              // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (অংশভিত্তিক শর্ত বাদ)।
               const totPass = isPrimaryClass
                   ? sumW >= Math.round((wPoss || 100) * 0.33 - 0.5)
                   : tMarks >= Math.round(tPoss * 0.33 - 0.5);
 
-              const isCoCurric = isCoCurricularLocal(key, isNT);
-              let isPassed = pPresent && (isNT ? (isCoCurric ? totPass : (cqPass && mcqPass && prPass && totPass)) : totPass);
+              let isPassed = pPresent && totPass;
               // SPECIAL SYNC: School 63 English/Combined Subject Correction (mirror MeritListPage.jsx L591-592)
               if (isNT && key === 'english' && tPoss === 200 && tMarks >= 66) isPassed = true;
               if (isNT && key === 'english' && tPoss === 100 && tMarks >= 33) isPassed = true;
               const gp = isPassed
-                  ? computeGpa(((isPrimaryClass ? (wPoss > 0 ? sumW / wPoss : 0) : (tPoss > 0 ? tMarks / tPoss : 0)) * 100))
+                  ? computeGpa(((isPrimaryClass ? (wPoss > 0 ? sumW / wPoss : 0) : (tPoss > 0 ? tMarks / tPoss : 0)) * 100), true)
                   : 0;
 
               if (key === 'higher' || key === 'agriculture') {
@@ -2550,7 +2267,7 @@ export default function ResultCardGenerator() {
               } else if (isMandatory || belongsToGroup) {
                   if (!isNT && (key === 'higher' || key === 'agriculture')) return;
                   score += tMarks; totalPoints += gp;
-                  if (isMandatory && !isPassed) {
+                  if (!isPassed) {
                       if (!(isNT === false && (key.includes('শারীরিক') || key.includes('physical')))) {
                           fails++;
                       }
@@ -2574,15 +2291,18 @@ export default function ResultCardGenerator() {
           // Result Card's own overall row. The local mirror above stays as a fallback only.
           const apiRow = apiOverallByStudent[sid];
           if (apiRow) {
+              const apiFails = apiRow.failed_subjects_count !== null ? Number(apiRow.failed_subjects_count) : fails;
               overallByStudent[sid] = {
                   ...overallByStudent[sid],
                   percentage: apiRow.percentage ?? overallByStudent[sid].percentage,
                   total_marks_obtained: apiRow.total_marks_obtained ?? overallByStudent[sid].total_marks_obtained,
                   total_marks_possible: apiRow.total_marks_possible ?? overallByStudent[sid].total_marks_possible,
-                  cgpa: apiRow.cgpa ?? overallByStudent[sid].cgpa,
+                  cgpa: apiFails === 0 ? (apiRow.cgpa ?? overallByStudent[sid].cgpa) : "0.00",
                   is_passed: apiRow.is_passed ?? overallByStudent[sid].is_passed,
-                  grade: apiRow.grade ?? overallByStudent[sid].grade,
-                  rank: apiRow.rank ?? null
+                  grade: apiFails === 0 ? (apiRow.grade ?? overallByStudent[sid].grade) : "F",
+                  rank: apiRow.rank ?? null,
+                  new_roll: apiRow.new_roll ?? null,
+                  failed_subjects_count: apiFails,
               };
           }
       }
@@ -2619,15 +2339,38 @@ export default function ResultCardGenerator() {
         });
       }
 
+      // নতুন রোল fallback: শাখাভিত্তিক ইউনিক ১..N। ক্রম: আগে সব পাশ, পরে ১ ফেল, ২ ফেল ... ;
+      // প্রতিটিতে সর্বোচ্চ মোট নম্বর (rawScore) আগে, নম্বর এক হলে জিপিএ (points), জিপিএও এক
+      // হলে ছোট রোল আগে। (ব্যাকএন্ডে সঞ্চিত new_roll না থাকলে এটি ব্যবহৃত হয়।)
+      const finalNewRollMap = {};
+      for (const sectionItems of bySectionMap.values()) {
+        const ordered = sectionItems.filter(c => !c.isAbsent).slice().sort((a, b) => {
+          const fa = Number(a.fails) || 0, fb = Number(b.fails) || 0;
+          if (fa !== fb) return fa - fb;
+          if (Math.abs(b.rawScore - a.rawScore) > 0.01) return b.rawScore - a.rawScore;
+          if (Math.abs((b.points || 0) - (a.points || 0)) > 0.01) return (b.points || 0) - (a.points || 0);
+          return (Number(a.roll) || 0) - (Number(b.roll) || 0);
+        });
+        ordered.forEach((c, i) => { finalNewRollMap[c.sid] = i + 1; });
+      }
+
       studentIds.forEach(sid => {
         if (overallByStudent[sid]) {
-          // Merit must match the Merit List / Class Results, which rank straight from the raw
-          // exam results. The stored backend rank is built from an all-subject total and can
-          // disagree, so the locally computed section rank is authoritative on the card.
+          // Merit must match the Merit List / Class Results. Those views (and this card) all read
+          // the backend's stored rank from StudentOverallResult, so the stored rank is
+          // authoritative. The locally computed section rank is only a fallback when the stored
+          // rank is missing.
           const fRank = finalRankMap[sid];
           const stored = overallByStudent[sid].rank;
           overallByStudent[sid].rank = stored || fRank || null;
           overallByStudent[sid].rank_in_section = overallByStudent[sid].rank;
+
+          // নতুন রোলও ঠিক একইভাবে ব্যাকএন্ডের সঞ্চিত মানই authentic; না থাকলে শাখা+ফেল-সংখ্যা
+          // ভিত্তিক লোকাল ক্রম ব্যবহার হয়।
+          const storedNew = overallByStudent[sid].new_roll;
+          overallByStudent[sid].new_roll = (storedNew != null && storedNew !== '')
+            ? storedNew
+            : (finalNewRollMap[sid] ?? null);
         }
       });
 
@@ -2912,6 +2655,14 @@ export default function ResultCardGenerator() {
           </Button>
 
           <Button
+            variant={showNewRoll ? 'contained' : 'outlined'}
+            color={showNewRoll ? 'success' : 'inherit'}
+            onClick={() => setShowNewRoll(v => !v)}
+          >
+            নতুন রোল
+          </Button>
+
+          <Button
             variant="outlined"
             startIcon={<PrintIcon />}
             onClick={() => handleGenerateBulkCards('en')}
@@ -3027,6 +2778,7 @@ export default function ResultCardGenerator() {
                 examination={overrideLogo ? { ...(examination || {}), school_logo: overrideLogo } : examination}
                 school={translatedData ? { ...school, name: translatedData.school_name, address: translatedData.address } : (school || {})}
                 forceLanguage={forceLanguage}
+                subjectMarkConfigs={subjectMarkConfigs}
               />
             ) : (
               <AcademicTranscriptCard
@@ -3055,7 +2807,9 @@ export default function ResultCardGenerator() {
                 school={translatedData ? { ...school, name: translatedData.school_name, address: translatedData.address } : (school || {})}
                 schoolId={id}
                 forceLanguage={forceLanguage}
+                subjectMarkConfigs={subjectMarkConfigs}
                 translatedData={translatedData}
+                showNewRoll={showNewRoll}
               />
             )}
           </Box>
@@ -3074,6 +2828,7 @@ export default function ResultCardGenerator() {
                       examination={card.examination}
                       school={translatedData ? { ...school, name: translatedData.school_name, address: translatedData.address } : (school || {})}
                       forceLanguage={forceLanguage}
+                subjectMarkConfigs={subjectMarkConfigs}
                     />
                   ) : (
                     <AcademicTranscriptCard
@@ -3084,6 +2839,8 @@ export default function ResultCardGenerator() {
                       school={school || {}}
                       schoolId={id}
                       forceLanguage={forceLanguage}
+                subjectMarkConfigs={subjectMarkConfigs}
+                showNewRoll={showNewRoll}
                     />
                   )}
                 </Box>

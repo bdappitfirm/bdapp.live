@@ -176,7 +176,7 @@ class ClassRoomViewSet(CachedListMixin, viewsets.ModelViewSet):
         designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
         is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
 
-        if (assigned_only or is_teacher) and not is_effective_admin(user, request):
+        if assigned_only and not is_effective_admin(user, request):
             assigned_q = Q(assignments__teacher=user)
             if hasattr(user, 'profile') and user.profile and user.profile.assigned_subject_id:
                 assigned_q |= Q(id=user.profile.assigned_subject_id)
@@ -260,14 +260,21 @@ class SubjectViewSet(CachedListMixin, viewsets.ModelViewSet):
                 return Subject.objects.none()
 
             cid = self.request.query_params.get('classroom')
-            sid_param = self.request.query_params.get('section')
+            sid_param = self.request.query_params.get('section') or self.request.query_params.get('section[]') or self.request.query_params.get('section_id')
 
             if cid and str(cid).isdigit():
-                if sid_param and str(sid_param).isdigit():
-                    qs = qs.filter(
-                        Q(sections__id=int(sid_param)) |
-                        (Q(classrooms__id=int(cid)) & Q(sections__isnull=True))
-                    )
+                if sid_param:
+                    sids = [int(x) for x in str(sid_param).replace('[', '').replace(']', '').split(',') if str(x).strip().isdigit()]
+                    if sids:
+                        qs = qs.filter(
+                            Q(sections__id__in=sids) |
+                            (Q(classrooms__id=int(cid)) & Q(sections__isnull=True))
+                        )
+                    else:
+                        qs = qs.filter(
+                            Q(classrooms__id=int(cid)) |
+                            Q(sections__classroom_id=int(cid))
+                        )
                 else:
                     qs = qs.filter(
                         Q(classrooms__id=int(cid)) |
@@ -280,7 +287,7 @@ class SubjectViewSet(CachedListMixin, viewsets.ModelViewSet):
             designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip() if user and user.is_authenticated else ''
             is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
 
-            if (assigned_only or is_teacher) and not is_effective_admin(user, self.request):
+            if assigned_only and not is_effective_admin(user, self.request):
                 assigned_q = Q(assignments__teacher=user)
                 if hasattr(user, 'profile') and user.profile and user.profile.assigned_subject_id:
                     assigned_q |= Q(id=user.profile.assigned_subject_id)
@@ -1073,6 +1080,9 @@ class TeacherAssignmentViewSet(viewsets.ModelViewSet):
                         section_id=sid if sid else None
                     )
                     created_count += 1
+
+        from backend.cache_utils import bump_global_cache_version
+        bump_global_cache_version()
 
         return Response({
             'success': True,

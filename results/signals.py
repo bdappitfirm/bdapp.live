@@ -52,6 +52,14 @@ def calculate_student_overall_result(examination, student):
 
     # Deduplicate and Filter by Group logic
     student_group = (student.student_group or "").lower()
+    if not student_group:
+        sec_name = str(getattr(getattr(student, 'section', None), 'name', '') or '').lower()
+        if 'sci' in sec_name or 'বিজ্ঞান' in sec_name:
+            student_group = 'science'
+        elif 'com' in sec_name or 'bus' in sec_name or 'ব্যবসায়' in sec_name or 'ব্যবসায়' in sec_name:
+            student_group = 'commerce'
+        elif 'art' in sec_name or 'hum' in sec_name or 'মানবিক' in sec_name:
+            student_group = 'arts'
     is_910 = _class_group(getattr(examination.classroom, "name", None)) == 'nine_ten'
 
     # Helpers for combined slash-separated subject names (e.g. Physics/Geography/Accounting)
@@ -80,10 +88,23 @@ def calculate_student_overall_result(examination, student):
         return parts[0]
 
     # 1. Group Filtering: For 9-10, only keep subjects that belong to the student's group
-    valid_results = []
-    SCIENCE_SUBJS = ['physics', 'chemistry', 'biology', 'higher math', 'পদার্থ', 'রসায়ন', 'জীব', 'উচ্চতর']
-    COMMERCE_SUBJS = ['accounting', 'finance', 'business', 'হিসাব', 'ফিন্যান্স', 'ব্যবসায়']
-    ARTS_SUBJS = ['history', 'geography', 'civics', 'economics', 'ইতিহাস', 'ভূগোল', 'পৌরনীতি', 'অর্থনীতি']
+    SCIENCE_SUBJS = ['physics', 'chemistry', 'biology', 'higher math', 'chem', 'phys', 'bio', 'পদার্থ', 'রসায়ন', 'রসায়ন', 'কেমিস্ট্রি', 'জীব', 'ফিজিক্স', 'বায়োলজি', 'বায়োলজি', 'উচ্চতর']
+    COMMERCE_SUBJS = ['accounting', 'finance', 'business', 'entrepreneurship', 'acc', 'fin', 'হিসাব', 'ফিন্যান্স', 'ব্যবসায়', 'ব্যবসায়', 'উদ্যোগ']
+    ARTS_SUBJS = ['history', 'geography', 'civics', 'economics', 'sociology', 'logic', 'ইতিহাস', 'ভূগোল', 'ভুগোল', 'পৌরনীতি', 'অর্থনীতি', 'সমাজকর্ম', 'যুক্তিবিদ্যা']
+    # 'সাধারণ বিজ্ঞান' / 'General Science' — the EXACT general-science subject only. A bare
+    # 'বিজ্ঞান' substring MUST NOT be used here: it is contained in 'পদার্থবিজ্ঞান' and
+    # 'জীববিজ্ঞান', which are the science-group subjects themselves. Matching them wrongly
+    # dropped Physics/Biology from the science group, so failing those never counted as a fail.
+    GENERAL_SCIENCE_SUBJS = ['general science', 'সাধারণ বিজ্ঞান']
+    BGS_SUBJS = ['bgs', 'bangladesh', 'global studies', 'বাংলাদেশ ও বিশ্ব', 'বিশ্বপরিচয়', 'বিশ্বপরিচয়', 'সমাজ', 'social science']
+
+    def is_general_science_subject(n):
+        nn = (n or '').strip().lower()
+        if not nn:
+            return False
+        if nn in ('science', 'বিজ্ঞান'):
+            return True
+        return any(kw in nn for kw in GENERAL_SCIENCE_SUBJS)
 
     # Track unique subjects to handle duplicates (keep the one with higher marks)
     best_results = {} # normalized_name -> result_object
@@ -102,10 +123,14 @@ def calculate_student_overall_result(examination, student):
 
         if is_910 and student_group:
             eff_name = _effective_subject(name, student_group)
-            eff_low = eff_name.lower()
-            if student_group == 'science' and any(kw in eff_low for kw in (COMMERCE_SUBJS + ARTS_SUBJS)): continue
-            if student_group == 'commerce' and any(kw in eff_low for kw in (SCIENCE_SUBJS + ARTS_SUBJS)): continue
-            if student_group == 'arts' and any(kw in eff_low for kw in (SCIENCE_SUBJS + COMMERCE_SUBJS)): continue
+            eff_low = eff_name.lower().strip()
+            sg = student_group.lower()
+            if 'science' in sg or 'বিজ্ঞান' in sg:
+                if any(kw in eff_low for kw in (COMMERCE_SUBJS + ARTS_SUBJS)) or is_general_science_subject(eff_low): continue
+            elif 'commerce' in sg or 'business' in sg or 'ব্যবসায়' in sg or 'ব্যবসায়' in sg:
+                if any(kw in eff_low for kw in (SCIENCE_SUBJS + ARTS_SUBJS + BGS_SUBJS)): continue
+            elif 'arts' in sg or 'humanities' in sg or 'মানবিক' in sg:
+                if any(kw in eff_low for kw in (SCIENCE_SUBJS + COMMERCE_SUBJS + BGS_SUBJS)): continue
 
         # Special logic for Religion: keep only ONE religion record (the one with marks)
         if is_religion(name):
@@ -143,6 +168,33 @@ def calculate_student_overall_result(examination, student):
     optional_subject_id = student.optional_subject_id
     optional_subject_name = student.optional_subject.name.lower() if student.optional_subject else ""
 
+    # 4th / alternative subject pool (Arabic, Sanskrit, Pali, Culture). When a student has no
+    # explicitly assigned optional subject, these behave exactly like the optional/4th subject:
+    # they never fail the student, only their marks above 40% of the maximum count toward the
+    # total, and their GP above 2.0 is added as a CGPA bonus.
+    ALT_SUBJECT_KEYWORDS = ['arabic', 'আরবি', 'আরবী', 'sanskrit', 'সংস্কৃত', 'pali', 'পালি', 'culture', 'সংস্কৃতি']
+
+    # ব্যবহারকারীর নির্দেশিত কিছু বিষয় (শারীরিক শিক্ষা ও স্বাস্থ্য, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা,
+    # জীবন ও জীবিকা, শিল্প ও সংস্কৃতি, আরবি, সংস্কৃতি) কখনো শিক্ষার্থীকে ফেল করায় না — নম্বর থাকুক বা
+    # না থাকুক। তাই সামগ্রিক পাশ/ফেল নির্ধারণে এগুলো সম্পূর্ণ বাদ দেওয়া হয় (GPA-হিসাব অপরিবর্তিত থাকে)।
+    NEVER_FAIL_SUBJECTS = [
+        'শারীরিক', 'physical education',
+        'ক্যারিয়ার', 'ক্যারিয়ার', 'career education', 'career',
+        'স্বাস্থ্য সুরক্ষা', 'health protection', 'health safety',
+        'জীবন ও জীবিকা', 'life and livelihood', 'livelihood',
+        'শিল্প ও সংস্কৃতি', 'arts and culture',
+        'আরবি', 'আরবী', 'arabic',
+        'সংস্কৃতি',
+    ]
+
+    def is_never_fail(name):
+        n = "".join(c for c in str(name or '') if not (0x200B <= ord(c) <= 0x200D or ord(c) == 0xFEFF)).lower()
+        if not n:
+            return False
+        if re.search(r'\bculture\b', n):
+            return True
+        return any(k in n for k in NEVER_FAIL_SUBJECTS)
+
     for r in results_to_process:
         subject_name = r.subject.name.lower().strip()
         is_excluded = any(ex in subject_name for ex in EXCLUDED_SUBJECTS)
@@ -164,6 +216,8 @@ def calculate_student_overall_result(examination, student):
                 is_optional = True
             elif '(optional)' in subject_name or '(ঐচ্ছিক)' in subject_name:
                 is_optional = True
+        elif any(k in subject_name for k in ALT_SUBJECT_KEYWORDS):
+            is_optional = True
 
         if is_optional:
             if optional_result is None or float(r.gpa) > float(optional_result.gpa):
@@ -171,11 +225,27 @@ def calculate_student_overall_result(examination, student):
         else:
             main_results.append(r)
 
+    # For Class 9-10: Guard against unchosen optional candidates with 0 marks remaining in main_results
+    if is_910:
+        main_results = [r for r in main_results if not (
+            any(k in r.subject.name.lower() for k in ['higher', 'উচ্চতর', 'agriculture', 'home', 'কৃষি', 'গার্হস্থ্য']) and
+            float(r.total_obtained or 0) <= 0 and (r.written_marks is None or float(r.written_marks or 0) <= 0)
+        )]
+
     # Use deduplicated list for calculation
     results_to_calculate = main_results if main_results else results_to_process
     count = len(results_to_calculate)
 
     group = _class_group(getattr(examination.classroom, "name", None))
+
+    # A student only fails when a MANDATORY subject (Bangla/English/Math/Religion/ICT/Science/BGS)
+    # is failed or absent. Optional / 4th subject / alternative (Arabic, Sanskrit, Culture, ...) and
+    # co-curricular subjects never fail the student, exactly like Class Results and the Result Card.
+    def _clean_name(n):
+        return "".join(c for c in str(n or '') if not (0x200B <= ord(c) <= 0x200D or ord(c) == 0xFEFF)).lower()
+
+    def is_mandatory_subject(name):
+        return not is_never_fail(name)
 
     # Calculate literal total obtained marks for display (Main subjects only)
     # PRIMARY: the টিউটোরিয়াল mark is stored in mcq_marks, and Result.save() already folds it into
@@ -216,9 +286,13 @@ def calculate_student_overall_result(examination, student):
 
     percentage = (total_obtained_for_gpa / total_possible * 100) if total_possible > 0 else 0
     
-    PAPER_1_PAT = re.compile(r'(১ম|1st|first|১ম\s*পত্র|1st\s*paper)', re.IGNORECASE)
-    PAPER_2_PAT = re.compile(r'(২য়|২য়|2nd|second|২য়\s*পত্র|২য়\s*পত্র|2nd\s*paper)', re.IGNORECASE)
-    BANGLA_PAT  = re.compile(r'(bangla|বাংলা)', re.IGNORECASE)
+    PAPER_1_PAT = re.compile(r'(১ম|1st|first|প্রথম|১ম\s*পত্র|1st\s*paper)', re.IGNORECASE)
+    PAPER_2_PAT = re.compile(r'(২য়|২য়|2nd|second|দ্বিতীয়|দ্বিতীয়|২য়\s*পত্র|২য়\s*পত্র|2nd\s*paper)', re.IGNORECASE)
+    # NOTE: 'বাংলা' is a PREFIX of 'বাংলাদেশ' (BGS). Without a negative lookahead the BGS
+    # subject ("বাংলাদেশ ও বিশ্বপরিচয়") is misclassified as a Bangla paper, so it gets merged
+    # into the Bangla group / dropped from the literal total. Guard both the English and the
+    # Bengali spellings so BGS is always treated as its own main subject.
+    BANGLA_PAT  = re.compile(r'(?:bangla(?!desh)|বাংলা(?!দেশ))', re.IGNORECASE)
     ENGLISH_PAT = re.compile(r'(english|ইংরেজি|ইংরেজী)', re.IGNORECASE)
 
     # 1st pass: Detect which groups actually have BOTH papers present
@@ -241,6 +315,7 @@ def calculate_student_overall_result(examination, student):
     sum_gpa = 0
     grouped_subjects = {}
     grouped_papers = {}
+    grouped_subjects_is_mandatory = {}
 
     for r in results_to_calculate:
         name = r.subject.name
@@ -269,6 +344,7 @@ def calculate_student_overall_result(examination, student):
 
         if group_key not in grouped_subjects:
             grouped_subjects[group_key] = []
+            grouped_subjects_is_mandatory[group_key] = is_mandatory_subject(name)
         grouped_subjects[group_key].append(float(r.gpa))
 
     # Evaluate combined pass status for grouped 2-paper subjects (Bangla / English)
@@ -299,7 +375,10 @@ def calculate_student_overall_result(examination, student):
         pr_pass = max_pr == 0 or sum_p >= round(max_pr * 0.33 - 0.5)
         tot_pass = max_tot == 0 or sum_tot >= round(max_tot * 0.33 - 0.5)
 
-        grouped_pass_status[grp] = cq_pass and mcq_pass and pr_pass and tot_pass
+        # সব শ্রেণিতেই (৬–৮, ৯–১০, প্রাথমিক) বাংলা ১ম+২য় ও ইংরেজি ১ম+২য় একসাথে (এক ইউনিটে) বিচার
+        # হয় — দুই পত্রের সম্মিলিত মোট নম্বর যৌথ সর্বোচ্চের ৩৩% হলে দুই পত্রই পাশ, নাহলে দুই পত্রই ফেল।
+        # (আগে শুধু ৯–১০/৬–৮-এ আলাদা নিয়ম ছিল; এখন সব শ্রেণিতে একই 'মোট একসাথে' নিয়ম।)
+        grouped_pass_status[grp] = tot_pass
 
     def check_result_passed(r):
         name = r.subject.name
@@ -317,10 +396,11 @@ def calculate_student_overall_result(examination, student):
 
     for gk, gpas in grouped_subjects.items():
         avg_subject_gp = sum(gpas) / len(gpas)
+        is_mandatory_group = (gk in ('bangla', 'english')) or grouped_subjects_is_mandatory.get(gk, False)
         if gk in grouped_pass_status:
-            if not grouped_pass_status[gk]:
+            if not grouped_pass_status[gk] and is_mandatory_group:
                 has_fail = True
-        elif avg_subject_gp < 1.0:
+        elif avg_subject_gp < 1.0 and is_mandatory_group:
             has_fail = True
         total_gp += avg_subject_gp
 
@@ -365,7 +445,9 @@ def calculate_student_overall_result(examination, student):
                 if r == religion_subjects[0]:
                     failed_subjects_count += 1
                     failed_subjects_list.append("ধর্ম")
-        elif not check_result_passed(r):
+        elif not check_result_passed(r) and is_mandatory_subject(r.subject.name):
+            # Only MANDATORY subjects can fail the student. Optional / 4th subject /
+            # alternative (Arabic, Sanskrit, Culture, ...) and co-curricular subjects never do.
             name = r.subject.name
             grp_label = "বাংলা" if BANGLA_PAT.search(name) else ("ইংরেজি" if ENGLISH_PAT.search(name) else r.subject.name)
             if r.grade == 'AB':
@@ -414,6 +496,8 @@ def calculate_student_overall_result(examination, student):
             if is_910:
                 if m == 'science' and student_group == 'science': continue
                 if m == 'bgs' and student_group != 'science' and student_group: continue
+                all_student_subj_names = " ".join([str(r.subject.name or '').lower() for r in results_to_process])
+                if m == 'math' and any(x in all_student_subj_names for x in ['higher', 'উচ্চতর', 'math', 'গণিত']): continue
 
             # Special case for Religion: if they have any religion pass, don't mark as missing
             if m == 'religion' and has_any_religion_pass: continue
@@ -421,13 +505,24 @@ def calculate_student_overall_result(examination, student):
             failed_subjects_count += 1
             failed_subjects_list.append(label)
 
+    # Alternative Subject checks (Arabic / Sanskrit / Pali / Culture)
+    # If any is passed, do not fail student even if Religion is missing/failed.
+    alt_subjects = [r for r in results_to_process if any(x in str(r.subject.name or '').lower() for x in ['arabic', 'sanskrit', 'pali', 'আরবি', 'আরবী', 'সংস্কৃত', 'সংস্কৃতি', 'পালি'])]
+    has_any_alt_pass = any(r.is_passed for r in alt_subjects)
+    if has_any_alt_pass:
+        if 'ধর্ম' in failed_subjects_list:
+            failed_subjects_list.remove('ধর্ম')
+            failed_subjects_count -= 1
+
+
     # Deduplicate failed subjects list
     failed_subjects_list = list(set(failed_subjects_list))
 
     # Determine if passed
-    is_passed_overall = (failed_subjects_count == 0) and all(r.is_passed for r in results_to_calculate if not is_religion(r.subject.name))
+    is_passed_overall = (failed_subjects_count == 0)
     if is_passed_overall and religion_subjects and not has_any_religion_pass:
-        is_passed_overall = False
+        if not has_any_alt_pass:
+            is_passed_overall = False
 
     # RE-SYNC literal_total_obtained to include ALL subjects (Main + Optional + CA)
     # Use results_to_process which contains ALL valid subjects before optional/excluded filtering
@@ -435,9 +530,28 @@ def calculate_student_overall_result(examination, student):
     # of its maximum count towards the total, exactly like Class Results / Merit List /
     # Result Card. `bonus_marks` (computed above) already holds that excess, so swap the
     # full optional mark for it.
-    literal_total_obtained = sum(float(r.total_obtained) for r in results_to_process)
+    # Calculate merged total obtained marks (paper 1 + paper 2 merged for Bangla/English)
+    literal_total_obtained = 0
+    handled_paper_grps = set()
+
+    for grp, paper_list in grouped_papers.items():
+        handled_paper_grps.add(grp)
+        literal_total_obtained += sum(float(r.total_obtained or 0) for r in paper_list)
+
+    for r in main_results:
+        name = r.subject.name
+        is_grouped = (BANGLA_PAT.search(name) and 'bangla' in handled_paper_grps) or \
+                     (ENGLISH_PAT.search(name) and 'english' in handled_paper_grps)
+        if not is_grouped:
+            literal_total_obtained += float(r.total_obtained or 0)
+
     if optional_result:
-        literal_total_obtained += bonus_marks - float(optional_result.total_obtained)
+        opt_obtained = float(optional_result.total_obtained or 0)
+        maxima = get_subject_maxima(group, getattr(optional_result.subject, "name", None), student_group if is_910 else None, school_id=examination.school_id)
+        opt_possible = (int(maxima.get("written", 0)) + int(maxima.get("mcq", 0)) + int(maxima.get("practical", 0))) if maxima else 100
+        opt_threshold = opt_possible * 0.4
+        if opt_obtained > opt_threshold:
+            literal_total_obtained += (opt_obtained - opt_threshold)
 
     # Create or update overall result
     try:
@@ -473,6 +587,11 @@ def calculate_ranks(examination):
     2. Higher CGPA
     3. Higher Total Marks Obtained
     4. Lower Roll Number
+
+    Additionally computes 'new_roll': within each section the students are split into
+    separate lists by their number of failed subjects (all passed, 1 fail, 2 fails, ...)
+    and inside each list ordered purely by Total Marks Obtained (highest first, NOT by
+    CGPA), tie-broken by roll number, each list numbered 1..N on its own.
     """
     from academics.models import Section
     import re
@@ -483,6 +602,21 @@ def calculate_ranks(examination):
             return int(re.sub(r'\D', '', str(roll_str)))
         except:
             return 999999
+
+    def assign_new_rolls(overall_results):
+        # নতুন রোল: একই শাখায় ইউনিক ১..N (দুইজন কখনও একই নতুন রোল পাবে না)। ক্রম: আগে সব
+        # সাবজেক্টে পাশ, তারপর ১ ফেল, ২ ফেল ... ; প্রতিটি ধাপে সর্বোচ্চ মোট নম্বর আগে, মোট নম্বর
+        # এক হলে জিপিএ, জিপিএও এক হলে ছোট রোল আগে। ফলে পাশ/ফেল আলাদা তালিকা, কিন্তু রোল অনন্য।
+        ordered = sorted(overall_results, key=lambda x: (
+            x.failed_subjects_count,
+            -float(x.total_marks_obtained or 0),
+            -float(x.cgpa or 0),
+            get_roll_num(x.student.roll_number),
+        ))
+        for i, result in enumerate(ordered, start=1):
+            if result.new_roll != i:
+                result.new_roll = i
+                StudentOverallResult.objects.filter(pk=result.pk).update(new_roll=i)
 
     # Get all sections associated with this examination's class
     sections = list(Section.objects.filter(classroom=examination.classroom))
@@ -519,7 +653,9 @@ def calculate_ranks(examination):
 
                 if result.rank != last_rank:
                     result.rank = last_rank
-                    result.save(update_fields=['rank'])
+                    StudentOverallResult.objects.filter(pk=result.pk).update(rank=last_rank)
+
+            assign_new_rolls(overall_results)
     else:
         # Fallback to class-wide if no sections
         overall_results = list(StudentOverallResult.objects.filter(
@@ -540,7 +676,9 @@ def calculate_ranks(examination):
                 last_values = current_values
             if result.rank != last_rank:
                 result.rank = last_rank
-                result.save(update_fields=['rank'])
+                StudentOverallResult.objects.filter(pk=result.pk).update(rank=last_rank)
+
+        assign_new_rolls(overall_results)
 
 
 @receiver(post_save, sender=Examination)

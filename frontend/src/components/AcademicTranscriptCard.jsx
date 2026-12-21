@@ -14,6 +14,12 @@ const toBn = (v) => {
 
 const CLASS_9_10_REGEX = /নবম|দশম|ssc|\b9\b|\b10\b|\bnine\b|\bten\b|\bix\b|\bx\b|class\s*9\b|class\s*10\b|৯ম|১০ম/i;
 
+// বিকল্প/ঐচ্ছিক বিষয় (আরবি/সংস্কৃত/পালি/সংস্কৃতি) — ব্যাকএন্ডে (results/signals.py) এগুলো
+// "optional/alternative"; মোটে শুধু ৪০% সীমার উপরের অংশ (excess) যোগ হয়। কার্ড/Class Results/
+// Merit List যেন একই মোট দেয়, তাই কার্ডেও শুধু excess দেখানো/গণনা করা হয়।
+const ALT_SUBJECT_PAT = /arabic|আরবি|আরবী|sanskrit|সংস্কৃত|pali|পালি|\bculture\b|সংস্কৃতি|সাঁওতাল|santali/i;
+
+
 const getSubjectOrderWeight = (r, isOptional, group = '') => {
   if (!r) return 9999;
   if (isOptional) return 1000;
@@ -249,6 +255,26 @@ const isCoCurricular = (name, isClassNineOrTen) => {
   return baseList.some(sub => subjStr.includes(sub.toLowerCase()));
 };
 
+// ব্যবহারকারীর নির্দেশিত ৭টি বিষয় কখনো ফেল/অনুপস্থিত-ফেল হিসেবে দেখানো হয় না:
+// শারীরিক শিক্ষা ও স্বাস্থ্য, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা, জীবন ও জীবিকা, শিল্প ও সংস্কৃতি,
+// আরবি, সংস্কৃতি। নম্বর থাকলে নরমাল গ্রেড (কখনো 'F' নয়, সর্বনিম্ন 'D'); নম্বর না থাকলে সারি সম্পূর্ণ
+// লুকানো হয়; আর GPA/মেধাক্রম আগের মতোই অপরিবর্তিত থাকে।
+const NEVER_FAIL_KEYWORDS = [
+  'শারীরিক', 'physical education',
+  'ক্যারিয়ার', 'ক্যারিয়ার', 'career education', 'career',
+  'স্বাস্থ্য সুরক্ষা', 'health protection', 'health safety',
+  'জীবন ও জীবিকা', 'life and livelihood', 'livelihood',
+  'শিল্প ও সংস্কৃতি', 'arts and culture',
+  'আরবি', 'আরবী', 'arabic',
+  'সংস্কৃতি'
+];
+const isNeverFailSubject = (name) => {
+  const s = String(name || '').replace(/\u200d/g, '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+  if (!s) return false;
+  if (/\bculture\b/.test(s)) return true;
+  return NEVER_FAIL_KEYWORDS.some(k => s.includes(k));
+};
+
 const SCI_KW = /physics|chemistry|biology|higher math|পদার্থ|রসায়ন|রসায়|জীব|উচ্চতর|বাংলাদেশ\s*ও\s*বিশ্ব|bgs/i;
 const GEN_SCI_KW = /^বিজ্ঞান$|^সাধারণ\s*বিজ্ঞান$|^science$|^general\s*science$/i;
 const COM_KW = /accounting|finance|entrepreneurship|business|ব্যবসায়|ব্যবসায়|ব্যবসা|হিসাব|ফিন্যান্স/i;
@@ -324,7 +350,39 @@ const isOptionalSubject = (r, student, isClassNineOrTen, group = '') => {
   return sname.includes('optional') || sname.includes('ঐচ্ছিক') || sname.includes('fourth') || sname.includes('৪র্থ');
 };
 
-const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
+const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs = []) => {
+  const canonicalKey = (str) => {
+    const strNorm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (strNorm.includes('ict') || strNorm.includes('তথ্য') || strNorm.includes('যোগাযোগ') || strNorm.includes('আইসিটি')) return 'ict';
+    if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('২য়') || strNorm.includes('২য়') || strNorm.includes('2nd') || strNorm.includes('second') || strNorm.includes('ii') || strNorm.includes('দ্বীতিয়') || strNorm.includes('দ্বিতীয়') || strNorm.includes('দ্বিতীয়'))) return 'bangla_2nd';
+    if ((strNorm.includes('বাংলা') || strNorm.includes('bangla')) && (strNorm.includes('১ম') || strNorm.includes('1st') || strNorm.includes('first') || strNorm.includes('প্রথম'))) return 'bangla_1st';
+    return strNorm;
+  };
+
+  const lowerStr = String(name || '').toLowerCase();
+  const groupCategory = isClassNineOrTen ? 'nine_ten' : 'six_to_eight';
+  
+  if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lowerStr) {
+    const targetKey = canonicalKey(lowerStr);
+    const matchedCfg = subjectMarkConfigs.find(cfg => {
+      const cfgCat = cfg.category;
+      if (cfgCat && cfgCat !== 'all' && cfgCat !== groupCategory) return false;
+      const cfgKey = canonicalKey(cfg.subject_name);
+      return cfgKey === targetKey || (cfgKey.length > 3 && targetKey.includes(cfgKey)) || (targetKey.length > 3 && cfgKey.includes(targetKey));
+    });
+    if (matchedCfg) {
+      const w = matchedCfg.written_max != null ? parseFloat(matchedCfg.written_max) : null;
+      const m = matchedCfg.mcq_max != null ? parseFloat(matchedCfg.mcq_max) : null;
+      const p = matchedCfg.practical_max != null ? parseFloat(matchedCfg.practical_max) : null;
+      const wVal = w != null && !isNaN(w) ? w : 0;
+      const mVal = m != null && !isNaN(m) ? m : 0;
+      const pVal = p != null && !isNaN(p) ? p : 0;
+      if (wVal > 0 || mVal > 0 || pVal > 0) {
+        return { cq: wVal, mcq: mVal, pr: pVal };
+      }
+    }
+  }
+
   const effectiveName = getEffectiveSubjectForGroup(name, group);
   const lower = String(effectiveName || '').toLowerCase();
 
@@ -342,7 +400,9 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
   }
 
   if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ') || lower.includes('আইসিটি')) {
-    return { cq: 70, mcq: 30, pr: 0 };
+    // ব্যাকএন্ড SECTION_MAXIMA (results/utils.py)-এর সঙ্গে মিল: ৯ম-১০ম ICT = {0, 25, 25}, ৬ষ্ঠ-৮ম ICT = {10, 15, 25}।
+    // ফলে কনফিগ না থাকলেও ICT-র অংশ-ভিত্তিক পাস/গ্রেড ব্যাকএন্ডের সঙ্গে হুবহু মিলবে (ICT → F)।
+    return isClassNineOrTen ? { cq: 0, mcq: 25, pr: 25 } : { cq: 10, mcq: 15, pr: 25 };
   }
 
   const isPracticalScience = lower.includes('পদার্থ') || lower.includes('physics') || lower.includes('রসায়ন') || lower.includes('রসায়ন') || lower.includes('chemistry') || lower.includes('জীব') || lower.includes('biology') || lower.includes('উচ্চতর') || lower.includes('higher');
@@ -361,13 +421,16 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
   return { cq: 70, mcq: 30, pr: 0 };
 };
 
-const computeGrade = (pct) => {
+const computeGrade = (pct, isPassed = false) => {
+  // পাস করেছে কিন্তু শতকরা এখনো ৩৩-এর নিচে (round-off) — সর্বনিম্ন গ্রেড 'D'।
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 'A+'; if (pct >= 70) return 'A'; if (pct >= 60) return 'A-';
   if (pct >= 50) return 'B'; if (pct >= 40) return 'C'; if (pct >= 33) return 'D';
   return 'F';
 };
 
-const computeGpa = (pct) => {
+const computeGpa = (pct, isPassed = false) => {
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 5.0; if (pct >= 70) return 4.0; if (pct >= 60) return 3.5;
   if (pct >= 50) return 3.0; if (pct >= 40) return 2.0; if (pct >= 33) return 1.0;
   return 0.0;
@@ -473,7 +536,7 @@ const cleanAndDeduplicateName = (fullName) => {
 
 const isRelSubj = (subjName) => /religion|islam|hindu|buddhist|christian|ধর্ম|ইসলাম|হিন্দু|বৌদ্ধ|খ্রিস্ট/i.test(String(subjName));
 
-const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overallResult, examination, school, forceLanguage, translatedData }) => {
+const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overallResult, examination, school, forceLanguage, translatedData, subjectMarkConfigs = [], showNewRoll = false }) => {
   const student = useMemo(() => studentData?.student || {}, [studentData]);
   const user = useMemo(() => student?.user || {}, [student]);
   const resolvedSchool = useMemo(() => school || {}, [school]);
@@ -614,6 +677,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         'pre_test': 'Pre-Test Examination'
       },
       merit: "Merit",
+      newRoll: "New Roll",
       totalObtainedMarks: "Total Obtained Marks",
       noOptionalSubject: "No Optional Subject",
       absent: "Absent",
@@ -653,6 +717,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         'pre_test': 'প্রাক-নির্বাচনী পরীক্ষা'
       },
       merit: "মেধাস্থান",
+      newRoll: "নতুন রোল",
       totalObtainedMarks: "মোট প্রাপ্ত নম্বর",
       noOptionalSubject: "কোনো ঐচ্ছিক বিষয় নেই",
       absent: "অনুপস্থিত",
@@ -828,7 +893,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       const p = sumStr(r.practical_marks);
 
       const isPrimaryGroup = inferredGroup === 'primary';
-      const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, inferredGroup);
+      const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, inferredGroup, subjectMarkConfigs);
 
       let totalPossible = spec.cq + spec.mcq + spec.pr || 100;
 
@@ -838,7 +903,12 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
            (r.mcq_marks === null || r.mcq_marks === undefined || String(r.mcq_marks).trim() === '') &&
            (r.practical_marks === null || r.practical_marks === undefined || String(r.practical_marks).trim() === ''));
 
-      let obtained = isActuallyAbsent ? 0 : ((w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0));
+      // কনফিগে যেসব অংশের সর্বোচ্চ নম্বর ০ (অংশটি পরীক্ষায় নেই), সেগুলোর নম্বর মোটে বাদ দেওয়া হয় —
+      // যাতে Class Results / Merit List / ব্যাকএন্ডের সঙ্গে মিল থাকে (ইংরেজি ২য় পত্রে MCQ বাদ → ৯১)।
+      const effW = spec.cq > 0 ? w : 0;
+      const effM = spec.mcq > 0 ? m : 0;
+      const effP = spec.pr > 0 ? p : 0;
+      let obtained = isActuallyAbsent ? 0 : ((effW + effM + effP) > 0 ? (effW + effM + effP) : (parseFloat(r.total_obtained) || 0));
 
       if (isPrimaryGroup) {
           // PRIMARY written ceiling: 100 per subject, 50 for drawing (অংকন) - matches the backend
@@ -852,18 +922,23 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
 
       const percentage = totalPossible > 0 ? (obtained / totalPossible) * 100 : 0;
 
-      // Part-wise pass check (Strict only for 9-10)
-      const cqPass = spec.cq === 0 || w >= Math.round(spec.cq * 0.33 - 0.5);
-      const mcqPass = spec.mcq === 0 || m >= Math.round(spec.mcq * 0.33 - 0.5);
-      const prPass = spec.pr === 0 || p >= Math.round(spec.pr * 0.33 - 0.5);
+      // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (CQ/MCQ/ব্যবহারিক অংশভিত্তিক শর্ত বাদ)।
       const totPass = isPrimaryGroup ? (w >= Math.round(totalPossible * 0.33 - 0.5)) : (obtained >= Math.round(totalPossible * 0.33 - 0.5));
 
-      const isCoCurric = isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen);
-      let isPassed = !isActuallyAbsent && (isClassNineOrTen ? (isCoCurric ? totPass : (cqPass && mcqPass && prPass && totPass)) : totPass);
+      let isPassed = !isActuallyAbsent && totPass;
+      const neverFail = isNeverFailSubject(r.subject?.name || r.subject_name);
+      // GPA অপরিবর্তিত: gpa value আগের মতোই হিসাব করা হয় (never-fail বিষয়ে আপগ্রেড করা হয় না)।
+      const gpaVal = isPassed ? computeGpa(percentage, isPassed).toFixed(2) : '0.00';
+      let gradeVal = isPassed ? computeGrade(percentage, isPassed) : 'F';
+      // never-fail বিষয়: নম্বর থাকলে কখনো ফেল নয় — status 'উত্তীর্ণ' এবং grade কখনো 'F' নয় (সর্বনিম্ন 'D')।
+      if (neverFail && !isActuallyAbsent) {
+        isPassed = true;
+        if (gradeVal === 'F') gradeVal = 'D';
+      }
 
-      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: isPassed ? computeGrade(percentage) : 'F', gpa: isPassed ? computeGpa(percentage).toFixed(2) : '0.00', is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
+      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: gradeVal, gpa: gpaVal, is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
     });
-  }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup]);
+  }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup, subjectMarkConfigs]);
 
   const displayResults = useMemo(() => {
     const resultsMap = new Map();
@@ -1025,8 +1100,28 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
     });
 
 
-    let mainResults = filteredResults.filter(r => !isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen) && !r.is_optional_detected);
-    let optionalResults = filteredResults.filter(r => r.is_optional_detected);
+    // never-fail বিষয়ের ক্ষেত্রে নম্বর না থাকলে সারি সম্পূর্ণ লুকানো হয় (অনুপস্থিত/ফেল কিছুই দেখানো হয় না)।
+    const hideNeverFailIfEmpty = (r) => !(isNeverFailSubject(r.subject?.name || r.subject_name) && r.isActuallyAbsent);
+    let mainResults = filteredResults.filter(r => !isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen) && !r.is_optional_detected && hideNeverFailIfEmpty(r));
+    let optionalResults = filteredResults.filter(r => r.is_optional_detected && hideNeverFailIfEmpty(r));
+
+    // ৯ম-১০ম: কৃষি/গার্হস্থ্য বিজ্ঞানে নম্বর থাকলে সেটিই শিক্ষার্থীর প্রকৃত ৪র্থ (ঐচ্ছিক) বিষয়।
+    // তাই অনুপস্থিত/নম্বরবিহীন উচ্চতর গণিত মূল তালিকা ও ঐচ্ছিক তালিকা—দুই জায়গা থেকেই বাদ দেওয়া হয়।
+    if (isClassNineOrTen) {
+      const hasActualMarks = (r) => !r.isActuallyAbsent && (
+        (parseFloat(r.total_obtained) || 0) > 0 ||
+        (parseFloat(r.written_marks) || 0) > 0 ||
+        (parseFloat(r.mcq_marks) || 0) > 0 ||
+        (parseFloat(r.practical_marks) || 0) > 0
+      );
+      const isAgriHome = (r) => /agriculture|home|কৃষি|গার্হস্থ্য/i.test(r.subject?.name || r.subject_name || '');
+      const isHigherNoMarks = (r) => /higher|উচ্চতর/i.test(r.subject?.name || r.subject_name || '') && !hasActualMarks(r);
+
+      if (filteredResults.some(r => isAgriHome(r) && hasActualMarks(r))) {
+        mainResults = mainResults.filter(r => !isHigherNoMarks(r));
+        optionalResults = optionalResults.filter(r => !isHigherNoMarks(r));
+      }
+    }
 
     // For Class 9-10, limit to exactly one optional subject if multiple exist
     if (isClassNineOrTen && optionalResults.length > 0) {
@@ -1099,10 +1194,25 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       }
     }
 
-    let coCurricularResults = filteredResults.filter(r => isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen));
-    if (isClassNineOrTen) {
+    let coCurricularResults = filteredResults.filter(r => isCoCurricular(r.subject?.name || r.subject_name, isClassNineOrTen) && hideNeverFailIfEmpty(r));
+    const buildResultSet = () => {
       const merged = [];
       const handledSubjectIds = new Set();
+
+      // বাংলা ও ইংরেজি ১ম+২য় পত্র থাকলে সব শ্রেণিতেই এক ইউনিটে (একসাথে) দেখানো ও পাশ-ফেল বিচার হয়।
+      // শুধু এক পত্র/একক বিষয় (যেমন প্রাথমিকের বাংলা) হলে merge ছাড়া আগের মতোই থাকে।
+      const hasTwoPapers = (list) => list.length > 1 || list.some(r => /১ম|২য়|২য়|1st|2nd|first|second|প্রথম|দ্বিতীয়|দ্বিতীয়/i.test(String(r.subject?.name || r.subject_name || '')));
+      const isBanglaName = (sname) => (sname.includes('বাংলা') || sname.includes('bangla') || sname.includes('bengali')) && !sname.includes('বাংলাদেশ') && !sname.includes('দেশ') && !sname.includes('bgs');
+      const isEnglishName = (sname) => sname.includes('english') || sname.includes('ইংরেজি') || sname.includes('ইংরেজী');
+      const markHandledByTest = (test) => {
+        mainResults.forEach(r => {
+          const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
+          if (!test(sname)) return;
+          const sid = r.subject?.id || r.subject;
+          if (sid) handledSubjectIds.add(String(sid));
+          if (sname) handledSubjectIds.add(sname);
+        });
+      };
 
       const getPaperNum = (nm) => {
         const low = String(nm || '').toLowerCase();
@@ -1116,12 +1226,6 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
             const list = mainResults.filter(r => {
                 const subjLower = String(r.subject?.name || r.subject_name || '').toLowerCase();
                 return (subjLower.includes('বাংলা') || subjLower.includes('bangla') || subjLower.includes('bengali')) && !subjLower.includes('বাংলাদেশ') && !subjLower.includes('দেশ') && !subjLower.includes('bgs');
-            });
-            list.forEach(r => {
-                const sid = r.subject?.id || r.subject;
-                if (sid) handledSubjectIds.add(String(sid));
-                const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
-                if (sname) handledSubjectIds.add(sname);
             });
             const paperMap = new Map();
             list.forEach(r => {
@@ -1137,12 +1241,6 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
             const list = mainResults.filter(r => {
                 const subjLower = String(r.subject?.name || r.subject_name || '').toLowerCase();
                 return subjLower.includes('english') || subjLower.includes('ইংরেজি') || subjLower.includes('ইংরেজী');
-            });
-            list.forEach(r => {
-                const sid = r.subject?.id || r.subject;
-                if (sid) handledSubjectIds.add(String(sid));
-                const sname = (r.subject?.name || r.subject_name || '').toLowerCase().trim();
-                if (sname) handledSubjectIds.add(sname);
             });
             const paperMap = new Map();
             list.forEach(r => {
@@ -1161,34 +1259,14 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         if (!anyMarks) return false;
 
         const sumObtained = paperList.reduce((s, r) => s + (parseFloat(r.total_obtained) || 0), 0);
-        // Special case: if one record already has double possible marks (combined), use its spec
-        const totalCQMax = paperList.reduce((s, r) => s + (r.spec?.cq || 0), 0);
-        const totalMCQMax = paperList.reduce((s, r) => s + (r.spec?.mcq || 0), 0);
-        const totalPRMax = paperList.reduce((s, r) => s + (r.spec?.pr || 0), 0);
-
-        const sumW = paperList.reduce((s, r) => {
-            const val = String(r.written_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-        const sumM = paperList.reduce((s, r) => {
-            const val = String(r.mcq_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-        const sumP = paperList.reduce((s, r) => {
-            const val = String(r.practical_marks || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
-            return s + val;
-        }, 0);
-
-        // Board rules: 33% pass marks.
-        const cqPass = totalCQMax === 0 || sumW >= Math.round(totalCQMax * 0.33 - 0.5);
-        const mcqPass = totalMCQMax === 0 || sumM >= Math.round(totalMCQMax * 0.33 - 0.5);
-        const prPass = totalPRMax === 0 || sumP >= Math.round(totalPRMax * 0.33 - 0.5);
+        // সব শ্রেণিতে একই নিয়ম: দুই পত্রের সম্মিলিত মোট নম্বর যৌথ সর্বোচ্চের ৩৩% হলেই দুই পত্রই পাশ,
+        // নাহলে দুই পত্রই ফেল (CQ/MCQ/practical আলাদা করে পাশ-ফেল হয় না)।
         const totPass = sumObtained >= Math.round(totPossible * 0.33 - 0.5);
-
-        return cqPass && mcqPass && prPass && totPass;
+        return totPass;
       };
 
-      if (papers.bangla.length > 0) {
+      if (hasTwoPapers(papers.bangla)) {
+        markHandledByTest(isBanglaName);
         const sumObtained = papers.bangla.reduce((s, r) => s + r.total_obtained, 0);
         const totalPossible = papers.bangla.length > 1 ? papers.bangla.reduce((s, r) => s + r.total_possible, 0) : (papers.bangla[0]?.total_possible || 100);
         const anyMarks = papers.bangla.some(r => !r.isActuallyAbsent);
@@ -1202,9 +1280,10 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         const anyHw = papers.bangla.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
         const hwVal = anyHw ? sumHw : null;
 
-        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
+        merged.push({ id: 'merged-bangla', subject: { name: 'Bangla (1st+2nd)' }, written_marks: anyMarks ? papers.bangla.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.bangla.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100, allPassed) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100, allPassed).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 1, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
-      if (papers.english.length > 0) {
+      if (hasTwoPapers(papers.english)) {
+        markHandledByTest(isEnglishName);
         const sumObtained = papers.english.reduce((s, r) => s + r.total_obtained, 0);
         const totalPossible = papers.english.length > 1 ? papers.english.reduce((s, r) => s + r.total_possible, 0) : (papers.english[0]?.total_possible || 100);
         const anyMarks = papers.english.some(r => !r.isActuallyAbsent);
@@ -1218,7 +1297,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         const anyHw = papers.english.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
         const hwVal = anyHw ? sumHw : null;
 
-        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
+        merged.push({ id: 'merged-english', subject: { name: 'English (1st+2nd)' }, written_marks: anyMarks ? papers.english.map(r => (r.written_marks !== null && r.written_marks !== '') ? r.written_marks : '0').join('+') : null, mcq_marks: anyMarks ? papers.english.map(r => (r.mcq_marks !== null && r.mcq_marks !== '') ? r.mcq_marks : '0').join('+') : null, practical_marks: '--', ca_marks: caVal, hw_marks: hwVal, total_obtained: sumObtained, display_total: anyMarks ? Math.round(sumObtained) : null, total_possible: totalPossible, grade: allPassed ? computeGrade((sumObtained/totalPossible)*100, allPassed) : 'F', gpa: allPassed ? computeGpa((sumObtained/totalPossible)*100, allPassed).toFixed(2) : '0.00', is_passed: allPassed, spec: { cq: 1, mcq: 0, pr: 0 }, isActuallyAbsent: !anyMarks });
       }
       mainResults.forEach(r => {
           const sid = r.subject?.id || r.subject;
@@ -1226,8 +1305,8 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
           if (!handledSubjectIds.has(String(sid)) && !handledSubjectIds.has(sname)) merged.push(r);
       });
       return { main: sortSubjectsByOrder(merged, allRecalculated, studentGroup), optional: sortSubjectsByOrder(optionalResults, allRecalculated, studentGroup), coCurricular: sortSubjectsByOrder(coCurricularResults, allRecalculated, studentGroup) };
-    }
-    return { main: sortSubjectsByOrder(mainResults, allRecalculated, studentGroup), optional: sortSubjectsByOrder(optionalResults, allRecalculated, studentGroup), coCurricular: sortSubjectsByOrder(coCurricularResults, allRecalculated, studentGroup) };
+    };
+    return buildResultSet();
   }, [allRecalculated, isClassNineOrTen, student, inferredGroup]);
 
   const isPrimary = useMemo(() => {
@@ -1253,78 +1332,39 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
   }, [displayMainSubjects, isPrimary]);
 
   const finalSummary = useMemo(() => {
-    const looksPrimary = (() => {
-      if (inferredGroup === 'primary') return true;
-      const rs = displayResults.main;
-      if (!rs || rs.length === 0) return false;
-      const anyMcqTutorial = rs.some(r => (parseFloat(r.mcq_marks) || 0) > 0);
-      const allWrittenPrimary = rs.every(r => {
-        const w = parseFloat(r.written_marks);
-        return !isFinite(w) || w <= 100;
-      });
-      const hasBangla = rs.some(r => /bangla|বাংলা/.test(String(r.subject?.name || r.subject_name || '')));
-      return anyMcqTutorial && allWrittenPrimary && hasBangla;
-    })();
-    if (overallResult && (overallResult.total_marks_obtained !== undefined || overallResult.totalObtained !== undefined) && !looksPrimary) {
-      const hasFailInRecalculated = displayResults.main.some(r => {
-        const isAbsent = r.isActuallyAbsent === true;
-        const tot = parseFloat(r.total_obtained) || 0;
-        const w = parseFloat(r.written_marks) || 0;
-        const m = parseFloat(r.mcq_marks) || 0;
-        const p = parseFloat(r.practical_marks) || 0;
-        const hasMarks = tot > 0 || w > 0 || m > 0 || p > 0;
-        if (isAbsent) return true;
-        if (!hasMarks) return false;
-        const g = parseFloat(r.gpa);
-        if (!Number.isFinite(g)) return false;
-        return r.is_passed === false || g <= 0;
-      });
+    // রেজাল্ট কার্ডের সামগ্রিক ফলাফল (পাশ/ফেল, CGPA, মোট নম্বর) সরাসরি ব্যাকএন্ডের
+    // StudentOverallResult থেকে নেওয়া হয় — যাতে Merit List ও Class Results-এর সঙ্গে হুবহু মেলে।
+    // (আগে এখানে কার্ড নিজে পুনঃহিসাব করত, ফলে ধর্ম/আরবি/সংস্কৃতি অনুপস্থিত থাকলে ভুলভাবে "Failed" দেখাত।)
+    const hasBackendOverall = overallResult &&
+      (overallResult.total_marks_obtained !== undefined || overallResult.totalObtained !== undefined ||
+       overallResult.is_passed !== undefined);
+    if (hasBackendOverall) {
       const obt = parseFloat(overallResult.total_marks_obtained ?? overallResult.totalObtained ?? 0);
-      const poss = parseFloat(overallResult.total_marks_possible ?? overallResult.totalPossible ?? (displayResults.main.length * 100));
-      const cg = String(overallResult.cgpa ?? overallResult.gpa ?? '0.00');
-      const passed = !hasFailInRecalculated;
-
-      if (passed) {
-        let sumGpa = 0, count = 0;
-        displayResults.main.forEach(r => {
-          const gpa = parseFloat(r.gpa);
-          if (Number.isFinite(gpa) && gpa > 0) {
-            sumGpa += gpa; count++;
-          }
-        });
-        const opt = displayResults.optional[0];
-        let bonus = 0;
-        if (opt) {
-          const optGpa = parseFloat(opt.gpa);
-          bonus = Math.max(0, optGpa - 2.0);
-        }
-        const calcCgpa = (count > 0) ? Math.min(5.0, (sumGpa + bonus) / count).toFixed(2) : '0.00';
-        return {
-          obtained: Math.round(obt),
-          possible: Math.round(poss),
-          cgpa: calcCgpa,
-          isPassed: true,
-          grade: getGradeFromCgpa(calcCgpa)
-        };
-      }
-
+      const poss = parseFloat(overallResult.total_marks_possible ?? overallResult.totalPossible ?? 0);
+      const cgNum = parseFloat(overallResult.cgpa ?? overallResult.gpa ?? 0);
+      const cgpaStr = (Number.isFinite(cgNum) ? cgNum : 0).toFixed(2);
+      const passed = overallResult.is_passed === true;
       return {
         obtained: Math.round(obt),
         possible: Math.round(poss),
-        cgpa: cg,
-        isPassed: false,
-        grade: 'F'
+        cgpa: cgpaStr,
+        isPassed: passed,
+        grade: passed ? (overallResult.grade || getGradeFromCgpa(cgNum)) : 'F'
       };
     }
 
     let totalObtained = 0, totalPossible = 0, sumGpa = 0, count = 0, hasFail = false;
+    // ধর্ম/আরবি/সংস্কৃতি ইত্যাদি বিষয় অনুপস্থিত/কম নম্বর হলেও সামগ্রিক ফেল নির্ধারণে ধরা হয় না
+    // (ব্যাকএন্ড signals.py-এর ফেল-নির্ধারণের সঙ্গে মিল রাখা হয়েছে)।
+    const isNonFailingSubject = (nm) => /religion|ধর্ম|ইসলাম|ইসলাম ও নৈতিক|হিন্দু|বৌদ্ধ|খ্রিস্টান|আরবি|আরবী|সংস্কৃত|culture|সংস্কৃতি|পালি|সাঁওতাল/i.test(String(nm || '')) || isNeverFailSubject(nm);
     displayResults.main.forEach(r => {
       totalObtained += r.total_obtained; totalPossible += r.total_possible;
       const gpa = parseFloat(r.gpa);
       const isAbsent = r.isActuallyAbsent === true;
-      if (isAbsent) { hasFail = true; sumGpa += 0; count++; return; }
+      const nonFailing = !isPrimary && isNonFailingSubject(r.subject?.name || r.subject_name);
+      if (isAbsent) { if (!nonFailing) hasFail = true; sumGpa += 0; count++; return; }
       if (!Number.isFinite(gpa)) return;
-      if (gpa <= 0) { hasFail = true; sumGpa += 0; count++; return; }
+      if (gpa <= 0) { if (!nonFailing) hasFail = true; sumGpa += 0; count++; return; }
       sumGpa += gpa; count++;
     });
     const opt = displayResults.optional[0];
@@ -1820,9 +1860,29 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                       const caValForSum = scaledCa !== null ? scaledCa : 0;
                       const ccValForSum = scaledCc !== null ? scaledCc : 0;
 
-                      const coreTotal = w + m + p;
+                      // কনফিগ-সচেতন মোট: যেসব অংশের সর্বোচ্চ ০, সেগুলোর নম্বর বাদ (ইংরেজি ২য় → ১২১ নয়, ৯১)
+                      const activeW = (r.spec?.cq === undefined || r.spec.cq > 0) ? w : 0;
+                      const activeM = (r.spec?.mcq === undefined || r.spec.mcq > 0) ? m : 0;
+                      const activeP = (r.spec?.pr === undefined || r.spec.pr > 0) ? p : 0;
+                      const coreTotal = activeW + activeM + activeP;
                       const score70 = Math.round(coreTotal * 0.70);
-                      const grandTotal = Math.round(score70 + caValForSum + ccValForSum);
+                      let grandTotal = Math.round(score70 + caValForSum + ccValForSum);
+                      const subjMaxTotal = r.total_possible || 100;
+                      if (grandTotal > subjMaxTotal) grandTotal = subjMaxTotal;
+                      // গ্রেড ও GPA সবসময় চূড়ান্ত TOTAL (৭০% + CA + CC) ভিত্তিক — CA/CC না থাকলে (Absent)
+                      // সেগুলো শূন্য ধরে শুধু ৭০% থেকেই হিসাব হয়, তাই CA/CC অনুপস্থিত/ফেল হলেও কখনো ভুলভাবে
+                      // 'F' দেখায় না (Class Results / Merit List / Result.save()-এর সঙ্গে হুবহু মিল)।
+                      // গ্রেড-এর ভিত্তি এই TOTAL-এর পূর্ণমান (৭০% অংশ + CA cap + CC cap)। সম্মিলিত বিষয়ে
+                      // (বাংলা/ইংরেজি ১ম+২য় = ২০০) পূর্ণমান ১০০ ছাড়ায়, তাই কাঁচা total (১৪৩) সরাসরি গ্রেড
+                      // টেবিলে ফেললে ভুলভাবে A+ আসে; শতকরা (১৪৩/২০০ ≈ ৭১%) ধরে গ্রেড ঠিক হয় (→ A / ৪.০০)।
+                      const gradePct = subjMaxTotal > 0 ? (grandTotal / subjMaxTotal) * 100 : 0;
+                      const caCcGrade = (!r.isActuallyAbsent && r.is_passed) ? computeGrade(gradePct, true) : 'F';
+                      const caCcGpa = (!r.isActuallyAbsent && r.is_passed) ? computeGpa(gradePct, true).toFixed(2) : '0.00';
+                      // বিকল্প/ঐচ্ছিক বিষয় (আরবি/সংস্কৃত/পালি/সংস্কৃতি): মোটে শুধু ৪০%-এর উপরের অংশ যোগ হয়
+                      const isAltSubj = ALT_SUBJECT_PAT.test(String(r.subject?.name || r.subject_name || ''));
+                      const contribTotal = isAltSubj
+                        ? Math.max(0, grandTotal - Math.round((r.total_possible || 100) * 0.4))
+                        : grandTotal;
                       const hasCq = (r.spec?.cq !== undefined ? r.spec.cq > 0 : w > 0);
                       const hasPr = (r.spec?.pr !== undefined ? r.spec.pr > 0 : p > 0);
                       const hasMcq = (r.spec?.mcq !== undefined ? r.spec.mcq > 0 : m > 0);
@@ -1835,21 +1895,29 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                           <TableCell align="center" sx={{ color: isFail && r.spec?.pr > 0 ? 'red' : 'inherit' }}>{hasPr ? formatMark(r.practical_marks) : '--'}</TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(coreTotal)}</TableCell>
                           <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(score70)}</TableCell>
-                          <TableCell align="center">{scaledCa !== null ? formatMark(scaledCa) : formatMark(null)}</TableCell>
-                          <TableCell align="center">{scaledCc !== null ? formatMark(scaledCc) : formatMark(null)}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(grandTotal)}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{formatNum(r.gpa)}</TableCell>
-                          <TableCell align="center" sx={{ color: isFail ? 'red' : 'inherit', fontWeight: 'bold' }}>{r.grade}</TableCell>
+                          {/* CA/CC-তে নম্বর না থাকলে 'Absent' নয় — শুধু '--' দেখানো হয় (ফেলও ধরা হয় না);
+                              নম্বর থাকলে তা যোগ হয় ও গ্রেড নির্ধারণে ভূমিকা রাখে (grandTotal/caCcGrade)। */}
+                          <TableCell align="center">{scaledCa !== null ? formatMark(scaledCa) : '--'}</TableCell>
+                          <TableCell align="center">{scaledCc !== null ? formatMark(scaledCc) : '--'}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: isFail ? 'red' : 'inherit' }}>{r.isActuallyAbsent ? formatMark(null) : formatMark(contribTotal)}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', color: caCcGrade === 'F' ? 'red' : 'inherit' }}>{formatNum(caCcGpa)}</TableCell>
+                          <TableCell align="center" sx={{ color: caCcGrade === 'F' ? 'red' : 'inherit', fontWeight: 'bold' }}>{caCcGrade}</TableCell>
                           {idx === 0 && (
                             <TableCell align="center" rowSpan={Math.max(1, displayMainSubjects.length + 1)} sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle', color: '#000' }}>
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
-                                <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                  {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                    : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
-                                </Typography>
+                                {showNewRoll ? (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {`${l.newRoll}: ${formatNum(overallResult?.new_roll ?? '--')}`}
+                                  </Typography>
+                                ) : (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {finalSummary.isPassed
+                                      ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
+                                      : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                  </Typography>
+                                )}
                               </Box>
                             </TableCell>
                           )}
@@ -1863,7 +1931,9 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>F</Typography>
-                             <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>
+                             {showNewRoll
+                               ? <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.newRoll}: --</Typography>
+                               : <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>}
                            </Box>
                         </TableCell>
                       </TableRow>
@@ -1930,11 +2000,17 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
-                                <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                  {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                    : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
-                                </Typography>
+                                {showNewRoll ? (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {`${l.newRoll}: ${formatNum(overallResult?.new_roll ?? '--')}`}
+                                  </Typography>
+                                ) : (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {finalSummary.isPassed
+                                      ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
+                                      : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                  </Typography>
+                                )}
                               </Box>
                             </TableCell>
                           )}
@@ -1948,7 +2024,9 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>F</Typography>
-                             <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>
+                             {showNewRoll
+                               ? <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.newRoll}: --</Typography>
+                               : <Typography sx={{ fontWeight: 900, fontSize: '1.0rem' }}>{l.merit}: --</Typography>}
                            </Box>
                         </TableCell>
                       </TableRow>
@@ -2039,98 +2117,30 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                 )}
               </Box>
 
-              {/* Right Side: Colorful Attendance Card filling empty space */}
+              {/* Attendance Info block (styled to match other blocks) */}
               {displayAttendance && (Number(displayAttendance.present) > 0 || Number(displayAttendance.absent) > 0) && (
-                <Box sx={{
-                  width: '230px',
-                  minWidth: '210px',
-                  border: '1.5px solid #1565c0',
-                  borderRadius: '6px',
-                  overflow: 'hidden',
-                  boxShadow: '0 2px 6px rgba(21, 101, 192, 0.15)',
-                  bgcolor: '#ffffff',
-                  alignSelf: 'stretch',
-                  display: 'flex',
-                  flexDirection: 'column'
-                }}>
-                  <Box sx={{
-                    bgcolor: '#1565c0',
-                    color: '#ffffff',
-                    px: 1.2,
-                    py: 0.6,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}>
-                    <Typography sx={{ fontWeight: 'bold', fontSize: '12.5px', letterSpacing: '0.2px' }}>
-                      📋 {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য' : 'Attendance Info'}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: 1.2, bgcolor: '#f8fafd', flex: 1, justifyContent: 'center' }}>
-                    {(Number(displayAttendance.present) + Number(displayAttendance.absent) > 0) && (
-                      <Box sx={{ textAlign: 'center', pb: 0.5, borderBottom: '1px dashed #bbdefb' }}>
-                        <Typography sx={{ fontSize: '11px', color: '#37474f', fontWeight: 'bold' }}>
-                          {forceLanguage === 'bn' ? 'মোট কর্মদিবস:' : 'Total Work Days:'} <span style={{ color: '#0d47a1', fontSize: '12px' }}>{formatNum(Number(displayAttendance.present) + Number(displayAttendance.absent))}</span>
-                        </Typography>
-                      </Box>
-                    )}
-
-                    <Box sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      bgcolor: '#e8f5e9',
-                      border: '1px solid #81c784',
-                      borderRadius: '16px',
-                      px: 1.2,
-                      py: 0.5
-                    }}>
-                      <Typography sx={{ fontSize: '11.5px', fontWeight: 'bold', color: '#1b5e20' }}>
-                        {forceLanguage === 'bn' ? 'মোট উপস্থিতি:' : 'Presence:'}
-                      </Typography>
-                      <Box sx={{
-                        bgcolor: '#2e7d32',
-                        color: '#ffffff',
-                        px: 1,
-                        py: 0.2,
-                        borderRadius: '10px',
-                        fontWeight: 'bold',
-                        fontSize: '12px',
-                        minWidth: '28px',
-                        textAlign: 'center'
-                      }}>
-                        {formatNum(displayAttendance.present)}
-                      </Box>
-                    </Box>
-
-                    <Box sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      bgcolor: '#ffebee',
-                      border: '1px solid #e57373',
-                      borderRadius: '16px',
-                      px: 1.2,
-                      py: 0.5
-                    }}>
-                      <Typography sx={{ fontSize: '11.5px', fontWeight: 'bold', color: '#b71c1c' }}>
-                        {forceLanguage === 'bn' ? 'মোট অনুপস্থিতি:' : 'Absence:'}
-                      </Typography>
-                      <Box sx={{
-                        bgcolor: '#c62828',
-                        color: '#ffffff',
-                        px: 1,
-                        py: 0.2,
-                        borderRadius: '10px',
-                        fontWeight: 'bold',
-                        fontSize: '12px',
-                        minWidth: '28px',
-                        textAlign: 'center'
-                      }}>
-                        {formatNum(displayAttendance.absent)}
-                      </Box>
-                    </Box>
-                  </Box>
+                <Box sx={{ width: '230px', minWidth: '210px', alignSelf: 'stretch' }}>
+                  <Typography sx={{ fontWeight: 'bold', fontSize: '13px', mb: 0.3 }}>
+                    {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য' : 'Attendance Info'}
+                  </Typography>
+                  <TableContainer component={Paper} elevation={0} sx={{ border: '1.5px solid #000', borderRadius: 0, bgcolor: 'transparent', boxShadow: 'none' }}>
+                    <Table size="small" sx={{ '& td, & th': { border: '1px solid #000 !important', py: 0.4, px: 0.8, fontSize: '11px' } }}>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{forceLanguage === 'bn' ? 'মোট কর্মদিবস' : 'Total Work Days'}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', width: '60px' }}>{formatNum(Number(displayAttendance.present) + Number(displayAttendance.absent))}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{forceLanguage === 'bn' ? 'মোট উপস্থিতি' : 'Total Presence'}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', width: '60px' }}>{formatNum(displayAttendance.present)}</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 'bold' }}>{forceLanguage === 'bn' ? 'মোট অনুপস্থিতি' : 'Total Absence'}</TableCell>
+                          <TableCell align="center" sx={{ fontWeight: 'bold', width: '60px' }}>{formatNum(displayAttendance.absent)}</TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
                 </Box>
               )}
             </Box>
@@ -2189,7 +2199,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
 
               {/* Attendance Summary for Annual Result Enabled */}
               {displayAttendance && (Number(displayAttendance.present) > 0 || Number(displayAttendance.absent) > 0) && (
-                <Box sx={{ mt: 1, mb: 1, border: '1.5px solid #000', p: 1, borderRadius: 0, bgcolor: '#fdfaea' }}>
+                <Box sx={{ mt: 1, mb: 1, border: '1.5px solid #000', p: 1, borderRadius: 0, bgcolor: 'transparent' }}>
                   <Typography sx={{ fontWeight: 'bold', fontSize: '14px', mb: 0.5, textDecoration: 'underline', color: '#000', display: 'block' }}>
                     {forceLanguage === 'bn' ? 'হাজিরা সংক্রান্ত তথ্য:' : 'Attendance Information:'}
                   </Typography>

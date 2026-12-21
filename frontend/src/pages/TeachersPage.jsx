@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import { getCachedData, cacheData } from '../utils/offlineDb';
 import {
   Box,
   Typography,
@@ -144,12 +145,15 @@ export default function TeachersPage() {
   const handleEdit = (e, teacher) => {
     if (e) e.stopPropagation();
     setSelectedTeacher(teacher);
-    const profile = teacher.profile || null;
+    const profile = teacher.profile || teacher.teacherProfile || (teacher.user || teacher.class_teacher_classroom !== undefined ? teacher : null);
     setSelectedTeacherProfile(profile);
     
+    const userObj = profile?.user || teacher.user || teacher;
+
     // Populate editFormData
     const assignmentsBySubject = {};
-    (teacher.assignments || []).forEach(a => {
+    const assignList = teacher.assignments || profile?.assignments || [];
+    assignList.forEach(a => {
       const sid = a.subject?.id || a.subject;
       if (!sid) return;
       if (!assignmentsBySubject[sid]) {
@@ -162,22 +166,23 @@ export default function TeachersPage() {
     });
 
     setEditFormData({
-      first_name: teacher.first_name || '',
-      last_name: teacher.last_name || '',
-      email: teacher.email || '',
-      username: teacher.username || '',
+      first_name: userObj.first_name || teacher.first_name || '',
+      last_name: userObj.last_name || teacher.last_name || '',
+      email: userObj.email || teacher.email || '',
+      username: userObj.username || teacher.username || '',
       password: '',
-      phone_number: teacher.phone_number || '',
-      educational_qualification: teacher.educational_qualification || '',
-      designation: profile?.designation || '',
-      blood_group: profile?.blood_group || '',
-      index_number: profile?.index_number || '',
-      joining_date: profile?.joining_date || '',
-      assigned_subject: profile?.assigned_subject?.id || profile?.assigned_subject || '',
-      role: profile?.role || '',
-      gender: profile?.gender || '',
-      class_teacher_classroom: profile?.class_teacher_classroom?.id || profile?.class_teacher_classroom || '',
-      class_teacher_section: profile?.class_teacher_section?.id || profile?.class_teacher_section || '',
+      phone_number: userObj.phone_number || profile?.phone_number || teacher.phone_number || '',
+      educational_qualification: userObj.educational_qualification || profile?.educational_qualification || teacher.educational_qualification || '',
+      designation: profile?.designation || teacher.designation || '',
+      designation_en: profile?.designation_en || teacher.designation_en || '',
+      blood_group: profile?.blood_group || teacher.blood_group || '',
+      index_number: profile?.index_number || teacher.index_number || '',
+      joining_date: profile?.joining_date || teacher.joining_date || '',
+      assigned_subject: profile?.assigned_subject?.id || profile?.assigned_subject || teacher.assigned_subject?.id || teacher.assigned_subject || '',
+      role: profile?.role || teacher.role || '',
+      gender: profile?.gender || teacher.gender || '',
+      class_teacher_classroom: profile?.class_teacher_classroom?.id || profile?.class_teacher_classroom || teacher.class_teacher_classroom?.id || teacher.class_teacher_classroom || '',
+      class_teacher_section: profile?.class_teacher_section?.id || profile?.class_teacher_section || teacher.class_teacher_section?.id || teacher.class_teacher_section || '',
       _photoFile: null,
       assignments: Object.values(assignmentsBySubject).length > 0 
         ? Object.values(assignmentsBySubject) 
@@ -318,21 +323,42 @@ export default function TeachersPage() {
 
   const loadAssignments = useCallback(async (quiet = true) => {
     if (!id) return;
-    setLoading(true);
+
+    // 1. Instant 0ms Local Storage Load
+    try {
+      const [cachedTeachers, cachedAssigns] = await Promise.all([
+        getCachedData('teachers'),
+        getCachedData('assignments')
+      ]);
+      const schoolTeachers = cachedTeachers.filter(t => String(t.school_id || t.school?.id || t.school) === String(id));
+      if (schoolTeachers.length > 0) {
+        const combined = buildAssignments(cachedAssigns, schoolTeachers);
+        setAssignments(combined);
+        setTeachers(schoolTeachers);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+    } catch (_) {
+      setLoading(true);
+    }
+
+    // 2. Background Network Sync (SWR)
     try {
       const [assignRes, teacherRes] = await Promise.all([
-        api.get(`/api/academics/assignments/?school=${id}&_t=${Date.now()}`, { _skipCache: true }),
-        api.get(`/api/users/teachers/?school=${id}&_t=${Date.now()}`, { _skipCache: true })
+        api.get(`/api/academics/assignments/?school=${id}`),
+        api.get(`/api/users/teachers/?school=${id}`)
       ]);
       
       const rawAssignments = Array.isArray(assignRes.data) ? assignRes.data : (assignRes.data?.results || []);
       const teacherProfiles = Array.isArray(teacherRes.data) ? teacherRes.data : (teacherRes.data?.results || []);
 
-      console.log(`Fetched ${rawAssignments.length} assignments and ${teacherProfiles.length} teachers`);
-
       const combined = buildAssignments(rawAssignments, teacherProfiles);
       setAssignments(combined);
       setTeachers(teacherProfiles);
+      cacheData('teachers', teacherProfiles);
+      cacheData('assignments', rawAssignments);
+
       if (!quiet) toast.success('শিক্ষক তালিকা রিফ্রেশ হয়েছে');
     } catch (e) {
       console.error('Fetch failed:', e);
@@ -429,9 +455,10 @@ export default function TeachersPage() {
       }
       
       // 1. Update Profile & User details
-      if (teacherProfile?.id) {
+      const profileId = selectedTeacherProfile?.id || teacherProfile?.id || (selectedTeacher?.profile?.id) || (selectedTeacher?.user ? selectedTeacher?.id : null);
+      if (profileId) {
         try {
-          const endpoint = `/api/users/teachers/${teacherProfile.id}/?school=${id}`;
+          const endpoint = `/api/users/teachers/${profileId}/?school=${id}`;
           await api.patch(endpoint, formData);
         } catch (e) {
           console.warn('Profile patch failed, proceeding with assignments', e?.response?.data || e?.message);
@@ -1172,7 +1199,7 @@ export default function TeachersPage() {
                 fullWidth
                 options={classrooms || []}
                 getOptionLabel={(c) => c?.name || ''}
-                value={(classrooms || []).find(c => String(c.id) === String(editFormData.class_teacher_classroom)) || null}
+                value={(classrooms || []).find(c => String(c.id) === String(editFormData.class_teacher_classroom?.id || editFormData.class_teacher_classroom)) || null}
                 onChange={(e, val) => {
                   setEditFormData({...editFormData, class_teacher_classroom: val ? val.id : '', class_teacher_section: ''});
                 }}
@@ -1182,9 +1209,9 @@ export default function TeachersPage() {
               />
               <Autocomplete
                 fullWidth
-                options={sections.filter(s => String(s.classroom?.id || s.classroom) === String(editFormData.class_teacher_classroom)) || []}
+                options={sections.filter(s => String(s.classroom?.id || s.classroom) === String(editFormData.class_teacher_classroom?.id || editFormData.class_teacher_classroom)) || []}
                 getOptionLabel={(s) => s?.name || ''}
-                value={(sections || []).find(s => String(s.id) === String(editFormData.class_teacher_section)) || null}
+                value={(sections || []).find(s => String(s.id) === String(editFormData.class_teacher_section?.id || editFormData.class_teacher_section)) || null}
                 onChange={(e, val) => setEditFormData({...editFormData, class_teacher_section: val ? val.id : ''})}
                 renderInput={(params) => (
                   <TextField {...params} label="সেকশন (Section)" placeholder="সেকশন নির্বাচন করুন" />

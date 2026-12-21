@@ -370,6 +370,7 @@ const StudentResults = ({
             overallResult={resultCardData.overallResult}
             examination={resultCardData.examination}
             school={schoolInfo}
+            subjectMarkConfigs={schoolInfo?.subject_mark_configs || []}
           />
         </Box>
       ) : resultCardData && resultCardData.studentData ? (

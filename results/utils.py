@@ -497,21 +497,11 @@ def get_subject_maxima(group, subject_name, student_group=None, target_total=Non
 
                     tot = (w or 0) + (m or 0) + (p or 0)
                     if tot > 0:
-                        if tot == full:
-                            return {
-                                'written': w if w is not None else 0,
-                                'mcq': m if m is not None else 0,
-                                'practical': p if p is not None else 0
-                            }
-                        elif (m or 0) == 0 and (p or 0) == 0:
-                            return {'written': full, 'mcq': 0, 'practical': 0}
-                        else:
-                            scale = float(full) / float(tot)
-                            return {
-                                'written': int(round((w or 0) * scale)),
-                                'mcq': int(round((m or 0) * scale)),
-                                'practical': int(round((p or 0) * scale))
-                            }
+                        return {
+                            'written': w if w is not None else 0,
+                            'mcq': m if m is not None else 0,
+                            'practical': p if p is not None else 0
+                        }
                     elif full:
                         return {'written': full, 'mcq': 0, 'practical': 0}
         except Exception as err:

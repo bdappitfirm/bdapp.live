@@ -99,6 +99,38 @@ const Navbar = ({ role }) => {
 
   return (
     <AppBar position="sticky" sx={{ mb: 2 }}>
+      {localStorage.getItem('is_impersonated') === 'true' && (
+        <Box
+          sx={{
+            bgcolor: '#d32f2f',
+            color: '#ffffff',
+            px: 2,
+            py: 0.8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontWeight: 700,
+            fontSize: '0.85rem'
+          }}
+        >
+          <span>⚠️ আপনি এখন ইউজারের রিমোট সাপোর্ট অ্যাকাউন্টে আছেন।</span>
+          <Button
+            size="small"
+            variant="contained"
+            color="warning"
+            onClick={() => {
+              localStorage.removeItem('is_impersonated');
+              localStorage.removeItem('accessToken');
+              localStorage.removeItem('refreshToken');
+              localStorage.removeItem('cached_user_profile');
+              window.location.href = '/login';
+            }}
+            sx={{ fontWeight: 800, ml: 2 }}
+          >
+            রিমোট সেশন শেষ করুন
+          </Button>
+        </Box>
+      )}
       <Toolbar>
         {isMobile && (
           <IconButton

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Box, Typography, Paper, Stack, Button, TextField, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, CircularProgress } from '@mui/material';
+import { Box, Typography, Paper, Stack, Button, TextField, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, CircularProgress, FormControl, InputLabel, Select, OutlinedInput, Checkbox, ListItemText } from '@mui/material';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import PrintIcon from '@mui/icons-material/Print';
 import { scopedGet } from '../utils/schoolApi';
@@ -93,11 +93,18 @@ const withMarksBreak = (s) => String(s ?? '').replace(/\+/g, '+\u200B');
 // টেবিল হেডারের স্থির লেবেলের অনুবাদ
 const HEAD_LABELS = {
   roll: { bn: 'রোল', en: 'Roll' },
+  section: { bn: 'শাখা', en: 'Section' },
   name: { bn: 'Name', en: 'Name' },
   tutorial: { bn: 'টিউটোরিয়াল', en: 'Tutorial' },
-  total: { bn: 'মোট', en: 'Total' },
+  coreTotal: { bn: 'টোটাল', en: 'Total' },
+  score70: { bn: '70%', en: '70%' },
+  ca: { bn: 'CA', en: 'CA' },
+  cc: { bn: 'CC', en: 'CC' },
+  grandTotal: { bn: 'মোট', en: 'Total' },
   gpa: { bn: 'জিপিএ', en: 'GPA' },
+  grade: { bn: 'গ্রেড', en: 'Grade' },
   merit: { bn: 'মেধাক্রম', en: 'Merit' },
+  newRoll: { bn: 'নতুন রোল', en: 'New Roll' },
 };
 
 // শ্রেণির নাম বাংলা থেকে ইংরেজিতে (যেমন 'দশম শ্রেণি' → 'Class Ten')
@@ -129,7 +136,7 @@ const translateSectionName = (name) => {
   return src;
 };
 
-const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
+const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = [], wHint = 0, mHint = 0, pHint = 0, totHint = 0) => {
   let lower = String(name || '').toLowerCase();
   const g = String(group || '').toLowerCase();
   const groupCategory = isNT ? 'nine_ten' : 'six_to_eight';
@@ -199,8 +206,11 @@ const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
     return { cq: 100, mcq: 0, pr: 0 };
   }
 
-  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ')) {
-    return isNT ? { cq: 0, mcq: 25, pr: 25 } : { cq: 10, mcq: 15, pr: 25 };
+  if (lower.includes('ict') || lower.includes('তথ্য') || lower.includes('information') || lower.includes('যোগাযোগ') || lower.includes('আইসিটি')) {
+    if (wHint > 25 || totHint > 50 || (wHint + mHint + pHint) > 50) {
+      return { cq: 70, mcq: 30, pr: 0 };
+    }
+    return { cq: 0, mcq: 25, pr: 25 };
   }
 
   const isPracticalScience = lower.includes('পদার্থ') || lower.includes('physics') || lower.includes('রসায়ন') || lower.includes('রসায়ন') || lower.includes('chemistry') || lower.includes('জীব') || lower.includes('biology') || lower.includes('উচ্চতর') || lower.includes('higher');
@@ -237,15 +247,69 @@ const getHeaderBreakLabel = (name, isNT, group, isPrimary) => {
 // utils/primaryMaxima so this table, the Result Card, the transcript and the merit list all use
 // the same maxima as the backend (results/utils.py get_subject_maxima + Result.save()).
 
-const computeGpa = (pct) => {
+const computeGpa = (pct, isPassed = false) => {
+  // পাস করেছে কিন্তু শতকরা এখনো ৩৩-এর নিচে (round-off, যেমন ৮/২৫ = ৩২%) — সর্বনিম্ন গ্রেড পয়েন্ট ১.০।
+  if (isPassed && pct < 33) pct = 33;
   if (pct >= 80) return 5.0; if (pct >= 70) return 4.0; if (pct >= 60) return 3.5;
   if (pct >= 50) return 3.0; if (pct >= 40) return 2.0; if (pct >= 33) return 1.0;
   return 0.0;
 };
 
+const computeGradeForCGPA = (gpa, fails) => {
+  if (fails > 0) return 'F';
+  if (gpa >= 5.0) return 'A+';
+  if (gpa >= 4.0) return 'A';
+  if (gpa >= 3.5) return 'A-';
+  if (gpa >= 3.0) return 'B';
+  if (gpa >= 2.0) return 'C';
+  if (gpa >= 1.0) return 'D';
+  return 'F';
+};
+
+const scaleCAMark = (rawCaVal, isCombinedPaper = false) => {
+  if (rawCaVal === null || rawCaVal === undefined || rawCaVal === '' || rawCaVal === '--') return null;
+  const num = parseFloat(rawCaVal);
+  if (isNaN(num)) return null;
+
+  const targetMax = isCombinedPaper ? 40 : 20;
+  if (num <= targetMax) return Math.round(num);
+
+  let examMax = 100;
+  if (isCombinedPaper) {
+    examMax = num > 100 ? 200 : 100;
+  } else {
+    examMax = num > 50 ? 100 : (num > 20 ? 50 : 20);
+  }
+
+  return Math.round((num / examMax) * targetMax);
+};
+
+const scaleCCMark = (rawCcVal, isCombinedPaper = false) => {
+  if (rawCcVal === null || rawCcVal === undefined || rawCcVal === '' || rawCcVal === '--') return null;
+  const num = parseFloat(rawCcVal);
+  if (isNaN(num)) return null;
+
+  const targetMax = isCombinedPaper ? 20 : 10;
+  if (num <= targetMax) return Math.round(num);
+
+  let examMax = 50;
+  if (isCombinedPaper) {
+    examMax = num > 50 ? 100 : (num > 20 ? 50 : 20);
+  } else {
+    examMax = num > 20 ? 50 : (num > 10 ? 20 : 10);
+  }
+
+  return Math.round((num / examMax) * targetMax);
+};
+
 // পত্র (১ম/২য়) শনাক্ত করার অভিন্ন প্যাটার্ন — শুধু '১ম/২য়' সংখ্যা নয়, 'প্রথম/দ্বিতীয়' শব্দরূপও ধরে।
 // নাহলে "ইংরেজি প্রথম পত্র"-কে combined ভেবে বাদ দেওয়া হয় এবং ১ম পত্রের নম্বর মোট থেকে হারিয়ে যায়।
 const SPECIFIC_PAPER_PAT = /(1st|2nd|১ম|২য়|২য়|first|second|প্রথম|দ্বিতীয়|দ্বিতীয়|দিতীয়)/i;
+
+// বিকল্প/ঐচ্ছিক বিষয় (আরবি/সংস্কৃত/পালি/সংস্কৃতি) — ব্যাকএন্ডে (results/signals.py-এর ALT_SUBJECT_KEYWORDS)
+// এগুলো "optional/alternative" হিসেবে ধরা হয়; মোটে এই বিষয়ের শুধু ৪০% সীমার উপরের অংশ (excess) যোগ হয়।
+// Class Results / Result Card / Merit List — তিন জায়গায় যেন একই মোট আসে সে জন্য এখানেও একই নিয়ম।
+const ALT_SUBJECT_PAT = /arabic|আরবি|আরবী|sanskrit|সংস্কৃত|pali|পালি|\bculture\b|সংস্কৃতি|সাঁওতাল|santali/i;
 
 const normalizeSubjKey = (n) => {
     const low = String(n).toLowerCase().trim().replace(/[\u200B-\u200D\uFEFF]/g, '');
@@ -316,11 +380,20 @@ const getExpectedSubjects = (studentGroup, isNT, classSubjs, religionInPlay, onl
     // শিশু–২য় teach Arabic instead of Religion and have no ICT/Science/BGS, so those
     // showed up as mandatory and every student was marked "Absent" (and counted as failed).
     const normKeys = new Set(Array.from(classSubjs).map(s => normalizeSubjKey(s)));
+    const g = String(studentGroup || '').toLowerCase();
+    if (isNT) {
+        if (isScienceGroup(g)) {
+            ['accounting', 'finance', 'business', 'history', 'geography', 'civics', 'economics', 'sociology', 'logic'].forEach(k => normKeys.delete(k));
+        } else if (isCommerceGroup(g)) {
+            ['physics', 'chemistry', 'biology', 'bgs', 'history', 'geography', 'civics', 'economics', 'sociology', 'logic'].forEach(k => normKeys.delete(k));
+        } else if (isHumanitiesGroup(g)) {
+            ['physics', 'chemistry', 'biology', 'bgs', 'accounting', 'finance', 'business'].forEach(k => normKeys.delete(k));
+        }
+    }
     const classHas = (base) => normKeys.has(base) || Array.from(normKeys).some(k => k.startsWith(base + '_'));
     const subjects = new Set();
     ['math', 'ict'].forEach(k => { if (classHas(k)) subjects.add(k); });
     if (religionInPlay === undefined ? classHas('religion') : religionInPlay) subjects.add('religion');
-    const g = String(studentGroup || '').toLowerCase();
     const checkPaper = (base) => {
         if (isNT) return [base];
         const normSubjs = Array.from(classSubjs).map(s => normalizeSubjKey(s));
@@ -340,15 +413,27 @@ const getExpectedSubjects = (studentGroup, isNT, classSubjs, religionInPlay, onl
     if (isNT) {
         if (isScienceGroup(g)) {
             ['physics', 'chemistry', 'biology', 'bgs'].forEach(s => subjects.add(s));
+        } else if (isCommerceGroup(g)) {
+            subjects.add('science');
+            ['accounting', 'finance', 'business'].forEach(s => {
+                if (classHas(s)) subjects.add(s);
+            });
+        } else if (isHumanitiesGroup(g)) {
+            subjects.add('science');
+            ['history', 'geography'].forEach(s => {
+                if (classHas(s)) subjects.add(s);
+            });
+            if (classHas('economics')) subjects.add('economics');
+            if (classHas('civics')) subjects.add('civics');
         } else {
             subjects.add('science');
-            if (isCommerceGroup(g) || classSubjs.has('accounting') || classSubjs.has('finance') || classSubjs.has('business')) {
-                ['accounting', 'finance', 'business'].forEach(s => subjects.add(s));
+            if (classHas('accounting') || classHas('finance') || classHas('business')) {
+                ['accounting', 'finance', 'business'].forEach(s => { if (classHas(s)) subjects.add(s); });
             }
-            if (isHumanitiesGroup(g) || classSubjs.has('history') || classSubjs.has('geography') || classSubjs.has('economics') || classSubjs.has('civics')) {
-                ['history', 'geography'].forEach(s => subjects.add(s));
-                if (classSubjs.has('economics')) subjects.add('economics');
-                if (classSubjs.has('civics')) subjects.add('civics');
+            if (classHas('history') || classHas('geography') || classHas('economics') || classHas('civics')) {
+                ['history', 'geography'].forEach(s => { if (classHas(s)) subjects.add(s); });
+                if (classHas('economics')) subjects.add('economics');
+                if (classHas('civics')) subjects.add('civics');
             }
         }
     } else {
@@ -374,6 +459,26 @@ const CO_CURRICULAR = [
   'life and work', 'জীবনমুখী', 'কর্ম', 'word collection', 'ওয়ার্ড কালেকশন',
   'স্বাস্থ্য সুরক্ষা', 'health protection'
 ];
+
+// ব্যবহারকারীর নির্দেশিত কিছু বিষয় (শারীরিক শিক্ষা ও স্বাস্থ্য, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা,
+// জীবন ও জীবিকা, শিল্প ও সংস্কৃতি, আরবি, সংস্কৃতি) কখনো শিক্ষার্থীকে ফেল করায় না — নম্বর থাকুক বা না থাকুক।
+// নম্বর থাকলে গ্রেড হবে (কখনো 'F' নয়), নম্বর না থাকলে সারি সম্পূর্ণ লুকানো হয় — অনুপস্থিত/ফেল কিছুই দেখানো হয় না।
+// GPA/মেধা আগের মতোই অপরিবর্তিত থাকে।
+const NEVER_FAIL_KEYWORDS = [
+  'শারীরিক', 'physical education',
+  'ক্যারিয়ার', 'ক্যারিয়ার', 'career education', 'career',
+  'স্বাস্থ্য সুরক্ষা', 'health protection', 'health safety',
+  'জীবন ও জীবিকা', 'life and livelihood', 'livelihood',
+  'শিল্প ও সংস্কৃতি', 'arts and culture',
+  'আরবি', 'আরবী', 'arabic',
+  'সংস্কৃতি'
+];
+const isNeverFailSubject = (name) => {
+  const s = String(name || '').replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+  if (!s) return false;
+  if (/\bculture\b/.test(s)) return true;
+  return NEVER_FAIL_KEYWORDS.some(k => s.includes(k));
+};
 const isRelSubj = (n) => /religion|islam|hindu|buddhist|christian|ধর্ম|ইসলাম|হিন্দু|বৌদ্ধ|খ্রিস্ট/i.test(String(n));
 const isArabicSubj = (n) => /arabic|আরবি|আরবী/i.test(String(n));
 // Early Primary grades (শিশু–২য়) teach Arabic in place of Religion. ৩য়–৫ম DO teach ধর্ম,
@@ -432,17 +537,21 @@ const isCrossGroupSubject = (subKey, studentGroup, isNT = true) => {
     const g = String(studentGroup || '').toLowerCase();
     if (!g) return false;
 
-    const isSciSub = ['physics', 'chemistry', 'biology', 'পদার্থ', 'রসায়ন', 'রসায়ন', 'জীব'].some(x => lowKey.includes(x));
-    const isComSub = ['accounting', 'finance', 'business', 'entrepreneurship', 'হিসাব', 'ফিন্যান্স', 'ব্যবসায়', 'ব্যবসায়', 'উদ্যোগ'].some(x => lowKey.includes(x));
-    const isHumSub = ['history', 'geography', 'civics', 'economics', 'ইতিহাস', 'ভূগোল', 'পৌরনীতি', 'অর্থনীতি'].some(x => lowKey.includes(x));
-    const isGenSci = lowKey === 'science' || lowKey.includes('সাধারণ বিজ্ঞান');
-    const isBgsSub = lowKey === 'bgs' || lowKey.includes('বিশ্বপরিচয়') || lowKey.includes('বিশ্বপরিচয়');
+    const isSciSub = /physics|chemistry|biology|higher|chem|phys|bio|পদার্থ|রসায়ন|রসায়ন|কেমিস্ট্রি|জীব|ফিজিক্স|বায়োলজি|বায়োলজি|উচ্চতর/i.test(lowKey);
+    const isComSub = /accounting|finance|entrepreneurship|business|acc|fin|হিসাব|ফিন্যান্স|ব্যবসায়|ব্যবসায়|উদ্যোগ/i.test(lowKey);
+    const isHumSub = /history|geography|civics|economics|sociology|logic|ইতিহাস|ভূগোল|ভুগোল|পৌরনীতি|অর্থনীতি|সমাজকর্ম|যুক্তিবিদ্যা/i.test(lowKey);
+    const isGenSci = (lowKey === 'science' || lowKey.includes('সাধারণ বিজ্ঞান') || lowKey.includes('general science')) && !isSciSub;
+    const isBgsSub = /bgs|bangladesh|global studies|বাংলাদেশ ও বিশ্ব|বিশ্বপরিচয়|বিশ্বপরিচয়|সমাজ|social science/i.test(lowKey);
 
-    if (g.includes('science') || g.includes('বিজ্ঞান')) {
+    const isSciGroup = g.includes('science') || g.includes('বিজ্ঞান');
+    const isComGroup = g.includes('commerce') || g.includes('business') || g.includes('ব্যবসায়') || g.includes('ব্যবসায়') || g.includes('ব্যবসা');
+    const isHumGroup = g.includes('arts') || g.includes('humanities') || g.includes('মানবিক');
+
+    if (isSciGroup) {
         if (isComSub || isHumSub || isGenSci) return true;
-    } else if (g.includes('commerce') || g.includes('business') || g.includes('ব্যবসায়') || g.includes('ব্যবসায়')) {
+    } else if (isComGroup) {
         if (isSciSub || isHumSub || isBgsSub) return true;
-    } else if (g.includes('arts') || g.includes('humanities') || g.includes('মানবিক')) {
+    } else if (isHumGroup) {
         if (isSciSub || isComSub || isBgsSub) return true;
     }
     return false;
@@ -509,9 +618,11 @@ export default function ClassResultsPage() {
     return new URLSearchParams(window.location.search).get('classroom') || '';
   });
   const [sections, setSections] = useState([]);
-  const [selectedSection, setSelectedSection] = useState(() => {
-    return new URLSearchParams(window.location.search).get('section') || '';
+  const [selectedSections, setSelectedSections] = useState(() => {
+    const p = new URLSearchParams(window.location.search).get('section') || '';
+    return p ? p.split(',').filter(Boolean) : [];
   });
+  const selectedSection = selectedSections.length === 1 ? selectedSections[0] : '';
   const [selectedYear, setSelectedYear] = useState(() => {
     return new URLSearchParams(window.location.search).get('year') || new Date().getFullYear();
   });
@@ -531,14 +642,16 @@ export default function ClassResultsPage() {
   useEffect(() => {
     const pending = pendingSectionRef.current;
     if (!pending) return;
-    if (sections.some(s => String(s.id) === String(pending))) {
-      setSelectedSection(String(pending));
+    const pendingArr = pending.split(',').filter(Boolean);
+    if (pendingArr.some(p => sections.some(s => String(s.id) === String(p)))) {
+      setSelectedSections(pendingArr.filter(p => sections.some(s => String(s.id) === String(p))));
       pendingSectionRef.current = '';
     }
   }, [sections]);
 
   const [students, setStudents] = useState([]);
   const [classSubjectsList, setClassSubjectsList] = useState([]);
+  const [subjectMarkConfigs, setSubjectMarkConfigs] = useState([]);
   const [resultsByStudent, setResultsByStudent] = useState(new Map());
   const [overallTotals, setOverallTotals] = useState(new Map());
   const [loading, setLoading] = useState(false);
@@ -548,6 +661,8 @@ export default function ClassResultsPage() {
   });
   // ক্লাস রেজাল্টস প্রিন্ট/জেনারেট করার সময় কোন ভাষায় দেখানো হবে ('bn' | 'en')
   const [resultLang, setResultLang] = useState('bn');
+  // নতুন রোল কলাম ডিফল্টভাবে হায়েড; "নতুন রোল" বাটনে ক্লিক করলে মেধাক্রমের বদলে নতুন রোল কলাম দেখানো হয়।
+  const [showNewRoll, setShowNewRoll] = useState(false);
   // প্রিন্ট ওরিয়েন্টেশন: <head>-এ দুটি @page স্টাইলশিট আগে থেকেই থাকা অবস্থায় ক্লিক হ্যান্ডলারেই
   // সিঙ্ক্রোনাসভাবে একটি চালু করা হয়, তারপর সাথে সাথে window.print() — setTimeout দিয়ে ডিলে করলে
   // Chrome ইউজার-অ্যাক্টিভেশন হারিয়ে @page size উপেক্ষা করে ডিফল্ট (পোট্রয়েট) প্রিন্ট করে।
@@ -596,6 +711,16 @@ export default function ClassResultsPage() {
     return /নবম|দশম|ssc|nine|ten|\bix\b|\bx\b|নাইন|টেন|৯|১০|\b9\b|\b10\b/i.test(text);
   }, [selectedClass, classrooms]);
 
+  // ষষ্ঠ–অষ্টম শ্রেণি: বাংলা ১ম+২য় ও ইংরেজি ১ম+২য় একসাথে হিসাব হয়, এবং দুই পত্রের
+  // সিকিউ(CQ)+এমসিকিউ(MCQ) একসাথে (combined) পাশ-ফেল নির্ধারিত হয় (নবম-দশমের মতো আলাদা নয়)।
+  const isClassSixToEight = useMemo(() => {
+    if (isClassNineOrTen) return false;
+    const cls = classrooms.find(c => String(c.id) === String(selectedClass));
+    if (!cls) return false;
+    const text = String(cls.name || '').toLowerCase();
+    return /ষষ্ঠ|সপ্তম|অষ্টম|six|seven|eight|\b6\b|\b7\b|\b8\b/i.test(text);
+  }, [selectedClass, classrooms, isClassNineOrTen]);
+
   const currentGroupFromURL = useMemo(() => {
     const sec = sections.find(s => String(s.id) === String(selectedSection));
     const text = String(sec?.name || '').toLowerCase();
@@ -613,10 +738,13 @@ export default function ClassResultsPage() {
         const isTC = fullName.includes('TC') || fn.includes('TC') || ln.includes('TC');
         const hasNoInfo = !fn && !ln && !s.roll_number;
 
-        if (selectedSection && String(s.section?.id || s.section) !== String(selectedSection)) return false;
+        if (selectedSections.length > 0) {
+            const stuSecId = String(s.section?.id || s.section || s.section_id || '');
+            if (!selectedSections.map(String).includes(stuSecId)) return false;
+        }
         return !isTC && !hasNoInfo;
     }).sort((a, b) => parseRoll(a.roll_number) - parseRoll(b.roll_number));
-  }, [students, selectedSection]);
+  }, [students, selectedSections]);
 
   const detectedGroup = useMemo(() => {
     if (!isClassNineOrTen) return '';
@@ -715,10 +843,9 @@ export default function ClassResultsPage() {
       if (ok) setSelectedClass(String(qClass));
       else pendingClassRef.current = qClass;
     }
-    if (qSection && qSection !== selectedSection) {
-      const ok = sections.some(s => String(s.id) === String(qSection));
-      if (ok) setSelectedSection(String(qSection));
-      else pendingSectionRef.current = qSection;
+    if (qSection !== undefined && qSection !== selectedSections.join(',')) {
+      const secArr = qSection ? qSection.split(',').filter(Boolean) : [];
+      setSelectedSections(secArr);
     }
     if (qYear && String(qYear) !== String(selectedYear)) setSelectedYear(qYear);
     if (qExam && qExam !== selectedExam) setSelectedExam(qExam);
@@ -727,13 +854,30 @@ export default function ClassResultsPage() {
 
   const handleClassChange = (cVal) => {
     setSelectedClass(cVal);
-    setSelectedSection('');
+    setSelectedSections([]);
     updateUrl({ classroom: cVal, section: '' });
   };
 
-  const handleSectionChange = (sVal) => {
-    setSelectedSection(sVal);
-    updateUrl({ section: sVal });
+  const handleSectionChange = (val) => {
+    let newSecs = [];
+    if (Array.isArray(val)) {
+      if (val.includes('ALL')) {
+        const last = val[val.length - 1];
+        if (last === 'ALL') {
+          newSecs = [];
+        } else {
+          newSecs = val.filter(v => v !== 'ALL');
+        }
+      } else {
+        newSecs = val;
+      }
+    } else if (val === 'ALL' || !val) {
+      newSecs = [];
+    } else {
+      newSecs = [val];
+    }
+    setSelectedSections(newSecs);
+    updateUrl({ section: newSecs.join(',') });
   };
 
   const handleExamChange = (exVal) => {
@@ -752,7 +896,7 @@ export default function ClassResultsPage() {
   useEffect(() => {
     if (!id || !selectedClass) return;
 
-    const fetchKey = `${id}-${selectedClass}-${selectedSection}-${selectedExam}-${selectedYear}`;
+    const fetchKey = `${id}-${selectedClass}-${selectedSections.join(',')}-${selectedExam}-${selectedYear}`;
     lastFetched.current = fetchKey;
     if (fetchController.current) fetchController.current.abort();
     fetchController.current = new AbortController();
@@ -768,11 +912,12 @@ export default function ClassResultsPage() {
     (async () => {
         try {
             // Run initial metadata queries in parallel for high speed (0ms-300ms)
-            const [secRes, subRes, stuRes, examRes] = await Promise.all([
+            const [secRes, subRes, stuRes, examRes, cfgRes] = await Promise.all([
                 scopedGet('/api/academics/sections/', currentSchoolId, { classroom: selectedClass }).catch(() => ({ data: [] })),
-                scopedGet('/api/academics/subjects/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 200 }).catch(() => ({ data: [] })),
-                scopedGet('/api/academics/students/', currentSchoolId, { classroom: selectedClass, section: selectedSection, page_size: 500 }).catch(() => ({ data: [] })),
-                scopedGet('/api/results/examinations/', currentSchoolId, { ...(selectedClass ? { classroom: selectedClass } : {}), page_size: 100 }).catch(() => ({ data: [] }))
+                scopedGet('/api/academics/subjects/', currentSchoolId, { classroom: selectedClass, section: selectedSections.length === 1 ? selectedSections[0] : undefined, page_size: 200 }).catch(() => ({ data: [] })),
+                scopedGet('/api/academics/students/', currentSchoolId, { classroom: selectedClass, section: selectedSections.length === 1 ? selectedSections[0] : undefined, page_size: 500 }).catch(() => ({ data: [] })),
+                scopedGet('/api/results/examinations/', currentSchoolId, { ...(selectedClass ? { classroom: selectedClass } : {}), page_size: 100 }).catch(() => ({ data: [] })),
+                scopedGet('/api/subject-mark-configs/', currentSchoolId, { page_size: 200 }).catch(() => ({ data: [] }))
             ]);
 
             if (!isMounted.current || currentSchoolId !== id) return;
@@ -782,18 +927,18 @@ export default function ClassResultsPage() {
             const assignedList = Array.isArray(subRes.data) ? subRes.data : (subRes.data?.results || []);
             setClassSubjectsList(assignedList);
 
+            const fetchedCfgs = Array.isArray(cfgRes.data) ? cfgRes.data : (cfgRes.data?.results || cfgRes.data?.subject_mark_configs || []);
+            setSubjectMarkConfigs(fetchedCfgs);
+
             const fetchedStudents = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
             setStudents(fetchedStudents);
 
-            // Primary classes have students with section = NULL, and may expose no sections at all.
-            // A section filter (stale ?section= URL param, or a section that matches no student in
-            // this class) would exclude every student and blank the table. Drop such a section so
-            // it behaves as "All"; the fetch effect then re-runs without the section filter.
-            if (selectedSection) {
+            if (selectedSections.length > 0) {
+                const secIds = selectedSections.map(String);
                 const anyStudentInSection = fetchedStudents.some(s =>
-                    String(s.section?.id || s.section || '') === String(selectedSection));
-                if (!anyStudentInSection) {
-                    setSelectedSection('');
+                    secIds.includes(String(s.section?.id || s.section || '')));
+                if (!anyStudentInSection && fetchedStudents.length > 0) {
+                    setSelectedSections([]);
                     updateUrl({ section: '' });
                     return;
                 }
@@ -806,9 +951,9 @@ export default function ClassResultsPage() {
                 const isTC = fullName.includes('TC') || fn.includes('TC') || ln.includes('TC');
                 const hasNoInfo = !fn && !ln && !s.roll_number;
 
-                if (selectedSection) {
+                if (selectedSections.length > 0) {
                     const stuSecId = String(s.section?.id || s.section || s.section_id || '');
-                    if (stuSecId !== String(selectedSection)) return false;
+                    if (!selectedSections.map(String).includes(stuSecId)) return false;
                 }
 
                 return !isTC && !hasNoInfo;
@@ -825,8 +970,10 @@ export default function ClassResultsPage() {
             const examList = Array.isArray(examRes.data) ? examRes.data : (Array.isArray(examRes.data?.results) ? examRes.data.results : []);
             const matchingExams = examList.filter(ex => {
                 const clsId = String(typeof ex.classroom === 'object' ? (ex.classroom?.id || ex.classroom?.classroom_id || '') : (ex.classroom || ex.classroom_id || ''));
+                const matchesExamSelect = String(ex.id) === String(selectedExam)
+                    || normalizeExamType(ex.exam_type, ex.name) === normalizeExamType(selectedExam);
                 return (!selectedClass || clsId === String(selectedClass))
-                    && normalizeExamType(ex.exam_type, ex.name) === normalizeExamType(selectedExam)
+                    && matchesExamSelect
                     && examMatchesYear(ex, selectedYear);
             });
             const examIds = matchingExams.map(ex => ex.id);
@@ -858,6 +1005,25 @@ export default function ClassResultsPage() {
                     allResults = allResults.concat(scoped);
                 });
             }
+
+            // Authoritative overall totals & merit — read the SAME StudentOverallResult rows the
+            // Result Card and Merit List use, so Class Results' মোট / GPA / মেধাক্রম can never
+            // disagree with them.
+            let backendOverallByStudent = {};
+            try {
+                const matchedExamType = normalizeExamType(matchingExams[0]?.exam_type, matchingExams[0]?.name);
+                const overallRes = await scopedGet('/api/results/overall/combined_rank_list_by_exam_type/', currentSchoolId, {
+                    exam_type: matchedExamType,
+                    classroom: selectedClass,
+                    year: selectedYear,
+                    page_size: 2000
+                });
+                const oArr = Array.isArray(overallRes.data) ? overallRes.data : (overallRes.data?.results || []);
+                oArr.forEach(o => {
+                    const osid = String(o?.student?.id ?? o?.student_id ?? o?.student ?? '');
+                    if (osid) backendOverallByStudent[osid] = o;
+                });
+            } catch (_) {}
 
             if (!isMounted.current) return;
 
@@ -928,17 +1094,18 @@ export default function ClassResultsPage() {
 
                 const hasActualMarks = (r.written_marks !== '' && r.written_marks !== null && r.written_marks !== undefined) ||
                                        (r.mcq_marks !== '' && r.mcq_marks !== null && r.mcq_marks !== undefined) ||
-                                       (r.practical_marks !== '' && r.practical_marks !== null && r.practical_marks !== undefined);
+                                       (r.practical_marks !== '' && r.practical_marks !== null && r.practical_marks !== undefined) ||
+                                       (r.total_obtained !== '' && r.total_obtained !== null && r.total_obtained !== undefined && parseFloat(r.total_obtained) > 0);
 
-                const w = hasActualMarks ? sumStr(r.written_marks) : 0;
-                const m = hasActualMarks ? sumStr(r.mcq_marks) : 0;
-                const p = hasActualMarks ? sumStr(r.practical_marks) : 0;
-                const rTotal = hasActualMarks ? (w + m + p) : 0;
+                const w = sumStr(r.written_marks);
+                const m = sumStr(r.mcq_marks);
+                const p = sumStr(r.practical_marks);
+                const dbTotal = parseFloat(r.total_obtained) || 0;
+                const rTotal = (w + m + p) > 0 ? (w + m + p) : dbTotal;
                 const hasInput = hasActualMarks && rTotal > 0;
 
                 // Prefer record with marks (Aggressive Deduplication)
                 const existing = subjectMap.get(key);
-                // Priority: 1. Record with actual part marks, 2. Higher total
                 if (!existing || (hasActualMarks && !existing.hasActualMarks) || (hasActualMarks === !!existing.hasActualMarks && rTotal > (existing.total_obtained || 0))) {
                     subjectMap.set(key, { ...r, sumW: w, sumM: m, sumP: p, hasMarks: hasInput, hasActualMarks, total_obtained: rTotal, standard_key: key });
                 }
@@ -985,8 +1152,8 @@ export default function ClassResultsPage() {
             const explicitGroup = (stu?.student_group || stu?.group || '').toLowerCase();
             const inferredStuGroup = inferGroup(resList, isClassNineOrTen, contextSubjects);
             const group = (
-                explicitGroup ||
                 inferredStuGroup ||
+                explicitGroup ||
                 sectionGroup ||
                 currentGroupFromURL ||
                 detectedGroup ||
@@ -1002,13 +1169,22 @@ export default function ClassResultsPage() {
             const classLabelForReligion = (classrooms.find(c => String(c.id) === String(selectedClass)) || {}).name || '';
             const religionInPlay = religionAssigned &&
                 !(arabicAssigned && !religionHasResults && isEarlyPrimaryName(classLabelForReligion));
-            const expectedKeys = getExpectedSubjects(group, isClassNineOrTen, classSubjects, religionInPlay, isPrimaryClass);
+            let expectedKeys = getExpectedSubjects(group, isClassNineOrTen, classSubjects, religionInPlay, isPrimaryClass);
+            // বাংলা ১ম+২য় ও ইংরেজি ১ম+২য় — সব শ্রেণিতেই একসাথে একটি বিষয় হিসেবে ধরা হয়। base key
+            // ('bangla'/'english') expected-এর শুরুতে যোগ করা হয় যাতে merge আগে প্রসেস হয় ও বিষয়টি mandatory হয়।
+            if (!isClassNineOrTen) {
+                const mergedExpected = [];
+                if (['bangla', 'bangla_p1', 'bangla_p2', 'bangla_combined'].some(k => expectedKeys.has(k))) mergedExpected.push('bangla');
+                if (['english', 'english_p1', 'english_p2', 'english_combined'].some(k => expectedKeys.has(k))) mergedExpected.push('english');
+                if (mergedExpected.length) expectedKeys = new Set([...mergedExpected, ...expectedKeys]);
+            }
             const takenRelId = resList.find(r => isRelSubj(r.subject?.name || r.subject_name) && (parseFloat(r.total_obtained) > 0))?.subject?.id || resList.find(r => isRelSubj(r.subject?.name || r.subject_name) && (parseFloat(r.total_obtained) > 0))?.subject;
 
-            let score = 0, fails = 0, hasAnyMarks = false, totalPoints = 0, subjectCount = 0;
+            let fails = 0, hasAnyMarks = false, totalPoints = 0, subjectCount = 0;
 
             const hmList = resList.filter(r => /higher|উচ্চতর/.test(String(r.subject?.name || r.subject_name).toLowerCase()));
             const agriList = resList.filter(r => /agriculture|home|কৃষি|গার্হস্থ্য/.test(String(r.subject?.name || r.subject_name).toLowerCase()));
+            const bioList = resList.filter(r => /biology|জীব/.test(String(r.subject?.name || r.subject_name).toLowerCase()));
 
             // Optional subject priority logic:
             const assignedOpt = stu?.optional_subject;
@@ -1018,8 +1194,8 @@ export default function ClassResultsPage() {
             let showHM = false, showAgri = false;
 
             if (assignedOptId || assignedOptName) {
-                const isHMAssigned = (assignedOptId && hmList.some(r => String(r.subject?.id || r.subject) === assignedOptId)) || (assignedOptName && assignedOptName.includes('higher'));
-                const isAgriAssigned = (assignedOptId && agriList.some(r => String(r.subject?.id || r.subject) === assignedOptId)) || (assignedOptName && (assignedOptName.includes('agri') || assignedOptName.includes('কৃষি')));
+                const isHMAssigned = (assignedOptId && hmList.some(r => String(r.subject?.id || r.subject) === assignedOptId)) || (assignedOptName && (assignedOptName.includes('higher') || assignedOptName.includes('উচ্চতর')));
+                const isAgriAssigned = (assignedOptId && (agriList.some(r => String(r.subject?.id || r.subject) === assignedOptId) || bioList.some(r => String(r.subject?.id || r.subject) === assignedOptId))) || (assignedOptName && (assignedOptName.includes('agri') || assignedOptName.includes('কৃষি') || assignedOptName.includes('bio') || assignedOptName.includes('জীব')));
                 if (isHMAssigned) showHM = true;
                 else if (isAgriAssigned) showAgri = true;
                 else {
@@ -1050,6 +1226,7 @@ export default function ClassResultsPage() {
             let electiveCounted = false;
             const processedResultIds = new Set();
             let studentTotalTutorial = 0;
+            let studentTotalCore = 0, studentTotal70 = 0, studentTotalCA = 0, studentTotalCC = 0, studentTotalGrand = 0;
             const classHasBgs = (Array.isArray(allResults) ? allResults : []).some(r => normalizeSubjKey(r.subject?.name || r.subject_name) === 'bgs');
 
             allKeys.forEach(key => {
@@ -1058,7 +1235,7 @@ export default function ClassResultsPage() {
                 if (key === 'agriculture' && !showAgri) return;
 
                 let papers = virtualMap.get(key) || [];
-                if (isClassNineOrTen && (key === 'bangla' || key === 'english')) {
+                if (key === 'bangla' || key === 'english') {
                     const merged = [
                         ...(virtualMap.get(key + '_p1') || []),
                         ...(virtualMap.get(key + '_p2') || []),
@@ -1121,6 +1298,9 @@ export default function ClassResultsPage() {
 
                 if (papers.length === 0) {
                     if (isMandatory) {
+                        // never-fail বিষয় (শারীরিক শিক্ষা, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা, জীবন ও জীবিকা,
+                        // শিল্প ও সংস্কৃতি, আরবি, সংস্কৃতি): নম্বর না থাকলে ফেল/অনুপস্থিত কিছুই গোনা হয় না।
+                        if (isNeverFailKey(key)) return;
                         if (isRel && takenRelId) return;
                         if (isClassNineOrTen) {
                             const hasCombined = virtualMap.size > 0 && Array.from(virtualMap.values()).some(vPapers =>
@@ -1137,6 +1317,11 @@ export default function ClassResultsPage() {
                                 if (['physics', 'chemistry', 'biology'].includes(key)) return;
                                 if (key === 'bgs' && !classHasBgs) return;
                             }
+                            if (!isCommerceGroup(group) && ['accounting', 'finance', 'business', 'entrepreneurship'].includes(key)) return;
+                            if (!isHumanitiesGroup(group) && ['history', 'geography', 'civics', 'economics', 'sociology', 'logic'].includes(key)) return;
+                        }
+                        if (!isClassNineOrTen && (key === 'bangla' || key === 'english')) {
+                            if (virtualMap.has(key + '_p1') || virtualMap.has(key + '_p2')) return;
                         }
                         fails++; // Mark as fail if mandatory subject is missing/absent
                     }
@@ -1146,6 +1331,8 @@ export default function ClassResultsPage() {
                 let totalW = 0, totalM = 0, totalP = 0, totalObtained = 0, totalPossible = 0, cqM = 0, mcqM = 0, prM = 0;
                 let isAnyPaperPresentForSub = false;
                 let hasUnprocessedPaper = false;
+                // প্রতিটি পত্র আলাদাভাবে ৭০-এ স্কেল করে যোগ (ব্যাকএন্ড Result.save() ও রেজাল্ট কার্ডের নিয়ম)
+                let score70PerPaper = 0;
 
                 papers.forEach(r => {
                     const rid = String(r.id || r.subject?.id || r.subject || r.subject_name);
@@ -1156,7 +1343,7 @@ export default function ClassResultsPage() {
                     if (r.hasMarks) { hasAnyMarks = true; isAnyPaperPresentForSub = true; }
                     const w = r.sumW, m = r.sumM, pr = r.sumP;
                     const subjName = r.subject?.name || r.subject_name;
-                    let spec = getSubjectMaxima(subjName, isClassNineOrTen, group);
+                    let spec = getSubjectMaxima(subjName, isClassNineOrTen, group, subjectMarkConfigs);
                     if (isPrimaryClass) {
                         // PRIMARY: written 100 (50 for drawing) + a separate 30-mark টিউটোরিয়াল that
                         // is stored in mcq_marks. The shared maxima helper describes 6-8 (English
@@ -1166,13 +1353,21 @@ export default function ClassResultsPage() {
                     }
                     const paperMax = (spec.cq + spec.mcq + spec.pr || 100);
 
-                    let obtained = (w + m + pr) > 0 ? (w + m + pr) : (parseFloat(r.total_obtained) || 0);
+                    // কনফিগে যেসব অংশের সর্বোচ্চ নম্বর ০ (অংশটি পরীক্ষায় নেই), সেগুলোর নম্বর মোটে বাদ
+                    // দেওয়া হয় — যাতে Class Results / Merit List / ব্যাকএন্ড (Result.save) একই মোট দেয়
+                    // (ইংরেজি ২য় পত্রে MCQ বাদ → ৯১; আগে ভুলভাবে ১২১ ধরা পড়ছিল)।
+                    const effW = spec.cq > 0 ? w : 0;
+                    const effM = spec.mcq > 0 ? m : 0;
+                    const effP = spec.pr > 0 ? pr : 0;
+                    let obtained = (effW + effM + effP) > 0 ? (effW + effM + effP) : (parseFloat(r.total_obtained) || 0);
                     // Surgical Cap: ensure obtained marks do not exceed total possible
                     if (obtained > paperMax) obtained = paperMax;
 
-                    totalW += w; totalM += m; totalP += pr; totalObtained += obtained;
+                    totalW += effW; totalM += effM; totalP += effP; totalObtained += obtained;
                     totalPossible += paperMax;
                     cqM += spec.cq; mcqM += spec.mcq; prM += spec.pr;
+                    // পত্রভিত্তিক ৭০-স্কেল (১ম ও ২য় পত্র আলাদা) — রেজাল্ট কার্ডের মোটের সঙ্গে সামঞ্জস্য
+                    score70PerPaper += Math.round(((effW + effM + effP) / (paperMax || 100)) * 70);
                 });
 
                 if (!hasUnprocessedPaper) return;
@@ -1182,47 +1377,130 @@ export default function ClassResultsPage() {
                          subjectCount++;
                     }
                 }
-                if (isClassNineOrTen && (key === 'bangla' || key === 'english')) {
+                if ((isClassNineOrTen || isClassSixToEight) && (key === 'bangla' || key === 'english')) {
                      const defaultMax = isClassNineOrTen ? 200 : 150;
                      totalPossible = Math.max(totalPossible, defaultMax);
                      if (totalObtained > totalPossible) totalObtained = totalPossible;
                 }
 
-                const cqPass = cqM === 0 || totalW >= Math.round(cqM * 0.33 - 0.5);
-                const mcqPass = mcqM === 0 || totalM >= Math.round(mcqM * 0.33 - 0.5);
-                const prPass = prM === 0 || totalP >= Math.round(prM * 0.33 - 0.5);
                 // PRIMARY: the টিউটোরিয়াল mark must never decide pass/fail or the grade points -
                 // the written mark is judged against the written maximum (100, 50 for drawing),
                 // exactly like ResultCard.jsx and Result.save(). মোট keeps written + tutorial.
                 const gradeBasis = isPrimaryClass ? totalW : totalObtained;
                 const gradePossible = isPrimaryClass
-                    ? primaryWrittenMax(papers[0]?.subject?.name || papers[0]?.subject_name || '')
+                    ? papers.reduce((s, r) => s + primaryWrittenMax(r.subject?.name || r.subject_name || ''), 0)
                     : totalPossible;
                 const totPass = gradeBasis >= Math.round(gradePossible * 0.33 - 0.5);
 
-                const isCoCurric = CO_CURRICULAR.some(c => String(key || '').toLowerCase().includes(c.toLowerCase()));
-                let isSubjectPassed = isAnyPaperPresentForSub && (isClassNineOrTen ? (isCoCurric ? totPass : (cqPass && mcqPass && prPass && totPass)) : totPass);
+                const neverFailSubj = isNeverFailKey(key, papers);
+                let isSubjectPassed;
+                if (neverFailSubj && isAnyPaperPresentForSub) {
+                    // never-fail বিষয়: নম্বর থাকলে কখনো ফেল নয় (নম্বর কম হলেও পাশ দেখানো হয়)।
+                    isSubjectPassed = true;
+                } else if (!isAnyPaperPresentForSub) {
+                    isSubjectPassed = false;
+                } else {
+                    // পাস/ফেল শুধু মোট নম্বরের ৩৩% (বাংলা/ইংরেজি সম্মিলিতসহ সব বিষয়ে)।
+                    isSubjectPassed = totPass;
+                }
 
-                const gp = (isSubjectPassed && gradePossible > 0) ? computeGpa((gradeBasis / gradePossible) * 100) : 0;
                 const isAgricultureSub = (key === 'higher' || key === 'agriculture');
 
-                if ((key === 'higher' && showHM) || (key === 'agriculture' && showAgri)) {
+                const isCombinedSubj = (key === 'bangla' || key === 'english' || totalPossible >= 200);
+                const coreObtained = (totalW + totalM + totalP);
+                const target70Max = (totalPossible || 100) >= 200 ? 140 : 70;
+                const score70Subj = Math.round((coreObtained / (totalPossible || 100)) * target70Max);
+
+                const rawCa = papers.reduce((s, r) => s + (parseFloat(r.ca_marks) || 0), 0);
+                const anyCa = papers.some(r => r.ca_marks !== null && r.ca_marks !== undefined && r.ca_marks !== '' && r.ca_marks !== '--');
+                const scaledCaSubj = anyCa ? scaleCAMark(rawCa, isCombinedSubj) : null;
+
+                const rawCc = papers.reduce((s, r) => s + (parseFloat(r.hw_marks) || 0), 0);
+                const anyCc = papers.some(r => r.hw_marks !== null && r.hw_marks !== undefined && r.hw_marks !== '' && r.hw_marks !== '--');
+                const scaledCcSubj = anyCc ? scaleCCMark(rawCc, isCombinedSubj) : null;
+
+                const caValForSum = scaledCaSubj !== null ? scaledCaSubj : 0;
+                const ccValForSum = scaledCcSubj !== null ? scaledCcSubj : 0;
+
+                const hasCaCc = anyCa || anyCc;
+                // স্কুলে annual/CA-CC ব্যবস্থা চালু থাকলে পুরো পরীক্ষা একই ৭০%+CA+CC স্কেলে হয় (ব্যাকএন্ড
+                // Result.save()-এর is_annual_with_ca_hw মিল)। তাই কোনো বিষয়ে CA/CC না থাকলেও (Absent)
+                // শূন্য ধরে ৭০% থেকে হিসাব হয় — কখনো ভুলভাবে 'F' বা অসামঞ্জস্য মোট আসে না।
+                const useCaCcComposition = Boolean(schoolInfo?.enable_annual_result) || hasCaCc;
+                const subjGrandTotal = Math.round(score70Subj + caValForSum + ccValForSum);
+                // গ্রেড-এর ভিত্তি এই বিষয়ের TOTAL-এর পূর্ণমান (৭০% অংশ + CA cap + CC cap)। সম্মিলিত বিষয়ে
+                // (বাংলা/ইংরেজি ১ম+২য় = ২০০) পূর্ণমান ১০০ ছাড়ায় — কাঁচা total সরাসরি computeGpa-তে দিলে
+                // ভুলভাবে ৫.০০ (A+) আসে; তাই শতকরা হিসেবে পাঠানো হয় (১৪৩/২০০ ≈ ৭১% → ৪.০০)।
+                const subjMaxTotal = target70Max + (isCombinedSubj ? 40 : 20) + (isCombinedSubj ? 20 : 10);
+                const subjGradePct = subjMaxTotal > 0 ? (subjGrandTotal / subjMaxTotal) * 100 : 0;
+                // মোট (grand total): প্রতি পত্র আলাদাভাবে ৭০-স্কেল করে যোগ — রেজাল্ট কার্ড ও ব্যাকএন্ডের সঙ্গে হুবহু মিল।
+                // score70Subj (combined) শুধু GPA-র জন্য রাখা হয়েছে, মোটের যোগফলে ব্যবহার হয় না।
+                const grandContrib = useCaCcComposition
+                  ? Math.round(score70PerPaper + caValForSum + ccValForSum)
+                  : Math.round(totalObtained || coreObtained);
+                const effectiveGp = (isSubjectPassed && gradePossible > 0) ? (useCaCcComposition ? computeGpa(subjGradePct, true) : computeGpa((gradeBasis / gradePossible) * 100, true)) : 0;
+
+                const isAltSubj = ALT_SUBJECT_PAT.test(String(key));
+                if ((key === 'higher' && showHM) || (key === 'agriculture' && showAgri) || isAltSubj) {
                     const threshold = totalPossible * 0.4;
-                    if (totalObtained > threshold) { score += (totalObtained - threshold); }
-                    totalPoints += Math.max(0, gp - 2.0);
+                    const optExcess = Math.max(0, grandContrib - threshold);
+                    totalPoints += Math.max(0, effectiveGp - 2.0);
                     studentTotalTutorial += totalM;
+                    studentTotalCore += coreObtained;
+                    // Board rule: only the part of the optional (4th)/alternative subject above 40%
+                    // of its full marks counts toward the grand total — identical to Merit List /
+                    // Result Card / backend (signals.py)। মোটের ৭০% কলামেও একই excess যোগ হয়,
+                    // যাতে ৭০% + CA + CC = মোট।
+                    studentTotalGrand += optExcess;
+                    studentTotal70 += optExcess;
                 } else if (isMandatory || belongsToGroup) {
                     if (!isClassNineOrTen && isAgricultureSub) return;
-                    if (isRel && takenRelId && !papers.some(r => String(r.subject?.id || r.subject) === String(takenRelId))) return;
-                    score += totalObtained; totalPoints += gp;
+                    if (isRel && takenRelId && !isAnyPaperPresentForSub && !papers.some(r => String(r.subject?.id || r.subject) === String(takenRelId))) return;
+                    totalPoints += effectiveGp;
                     studentTotalTutorial += totalM;
-                    if (isMandatory && (!isAnyPaperPresentForSub || !isSubjectPassed)) { if (!(isClassNineOrTen === false && (key.includes('শারীরিক') || key.includes('physical')))) { fails++; } }
+                    studentTotalCore += coreObtained;
+                    studentTotal70 += score70PerPaper;
+                    studentTotalCA += caValForSum;
+                    studentTotalCC += ccValForSum;
+                    studentTotalGrand += grandContrib;
+                    if (!isAnyPaperPresentForSub || !isSubjectPassed) { if (!neverFailSubj && !(isClassNineOrTen === false && (key.includes('শারীরিক') || key.includes('physical')))) { fails++; } }
                 }
             });
 
             if (!hasAnyMarks) fails = 999;
-            const finalCgpa = (subjectCount > 0 && fails === 0) ? Math.min(5.0, totalPoints / subjectCount) : 0;
-            totals.set(sid, { total: Math.round(score), totalTutorial: Math.round(studentTotalTutorial), rawScore: score, points: finalCgpa, fails, isAbsent: !hasAnyMarks, roll: parseRoll(stu.roll_number), group });
+            const effectiveSubjectCount = (subjectCount > 0 ? subjectCount : 1);
+            const finalCgpa = (effectiveSubjectCount > 0 && fails === 0) ? Math.min(5.0, totalPoints / effectiveSubjectCount) : 0;
+
+            // Prefer the backend's stored overall row (canonical total / CGPA / merit) so all
+            // three views agree; the local computation above remains a per-subject breakdown and
+            // a fallback for students the backend has not summarised yet.
+            const apiRow = backendOverallByStudent[sid];
+            const backendTotal = apiRow ? Number(apiRow.total_marks_obtained) || 0 : null;
+            // ব্যাকএন্ডের মোটই চূড়ান্ত (Merit List / Result Card-এর সঙ্গে অভিন্ন)। ডান দিকের
+            // ৭০% + CA + CC তিনটি কলাম যোগ করলে যেন হুবহু এই মোট আসে, তাই ব্যাকএন্ড-মোট থাকলে
+            // ৭০% কলামটি মোট থেকে CA ও CC বাদ দিয়ে বের করা হয় (নাহলে লোকাল হিসাব)।
+            const grandValue = apiRow ? Math.round(backendTotal) : Math.round(studentTotalGrand);
+            const caOut = Math.round(studentTotalCA);
+            const ccOut = Math.round(studentTotalCC);
+            const score70Out = apiRow ? Math.max(0, grandValue - caOut - ccOut) : Math.round(studentTotal70);
+            const failsForPoints = apiRow ? (apiRow.failed_subjects_count !== null ? Number(apiRow.failed_subjects_count) : fails) : fails;
+            totals.set(sid, {
+              total: grandValue,
+              totalCore: Math.round(studentTotalCore),
+              total70: score70Out,
+              totalCA: caOut,
+              totalCC: ccOut,
+              totalGrand: grandValue,
+              totalTutorial: Math.round(studentTotalTutorial),
+              rawScore: apiRow ? backendTotal : studentTotalGrand,
+              points: (apiRow && failsForPoints === 0) ? (Number(apiRow.cgpa) || 0) : finalCgpa,
+              fails: failsForPoints,
+              backendRank: apiRow ? (apiRow.rank ?? null) : null,
+              backendNewRoll: apiRow ? (apiRow.new_roll ?? null) : null,
+              isAbsent: !hasAnyMarks,
+              roll: parseRoll(stu.roll_number),
+              group
+            });
         }
         if (isMounted.current) {
             setResultsByStudent(cleanedMap);
@@ -1241,7 +1519,24 @@ export default function ClassResultsPage() {
     })();
     return () => { if (fetchController.current) fetchController.current.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, selectedClass, selectedSection, selectedExam, selectedYear, studentListFiltered.length, isClassNineOrTen]);
+  }, [id, selectedClass, selectedSection, selectedExam, selectedYear, studentListFiltered.length, isClassNineOrTen, isClassSixToEight]);
+
+  // never-fail বিষয়সমূহের normalized কী-সেট — অ্যাসাইনড বিষয় ও শিক্ষার্থীর ফলাফলের নাম থেকে তৈরি।
+  // এই বিষয়গুলো নম্বর থাকুক বা না থাকুক, কখনো ফেল/অনুপস্থিত-ফেল হিসেবে দেখানো হয় না।
+  const neverFailKeys = useMemo(() => {
+    const s = new Set();
+    const reg = (nm) => { const v = String(nm || ''); if (isNeverFailSubject(v)) s.add(normalizeSubjKey(v)); };
+    (classSubjectsList || []).forEach(x => reg(x?.name));
+    Array.from((resultsByStudent || new Map()).values()).forEach(list => (list || []).forEach(r => reg(r.subject?.name || r.subject_name)));
+    return s;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultsByStudent, classSubjectsList]);
+
+  const isNeverFailKey = useCallback((key, papers = []) =>
+      neverFailKeys.has(String(key).toLowerCase()) ||
+      isNeverFailSubject((papers || []).map(p => p.subject?.name || p.subject_name || '').join(' ')) ||
+      isNeverFailSubject(key),
+      [neverFailKeys]);
 
   const displaySubjects = useMemo(() => {
     const set = new Set();
@@ -1269,7 +1564,7 @@ export default function ClassResultsPage() {
                 const tot = parseFloat(r.total_obtained);
                 const validPartSum = (!isNaN(w) ? w : 0) + (!isNaN(m) ? m : 0) + (!isNaN(p) ? p : 0);
                 const validTot = !isNaN(tot) ? tot : 0;
-                return validPartSum > 0 || validTot > 0;
+                return validPartSum > 0 || validTot > 0 || r.hasInput === true || r.hasMarks === true || r.hasActualMarks === true;
             })
         );
     };
@@ -1297,6 +1592,7 @@ export default function ClassResultsPage() {
     // 2. Populate from result entries
     resultsByStudent.forEach(list => list.forEach(r => {
         const rawName = String(r.subject_name || r.subject?.name || '');
+        if (!rawName) return;
         const key = r.standard_key || normalizeSubjKey(rawName);
         if (hasAnyRealMarks(key)) {
             if (!subjectsWithMarks.has(key)) {
@@ -1328,12 +1624,18 @@ export default function ClassResultsPage() {
     const religionReplacedByArabic = arabicAssignedToClass && !classHasReligionResults && isEarlyPrimaryName(classLabelForReligion);
     const classHasReligion = religionAssignedToClass && !religionReplacedByArabic;
 
+    // বাংলা/ইংরেজির ১ম+২য় পত্র সব শ্রেণিতে একসাথে (combine) দেখানো ও হিসাব করা হয় — ৯-১০ ও ৬-৮ তে
+    // সর্বদা; অন্য শ্রেণিতে (প্রাথমিক/অন্যান্য) শুধু যখন সত্যিকারের দুই পত্র (p1/p2) উপস্থিত থাকে।
+    const swmKeysLc = Array.from(subjectsWithMarks.keys()).map(k => String(k).toLowerCase());
+    const combineBangla = isClassNineOrTen || isClassSixToEight || swmKeysLc.some(k => k === 'bangla_p1' || k === 'bangla_p2' || k === 'bangla_combined');
+    const combineEnglish = isClassNineOrTen || isClassSixToEight || swmKeysLc.some(k => k === 'english_p1' || k === 'english_p2' || k === 'english_combined');
+
     const allLabels = Array.from(subjectsWithMarks.values());
     // নবম-দশমে কৃষি শিক্ষা ও উচ্চতর গণিত আলাদা কলাম না হয়ে একটিমাত্র "কৃষিউচ্চতর" কলামে দেখানো হয়
     let optionalPresent = false;
     subjectsWithMarks.forEach((label, key) => {
-        // Navam-dasham bangla & english merged column handling
-        if (isClassNineOrTen && (key.startsWith('bangla') || key.startsWith('english'))) return;
+        // বাংলা ও ইংরেজি আলাদা কলামে না দেখিয়ে মার্জ করা কলামে দেখানো হয় (সব শ্রেণি)
+        if ((key.startsWith('bangla') && combineBangla) || (key.startsWith('english') && combineEnglish)) return;
         // নবম-দশমে কৃষি শিক্ষা / উচ্চতর গণিত আলাদা কলাম হিসেবে বাদ দিয়ে মার্জড কলামে যাবে
         if (isClassNineOrTen && (key === 'higher' || key === 'agriculture')) { optionalPresent = true; return; }
 
@@ -1343,28 +1645,25 @@ export default function ClassResultsPage() {
         if (hasCombinedScienceBgs && (key === 'science' || key === 'bgs') && !label.includes('/') && !hasRealMarks) return;
 
         if (isClassNineOrTen) {
-            // 1. Group-specific strict exclusion (only for subjects WITHOUT entered marks in this section view):
+            // If NO student in the current view has real entered marks (>0) for this subject:
             if (!hasRealMarks) {
-                if (activeGroup === 'commerce') {
-                    if (['physics', 'chemistry', 'biology', 'bgs', 'history', 'geography', 'civics', 'economics'].includes(key)) return;
-                } else if (activeGroup === 'science') {
-                    if (['science', 'accounting', 'finance', 'business', 'history', 'geography', 'civics', 'economics'].includes(key)) return;
-                } else if (activeGroup === 'humanities') {
-                    if (['physics', 'chemistry', 'biology', 'bgs', 'accounting', 'finance', 'business'].includes(key)) return;
+                // 1. Group-specific strict exclusion for empty subjects:
+                if (activeGroup && isCrossGroupSubject(key, activeGroup, true)) {
+                    return;
                 }
-            }
 
-            // 2. Strict Universal Rule: If NO student in the current view has actual positive marks (>0) in an optional/elective subject, HIDE IT!
-            const isCompulsoryCore = ['math', 'religion', 'ict', 'religion_merged', 'merged-bangla', 'merged-english'].includes(key) ||
-                                     (activeGroup === 'science' && key === 'bgs') ||
-                                     (activeGroup !== 'science' && key === 'science');
-            if (!isCompulsoryCore && !hasRealMarks) {
-                return;
+                // 2. Strict Universal Rule: If NO student in the current view has actual positive marks (>0) in an optional/elective subject, HIDE IT!
+                const isCompulsoryCore = ['math', 'religion', 'ict', 'religion_merged', 'merged-bangla', 'merged-english'].includes(key) ||
+                                         (activeGroup === 'science' && key === 'bgs') ||
+                                         (activeGroup && activeGroup !== 'science' && key === 'science');
+                if (!isCompulsoryCore) {
+                    return;
+                }
             }
         }
 
-        // নবম-দশম শ্রেণিতে বাংলা ও ইংরেজি আলাদা কলামে না দেখিয়ে মার্জ করা কলামে দেখানো হয়
-        if (isClassNineOrTen && (key.startsWith('bangla') || key.startsWith('english'))) return;
+        // বাংলা ও ইংরেজি আলাদা কলামে না দেখিয়ে মার্জ করা কলামে দেখানো হয় (সব শ্রেণি)
+        if ((key.startsWith('bangla') && combineBangla) || (key.startsWith('english') && combineEnglish)) return;
 
         // সম্মিলিত সাবজেক্ট থাকলে একক সাবজেক্ট কলাম বাদ দেওয়া (স্কুল আইডি ৬৩-র মতো কেস)
         if (isClassNineOrTen && !label.includes('/') && key !== 'science' && key !== 'bgs' && key !== 'math' && key !== 'religion' && key !== 'ict') {
@@ -1422,28 +1721,49 @@ export default function ClassResultsPage() {
         const base = key.split('_')[0];
         return Array.from(resultsByStudent.values()).some(list =>
             list.some(r => {
-                if (!r.hasActualMarks && !r.hasMarks) return false;
-                if (key === 'religion_merged') return isRelSubj(r.subject?.name || r.subject_name);
-                const rk = String(r.standard_key || '').toLowerCase();
-                return rk === key || rk.split('_')[0] === base;
+                const nameMatch = (key === 'religion_merged')
+                    ? isRelSubj(r.subject?.name || r.subject_name)
+                    : (String(r.standard_key || '').toLowerCase() === key ||
+                       String(r.standard_key || '').toLowerCase().split('_')[0] === base);
+                if (!nameMatch) return false;
+                // ফ্ল্যাগ না থাকলেও সত্যিকারের নাম্বার থাকলে কলাম তৈরি হবে (flag নির্ভরতা কমাতে)
+                if (r.hasActualMarks || r.hasMarks) return true;
+                const w = parseFloat(r.written_marks), m = parseFloat(r.mcq_marks);
+                const p = parseFloat(r.practical_marks), t = parseFloat(r.total_obtained);
+                return (w > 0) || (m > 0) || (p > 0) || (t > 0);
             })
         );
     };
 
     const subjects = [];
-    if (isClassNineOrTen) { subjects.push({ label: 'Bangla CQ', key: 'merged-bangla-cq' }, { label: 'Bangla MCQ', key: 'merged-bangla-mcq' }, { label: 'বাংলা (১ম+২য়)', key: 'merged-bangla' }, { label: 'ইংরেজি (১ম+২য়)', key: 'merged-english' }); }
-    // নবম-দশমে কৃষি শিক্ষা ও উচ্চতর গণিত একই "কৃষিউচ্চতর" কলামে
-    if (isClassNineOrTen && optionalPresent) subjects.push({ label: 'AgriHigher', key: 'merged-optional' });
+    // নবম-দশমেও বাংলা/ইংরেজি কলাম কেবল অন্তত একজন শিক্ষার্থীর নাম্বার থাকলে দেখানো হয়।
+    if (isClassNineOrTen) {
+        if (hasEnteredMarks('bangla')) subjects.push({ label: 'বাংলা (১ম+২য়)', key: 'merged-bangla' });
+        if (hasEnteredMarks('english')) subjects.push({ label: 'ইংরেজি (১ম+২য়)', key: 'merged-english' });
+    }
+    // ৬-১০ ও (দুই পত্র থাকলে) অন্যান্য শ্রেণি: বাংলা ও ইংরেজির ১ম+২য় পত্র একসাথে একটি কলামে
+    else if (combineBangla || combineEnglish) {
+        if (combineBangla && hasEnteredMarks('bangla')) subjects.push({ label: 'বাংলা (১ম+২য়)', key: 'merged-bangla' });
+        if (combineEnglish && hasEnteredMarks('english')) subjects.push({ label: 'ইংরেজি (১ম+২য়)', key: 'merged-english' });
+    }
+    // নবম-দশমে কৃষি শিক্ষা ও উচ্চতর গণিত একই "কৃষিউচ্চতর" কলামে (নাম্বার থাকলে তবেই)
+    if (isClassNineOrTen && optionalPresent && (hasEnteredMarks('higher') || hasEnteredMarks('agriculture'))) {
+        subjects.push({ label: 'AgriHigher', key: 'merged-optional' });
+    }
     Array.from(set).forEach(s => {
         if (!hasEnteredMarks(s.key)) return;
         subjects.push(s);
     });
     return subjects.sort((a, b) => getWeight(a.key) - getWeight(b.key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resultsByStudent, isClassNineOrTen, detectedGroup, selectedSection, sections, currentGroupFromURL, selectedClass, contextSubjects, classSubjectsList, classrooms]);
+  }, [resultsByStudent, isClassNineOrTen, isClassSixToEight, detectedGroup, selectedSection, sections, currentGroupFromURL, selectedClass, contextSubjects, classSubjectsList, classrooms]);
 
   const currentClassLabel = classrooms.find(c => String(c.id) === String(selectedClass))?.name || '---';
-  const currentSectionLabel = sections.find(s => String(s.id) === String(selectedSection))?.name || 'সব শাখা';
+  const currentSectionLabel = useMemo(() => {
+    if (selectedSections.length === 0) return 'সব শাখা';
+    const names = sections.filter(s => selectedSections.map(String).includes(String(s.id))).map(s => s.name);
+    return names.length > 0 ? names.join(', ') : 'সব শাখা';
+  }, [selectedSections, sections]);
 
   // ইংরেজিতে জেনারেট করলে স্কুলের নাম/ঠিকানা, শ্রেণি ও শাখাও ইংরেজিতে দেখানো হয় (_en ফিল্ড না থাকলে বাংলা ফলব্যাক)
   const headerSchoolName = resultLang === 'en' ? (schoolInfo?.name_en || schoolInfo?.name) : schoolInfo?.name;
@@ -1483,6 +1803,27 @@ export default function ClassResultsPage() {
         }
     }
 
+    // Alternative Subjects (Arabic / Sanskrit / Pali / Culture) suppression
+    const altSubjResults = list.filter(r => /arabic|sanskrit|pali|আরবি|আরবী|সংস্কৃত|সংস্কৃতি|পালি/i.test(r.subject?.name || r.subject_name));
+    if (altSubjResults.length > 1) {
+        const withMarks = altSubjResults.filter(r => (parseFloat(r.total_obtained) > 0));
+        if (withMarks.length > 0) {
+            const bestAltKey = (withMarks[0].standard_key || normalizeSubjKey(withMarks[0].subject?.name || withMarks[0].subject_name)).toLowerCase();
+            altSubjResults.forEach(r => {
+                const rKey = (r.standard_key || normalizeSubjKey(r.subject?.name || r.subject_name)).toLowerCase();
+                if (rKey !== bestAltKey) suppressedKeys.add(rKey);
+            });
+        } else {
+            const arabic = altSubjResults.find(r => /arabic|আরবি|আরবী/i.test(r.subject?.name || r.subject_name));
+            const primaryAlt = arabic || altSubjResults[0];
+            const pKey = (primaryAlt.standard_key || normalizeSubjKey(primaryAlt.subject?.name || primaryAlt.subject_name)).toLowerCase();
+            altSubjResults.forEach(r => {
+                const rKey = (r.standard_key || normalizeSubjKey(r.subject?.name || r.subject_name)).toLowerCase();
+                if (rKey !== pKey) suppressedKeys.add(rKey);
+            });
+        }
+    }
+
     if (isClassNineOrTen) {
         const hmList = list.filter(r => /higher|উচ্চতর/.test(String(r.subject?.name || r.subject_name).toLowerCase()));
         const agriList = list.filter(r => /agriculture|home|কৃষি|গার্হস্থ্য/.test(String(r.subject?.name || r.subject_name).toLowerCase()));
@@ -1509,6 +1850,11 @@ export default function ClassResultsPage() {
         }
     }
     const m = new Map(), b = [], e = [], rel = [], opt = [];
+    // বাংলা/ইংরেজির দুই পত্র (p1/p2) থাকলে সব শ্রেণিতেই একসাথে একটি কলামে মার্জ করা হয়।
+    const listKeysLc = list.map(r => String(r.standard_key || normalizeSubjKey(r.subject_name || r.subject?.name || '')).toLowerCase());
+    const hasPaperPair = (base) => listKeysLc.some(k => k === base + '_p1' || k === base + '_p2' || k === base + '_combined');
+    const combineBangla = isClassNineOrTen || isClassSixToEight || hasPaperPair('bangla');
+    const combineEnglish = isClassNineOrTen || isClassSixToEight || hasPaperPair('english');
     list.forEach(r => {
         const key = (r.standard_key || normalizeSubjKey(r.subject_name || r.subject?.name || '')).toLowerCase();
         if (suppressedKeys.has(key)) return;
@@ -1518,25 +1864,33 @@ export default function ClassResultsPage() {
             return;
         }
 
-        if (isClassNineOrTen) {
-            if (key.startsWith('bangla')) { b.push(r); return; }
-            if (key.startsWith('english')) { e.push(r); return; }
-            // কৃষি শিক্ষা ও উচ্চতর গণিত একই "কৃষিউচ্চতর" কলামে যাবে
-            if (key === 'higher' || key === 'agriculture') { opt.push(r); return; }
-        }
+        if (key.startsWith('bangla') && combineBangla) { b.push(r); return; }
+        if (key.startsWith('english') && combineEnglish) { e.push(r); return; }
+        // কৃষি শিক্ষা ও উচ্চতর গণিত একই "কৃষিউচ্চতর" কলামে যাবে (শুধু নবম-দশম)
+        if (isClassNineOrTen && (key === 'higher' || key === 'agriculture')) { opt.push(r); return; }
 
         const w = parseFloat(r.written_marks)||0, mcq = parseFloat(r.mcq_marks)||0, pr = parseFloat(r.practical_marks)||0, has = r.hasMarks;
-        const spec = getSubjectMaxima(r.subject_name || r.subject?.name || '', isClassNineOrTen, stuGroup);
+
+        const spec = getSubjectMaxima(r.subject_name || r.subject?.name || '', isClassNineOrTen, stuGroup, subjectMarkConfigs, w, mcq, pr, parseFloat(r.total_obtained) || (w + mcq + pr));
         const totalPossible = (spec.cq + spec.mcq + spec.pr || 100);
 
+        const activeW = spec.cq > 0 ? w : 0;
+        const activeM = spec.mcq > 0 ? mcq : 0;
+        const activeP = spec.pr > 0 ? pr : 0;
+        const activeSum = activeW + activeM + activeP;
+
         // Consistent with ResultCard and MeritList: fallback to total_obtained if sum of parts is 0
-        let tot = (w + mcq + pr) > 0 ? (w + mcq + pr) : (parseFloat(r.total_obtained) || 0);
+        let tot = activeSum > 0 ? activeSum : (parseFloat(r.total_obtained) || 0);
         if (tot > totalPossible) tot = totalPossible;
 
         const p = [];
-        if (spec.cq > 0) p.push(r.written_marks !== '' && r.written_marks !== null ? Math.round(w) : '0');
-        if (spec.mcq > 0 && !isPrimaryClass) p.push(r.mcq_marks !== '' && r.mcq_marks !== null ? Math.round(mcq) : '0');
-        if (spec.pr > 0) p.push(r.practical_marks !== '' && r.practical_marks !== null ? Math.round(pr) : '0');
+        const hasW = r.written_marks !== '' && r.written_marks !== null && r.written_marks !== undefined;
+        const hasM = r.mcq_marks !== '' && r.mcq_marks !== null && r.mcq_marks !== undefined;
+        const hasP = r.practical_marks !== '' && r.practical_marks !== null && r.practical_marks !== undefined;
+
+        if (spec.cq > 0) p.push(hasW ? Math.round(w) : '0');
+        if (spec.mcq > 0 && !isPrimaryClass) p.push(hasM ? Math.round(mcq) : '0');
+        if (spec.pr > 0) p.push(hasP ? Math.round(pr) : '0');
 
         // PRIMARY: pass/fail comes from the written mark against the written maximum (100, or 50
         // for drawing) - the same rule as ResultCard.jsx. The tutorial never flips a subject here.
@@ -1544,11 +1898,12 @@ export default function ClassResultsPage() {
         const passPossible = isPrimaryClass
             ? primaryWrittenMax(r.subject?.name || r.subject_name || '')
             : totalPossible;
-        const cqPass = spec.cq === 0 || w >= Math.round(spec.cq * 0.33 - 0.5),
-              mcqPass = spec.mcq === 0 || mcq >= Math.round(spec.mcq * 0.33 - 0.5),
-              prPass = spec.pr === 0 || pr >= Math.round(spec.pr * 0.33 - 0.5),
-              totPass = passBasis >= Math.round(passPossible * 0.33 - 0.5);
-        const isPassed = has && (isClassNineOrTen ? (cqPass && mcqPass && prPass && totPass) : totPass);
+        // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (অংশভিত্তিক শর্ত বাদ)।
+        const totPass = passBasis >= Math.round(passPossible * 0.33 - 0.5);
+        const isPassed = has && totPass;
+        // never-fail বিষয় (শারীরিক শিক্ষা, ক্যারিয়ার শিক্ষা, স্বাস্থ্য সুরক্ষা, জীবন ও জীবিকা,
+        // শিল্প ও সংস্কৃতি, আরবি, সংস্কৃতি): নম্বর থাকলে কখনো ফেল নয়; নম্বর না থাকলে ঘর ফাঁকা থাকে।
+        const isNeverFailRow = isNeverFailKey(key, [r]);
 
         // PRIMARY: the subject cell shows the written and the টিউটোরিয়াল part SIDE BY SIDE and
         // never adds them together - e.g. বাংলা "86+28", or "28" when only the tutorial part was
@@ -1562,21 +1917,39 @@ export default function ClassResultsPage() {
         if (tEntered) primaryParts.push(Math.round(mcq));
         const primaryDisplay = primaryParts.length ? primaryParts.join('+') : '0';
 
-        const displayStr = !has ? 'Absent'
+        const displayStr = !has ? (isNeverFailRow ? '' : 'Absent')
             : isPrimaryClass ? primaryDisplay
             : (tot > 0
                 ? (p.length > 1 ? `${p.join('+')} = ${Math.round(tot)}` : String(Math.round(tot)))
                 : '0');
 
-        m.set(key, { total: tot, display: displayStr, is_passed: isPassed, hasMarks: has });
+        m.set(key, { total: tot, display: displayStr, is_passed: isNeverFailRow ? true : isPassed, hasMarks: has });
     });
     const merge = (arr, key) => {
         if (arr.length === 0) return null;
-        const getPN = (nm) => { const low = nm.toLowerCase(); if (low.includes('১ম') || low.includes('1st')) return 1; if (low.includes('২য়') || low.includes('2nd')) return 2; return 1; };
+        const getPN = (nm) => {
+            const low = String(nm || '').toLowerCase();
+            if (low.includes('১ম') || low.includes('1st') || low.includes('first') || low.includes('প্রথম')) return 1;
+            if (low.includes('২য়') || low.includes('২য়') || low.includes('2nd') || low.includes('second') || low.includes('ii') || low.includes('দ্বীতিয়') || low.includes('second') || low.includes('2nd') || low.includes('২য়') || low.includes('второй') || low.includes('দ্বিতীয়') || low.includes('দ্বিতীয়')) return 2;
+            return 1;
+        };
         arr.sort((a, b) => getPN(a.subject?.name || a.subject_name) - getPN(b.subject?.name || b.subject_name));
-        const anyM = arr.some(r => r.hasMarks), sum = arr.reduce((s, r) => s + (parseFloat(r.total_obtained)||0), 0);
+        const anyM = arr.some(r => r.hasMarks);
         let cqM = 0, mcqM = 0, prM = 0, sumW = 0, sumM = 0, sumP = 0;
-        arr.forEach(r => { const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, stuGroup); cqM += spec.cq; mcqM += spec.mcq; prM += spec.pr; sumW += (parseFloat(r.written_marks)||0); sumM += (parseFloat(r.mcq_marks)||0); sumP += (parseFloat(r.practical_marks)||0); });
+        // প্রতি পত্রের প্রকৃত মোট: কনফিগে যেসব অংশের সর্বোচ্চ ০ (অংশটি পরীক্ষায় নেই), সেগুলোর নম্বর বাদ।
+        // ফলে ইংরেজি (১ম+২য়) = ৯৪+৯১ = ১৮৫ (আগে ভুলে ৯৪+১২১ = ২১৫ হতো)।
+        const perPaperTotals = [];
+        arr.forEach(r => {
+            const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, stuGroup, subjectMarkConfigs);
+            cqM += spec.cq; mcqM += spec.mcq; prM += spec.pr;
+            const w = parseFloat(r.written_marks) || 0;
+            const mcq = parseFloat(r.mcq_marks) || 0;
+            const pr = parseFloat(r.practical_marks) || 0;
+            sumW += w; sumM += mcq; sumP += pr;
+            const eff = (spec.cq > 0 ? w : 0) + (spec.mcq > 0 ? mcq : 0) + (spec.pr > 0 ? pr : 0);
+            perPaperTotals.push(eff > 0 ? eff : (parseFloat(r.total_obtained) || 0));
+        });
+        const sum = perPaperTotals.reduce((s, v) => s + v, 0);
         let disp = 'Absent';
         if (anyM) {
             if (isPrimaryClass) {
@@ -1590,18 +1963,20 @@ export default function ClassResultsPage() {
                 if (prM > 0) parts.push(Math.round(sumP));
                 if (sum === 0) disp = 'Absent'; else disp = (parts.length > 1 ? `${parts.join('+')} = ${Math.round(sum)}` : String(Math.round(sum)));
             } else {
-                const p = arr.map(r => Math.round(parseFloat(r.total_obtained)||0));
+                const p = perPaperTotals.map(v => Math.round(v));
                 if (sum === 0) disp = 'Absent'; else disp = (p.length > 1 ? `${p.join('+')} = ${Math.round(sum)}` : String(Math.round(sum)));
             }
         }
-        const cqP = cqM === 0 || sumW >= Math.round(cqM * 0.33 - 0.5), mcqP = mcqM === 0 || sumM >= Math.round(mcqM * 0.33 - 0.5), prP = prM === 0 || sumP >= Math.round(prM * 0.33 - 0.5), totP = sum >= Math.round((cqM+mcqM+prM)*0.33-0.5);
-        return { total: sum, display: disp, is_passed: anyM && (isClassNineOrTen ? (cqP && mcqP && prP && totP) : totP), hasMarks: anyM };
+        // পাস/ফেল শুধু মোট নম্বরের ৩৩% (সম্মিলিত বিষয়ে যৌথ মোট)।
+        const totP = sum >= Math.round((cqM+mcqM+prM)*0.33-0.5);
+        const mergedPassed = totP;
+        return { total: sum, display: disp, is_passed: anyM && mergedPassed, hasMarks: anyM };
     };
     // কৃষি শিক্ষা ও উচ্চতর গণিত একই "কৃষিউচ্চতর" কলামে — সেলে সিকিউ+এমসিকিউ+ব্যবহারিক ব্রেকডাউন সহ
     const mergeOptional = (arr) => {
         let cqM = 0, mcqM = 0, prM = 0, sumW = 0, sumM = 0, sumP = 0;
         arr.forEach(r => {
-            const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, stuGroup);
+            const spec = getSubjectMaxima(r.subject?.name || r.subject_name, isClassNineOrTen, stuGroup, subjectMarkConfigs);
             cqM += spec.cq; mcqM += spec.mcq; prM += spec.pr;
             sumW += (parseFloat(r.written_marks) || 0);
             sumM += (parseFloat(r.mcq_marks) || 0);
@@ -1618,34 +1993,45 @@ export default function ClassResultsPage() {
             if (prM > 0) parts.push(Math.round(sumP));
             disp = parts.length > 1 ? `${parts.join('+')} = ${Math.round(tot)}` : String(Math.round(tot));
         }
-        const cqP = cqM === 0 || sumW >= Math.round(cqM * 0.33 - 0.5),
-              mcqP = mcqM === 0 || sumM >= Math.round(mcqM * 0.33 - 0.5),
-              prP = prM === 0 || sumP >= Math.round(prM * 0.33 - 0.5),
-              totP = (cqM + mcqM + prM) === 0 || tot >= Math.round((cqM + mcqM + prM) * 0.33 - 0.5);
-        return { total: tot, display: disp, is_passed: anyM && cqP && mcqP && prP && totP, hasMarks: anyM };
+        // পাস/ফেল শুধু মোট নম্বরের ৩৩%।
+        const totP = (cqM + mcqM + prM) === 0 || tot >= Math.round((cqM + mcqM + prM) * 0.33 - 0.5);
+        return { total: tot, display: disp, is_passed: anyM && totP, hasMarks: anyM };
     };
-    if (isClassNineOrTen) {
+    if (combineBangla || combineEnglish) {
         if (b.length > 0) {
-            // বাংলা (১ম+২য়) তিনটি কলামে: সিকিউ, এমসিকিউ ও মোট
-            // ১ম ও ২য় পত্র আলাদা করে দেখানো হয় (যেমন ৪০+৩৫), যোগফল একক সংখ্যায় নয়
-            const mergedB = merge(b, 'merged-bangla');
-            const anyBM = b.some(r => r.hasMarks);
-            const cqParts = b.map(r => Math.round(parseFloat(r.written_marks) || 0));
-            const mcqParts = b.map(r => Math.round(parseFloat(r.mcq_marks) || 0));
-            const sumBW = cqParts.reduce((s, v) => s + v, 0);
-            const sumBM = mcqParts.reduce((s, v) => s + v, 0);
-            const cqDisp = anyBM ? (cqParts.length > 1 ? cqParts.join('+') : String(sumBW)) : 'Absent';
-            const mcqDisp = anyBM ? (mcqParts.length > 1 ? mcqParts.join('+') : String(sumBM)) : 'Absent';
-            m.set('merged-bangla-cq', { total: sumBW, display: cqDisp, is_passed: true, hasMarks: anyBM });
-            m.set('merged-bangla-mcq', { total: sumBM, display: mcqDisp, is_passed: true, hasMarks: anyBM });
-            m.set('merged-bangla', mergedB);
+            const getPN = (nm) => {
+                const low = String(nm || '').toLowerCase();
+                if (low.includes('১ম') || low.includes('1st') || low.includes('first') || low.includes('প্রথম')) return 1;
+                if (low.includes('২য়') || low.includes('২য়') || low.includes('2nd') || low.includes('second') || low.includes('ii') || low.includes('দ্বিতীয়') || low.includes('second') || low.includes('2nd') || low.includes('২য়') || low.includes('দ্বিতীয়')) return 2;
+                return 1;
+            };
+            b.sort((x, y) => getPN(x.subject?.name || x.subject_name) - getPN(y.subject?.name || y.subject_name));
+
+            if (isClassNineOrTen) {
+                // বাংলা (১ম+২য়) তিনটি কলামে: সিকিউ, এমসিকিউ ও মোট
+                // ১ম ও ২য় পত্র আলাদা করে দেখানো হয় (যেমন ৪০+৩৫), যোগফল একক সংখ্যায় নয়
+                const mergedB = merge(b, 'merged-bangla');
+                const anyBM = b.some(r => r.hasMarks);
+                const cqParts = b.map(r => Math.round(parseFloat(r.written_marks) || 0));
+                const mcqParts = b.map(r => Math.round(parseFloat(r.mcq_marks) || 0));
+                const sumBW = cqParts.reduce((s, v) => s + v, 0);
+                const sumBM = mcqParts.reduce((s, v) => s + v, 0);
+                const cqDisp = anyBM ? (cqParts.length > 1 ? cqParts.join('+') : String(sumBW)) : 'Absent';
+                const mcqDisp = anyBM ? (mcqParts.length > 1 ? mcqParts.join('+') : String(sumBM)) : 'Absent';
+                m.set('merged-bangla-cq', { total: sumBW, display: cqDisp, is_passed: true, hasMarks: anyBM });
+                m.set('merged-bangla-mcq', { total: sumBM, display: mcqDisp, is_passed: true, hasMarks: anyBM });
+                m.set('merged-bangla', mergedB);
+            } else {
+                // ৬-৮: বাংলা ১ম+২য় একটি কলামে (CQ+MCQ যৌথভাবে হিসাব)
+                m.set('merged-bangla', merge(b, 'merged-bangla'));
+            }
         }
         if (e.length > 0) m.set('merged-english', merge(e, 'merged-english'));
-        if (opt.length > 0) m.set('merged-optional', mergeOptional(opt));
+        if (isClassNineOrTen && opt.length > 0) m.set('merged-optional', mergeOptional(opt));
     }
     if (rel.length > 0) m.set('religion_merged', merge(rel, 'religion_merged'));
     return m;
-  }, [resultsByStudent, isClassNineOrTen, isPrimaryClass]);
+  }, [resultsByStudent, isClassNineOrTen, isClassSixToEight, isPrimaryClass, subjectMarkConfigs, isNeverFailKey]);
 
   const meritRanks = useMemo(() => {
     const sectionGroups = new Map();
@@ -1660,10 +2046,14 @@ export default function ClassResultsPage() {
             roll: parseRoll(stu.roll_number)
         };
 
-        const secId = (selectedSection ? 'single' : (stu.section?.id || stu.section || 'other'));
+        const secId = (selectedSections.length > 0 ? 'single' : (stu.section?.id || stu.section || 'other'));
         if (!sectionGroups.has(secId)) sectionGroups.set(secId, []);
         sectionGroups.get(secId).push({ ...data, sid });
     });
+
+    // একাধিক শাখা একসাথে সিলেক্ট করা হলে ব্যাকএন্ডের মেধাক্রম (যা শাখাভিত্তিক) ব্যবহার করা যাবে না —
+    // তখন নির্বাচিত সব শাখা একসাথে সাজিয়ে একটি সম্মিলিত মেধাক্রম (1..N) তৈরি করতে হবে।
+    const useCombinedRank = selectedSections.length > 1;
 
     const ranks = new Map();
     sectionGroups.forEach(scores => {
@@ -1679,24 +2069,88 @@ export default function ClassResultsPage() {
         });
         // ফেল করা শিক্ষার্থীরাও মেধাক্রম পাবে — কম বিষয়ে ফেল, তারপর GPA, তারপর মোট নম্বর অনুযায়ী ক্রম
         // যেসব শিক্ষার্থী কোনো বিষয়েই অংশ নেয়নি (অনুপস্থিত/isAbsent), তারা মেধাক্রমের বদলে '--' পাবে
-        let currentRank = 1;
+        let currentRank = 0;
+        let seenRanked = 0;
+        let lastKey = null;
         scores.forEach((s) => {
             if (s.isAbsent) {
                 ranks.set(s.sid, '--');
-            } else {
-                ranks.set(s.sid, currentRank++);
+                return;
             }
+            seenRanked++;
+            // একই fails/GPA/মোট নম্বর হলে একই মেধাক্রম (ব্যাকএন্ডের tie নীতির সঙ্গে সঙ্গতিপূর্ণ)
+            const key = `${s.fails}|${Number(s.points) || 0}|${Number(s.rawScore) || 0}`;
+            if (key !== lastKey) { currentRank = seenRanked; lastKey = key; }
+            // একাধিক শাখা মিলিয়ে দেখালে ব্যাকএন্ড র্যাংক (শাখাভিত্তিক) উপেক্ষা করে সম্মিলিত র্যাংক ব্যবহার করা হয়।
+            const br = (!useCombinedRank && s.backendRank != null && s.backendRank !== '') ? Number(s.backendRank) : null;
+            ranks.set(s.sid, br != null ? br : currentRank);
         });
     });
     return ranks;
-  }, [overallTotals, studentListFiltered, selectedSection]);
+  }, [overallTotals, studentListFiltered, selectedSections]);
+
+  // নতুন রোল: মেধাক্রমের মতোই শাখাভিত্তিক, তবে জিপিএর বদলে মোট নম্বর (rawScore) সর্বোচ্চ থেকে
+  // অনুযায়ী ক্রম। ফেল-সংখ্যা (সব পাশ / ১ ফেল / ২ ফেল ...) অনুযায়ী আলাদা তালিকা, প্রতিটি তালিকা স্বতন্ত্রভাবে ১..N।
+  const newRolls = useMemo(() => {
+    const sectionGroups = new Map();
+    studentListFiltered.forEach(stu => {
+        const sid = String(stu.id);
+        const data = overallTotals.get(sid) || {
+            rawScore: 0,
+            fails: 999,
+            points: 0,
+            isAbsent: true,
+            roll: parseRoll(stu.roll_number),
+            backendNewRoll: null
+        };
+        const secId = (selectedSections.length > 0 ? 'single' : (stu.section?.id || stu.section || 'other'));
+        if (!sectionGroups.has(secId)) sectionGroups.set(secId, []);
+        sectionGroups.get(secId).push({ ...data, sid });
+    });
+
+    const useCombined = selectedSections.length > 1;
+    const rolls = new Map();
+    sectionGroups.forEach(items => {
+        items.forEach(it => { if (it.isAbsent) rolls.set(it.sid, '--'); });
+        // ইউনিক ১..N: আগে সব পাশ, তারপর ১ ফেল, ২ ফেল ... ; প্রতিটিতে সর্বোচ্চ মোট নম্বর (rawScore)
+        // আগে, মোট নম্বর এক হলে জিপিএ (points), জিপিএও এক হলে ছোট রোল আগে।
+        const ordered = items.filter(it => !it.isAbsent).slice().sort((a, b) => {
+            const fa = Number(a.fails) || 0, fb = Number(b.fails) || 0;
+            if (fa !== fb) return fa - fb;
+            if (Math.abs((b.rawScore || 0) - (a.rawScore || 0)) > 0.01) return (b.rawScore || 0) - (a.rawScore || 0);
+            if (Math.abs((Number(b.points) || 0) - (Number(a.points) || 0)) > 0.01) return (Number(b.points) || 0) - (Number(a.points) || 0);
+            return (Number(a.roll) || 0) - (Number(b.roll) || 0);
+        });
+        ordered.forEach((it, i) => {
+            rolls.set(it.sid, (!useCombined && it.backendNewRoll != null && it.backendNewRoll !== '') ? Number(it.backendNewRoll) : (i + 1));
+        });
+    });
+    return rolls;
+  }, [overallTotals, studentListFiltered, selectedSections]);
 
   const studentListSortedByRoll = useMemo(() => { return [...studentListFiltered].sort((a, b) => (parseInt(a.roll_number) || 999) - (parseInt(b.roll_number) || 999)); }, [studentListFiltered]);
+  // একাধিক শাখা একসাথে দেখা হলে (একাধিক শাখা সিলেক্ট বা "সব শাখা") রোল কলামের পরে "শাখা" কলাম দেখানো হয়;
+  // শুধু একটি শাখা হলে কলামটি দেখানো হয় না।
+  const showSectionColumn = useMemo(() => {
+    const ids = new Set();
+    studentListFiltered.forEach(stu => {
+      const id = stu?.section?.id ?? stu?.section ?? stu?.section_id;
+      if (id !== undefined && id !== null && id !== '') ids.add(String(id));
+    });
+    return ids.size > 1;
+  }, [studentListFiltered]);
+
 
   const currentExamLabel = useMemo(() => {
     const titles = EXAM_RESULT_TITLES[selectedExam] || { bn: 'সকল পরীক্ষার ফলাফল', en: 'All Examinations Result' };
     return titles[resultLang] || titles.bn;
   }, [selectedExam, resultLang]);
+
+  const showCaCc = Boolean(
+    schoolInfo?.enable_annual_result ||
+    (schoolInfo?.ca_max && schoolInfo.ca_max > 0) ||
+    Array.from(overallTotals.values()).some(t => (t.totalCA > 0 || t.totalCC > 0))
+  );
 
   return (
     <Box sx={{ p: 3 }}>
@@ -1704,6 +2158,11 @@ export default function ClassResultsPage() {
         <Typography variant="h4"><AssessmentIcon sx={{ mr: 1, verticalAlign: 'middle' }} /> Class Results</Typography>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" onClick={() => navigate(-1)}>Back</Button>
+          <Button
+            variant={showNewRoll ? 'contained' : 'outlined'}
+            color={showNewRoll ? 'success' : 'inherit'}
+            onClick={() => setShowNewRoll(v => !v)}
+          >নতুন রোল</Button>
           <Button variant="contained" color="secondary" startIcon={<PrintIcon />} onClick={() => window.print()}>প্রিন্ট (Print)</Button>
           <Button variant="outlined" startIcon={<PrintIcon />} onClick={() => handleOrientationPrint('landscape')}>ল্যান্ডস্কেপ মোডে প্রিন্ট করুন</Button>
           <Button variant="outlined" startIcon={<PrintIcon />} onClick={() => handleOrientationPrint('portrait')}>পোট্রয়েট মোডে প্রিন্ট করুন</Button>
@@ -1716,10 +2175,33 @@ export default function ClassResultsPage() {
           <TextField select label="Class" value={selectedClass} onChange={e => handleClassChange(e.target.value)} sx={{ minWidth: 200 }}>
             {filterClassroomsByYear(classrooms, selectedYear).map(c => <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>)}
           </TextField>
-          <TextField select label="Section" value={selectedSection} onChange={e => handleSectionChange(e.target.value)} sx={{ minWidth: 150 }} disabled={!selectedClass}>
-            <MenuItem value="">All</MenuItem>
-            {filterSectionsByYear(sections, selectedYear).map(s => <MenuItem key={s.id} value={String(s.id)}>{s.name}</MenuItem>)}
-          </TextField>
+          <FormControl sx={{ minWidth: 180 }} disabled={!selectedClass}>
+            <InputLabel id="cr-section-label">Section / শাখা</InputLabel>
+            <Select
+              labelId="cr-section-label"
+              multiple
+              value={selectedSections}
+              onChange={e => handleSectionChange(e.target.value)}
+              input={<OutlinedInput label="Section / শাখা" />}
+              renderValue={(selected) => {
+                if (!selected || selected.length === 0) return "সকল শাখা (All)";
+                const names = sections.filter(s => selected.includes(String(s.id))).map(s => s.name);
+                return names.length > 0 ? names.join(', ') : "সকল শাখা (All)";
+              }}
+              sx={{ bgcolor: 'white' }}
+            >
+              <MenuItem value="ALL">
+                <Checkbox checked={selectedSections.length === 0} />
+                <ListItemText primary="সকল শাখা (All Sections)" />
+              </MenuItem>
+              {filterSectionsByYear(sections, selectedYear).map(s => (
+                <MenuItem key={s.id} value={String(s.id)}>
+                  <Checkbox checked={selectedSections.includes(String(s.id))} />
+                  <ListItemText primary={s.name} />
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
           <TextField select label="Exam" value={selectedExam} onChange={e => handleExamChange(e.target.value)} sx={{ minWidth: 180 }}>
             <MenuItem value="half_yearly">অর্ধ-বার্ষিক</MenuItem>
             <MenuItem value="annual">বার্ষিক</MenuItem>
@@ -1748,6 +2230,7 @@ export default function ClassResultsPage() {
           <Table className="class-results-table" size="small" sx={{ borderCollapse: 'collapse', '& td, & th': { border: '1.2px solid black !important', fontSize: { xs: '0.8rem', print: '7pt' }, py: 0.5, px: 0.3 } }}>
             <TableHead><TableRow sx={{ bgcolor: '#eee', "@media print": { bgcolor: '#eee !important', WebkitPrintColorAdjust: 'exact' } }}>
               <TableCell className="cr-roll" align="center">{HEAD_LABELS.roll[resultLang]}</TableCell>
+              {showSectionColumn && <TableCell className="cr-section" align="center">{HEAD_LABELS.section[resultLang]}</TableCell>}
               <TableCell className="cr-name">{HEAD_LABELS.name[resultLang]}</TableCell>
               {displaySubjects.map(s => {
                 const baseLbl = MERGED_COL_LABELS[s.key] ? MERGED_COL_LABELS[s.key][resultLang] : (resultLang === 'en' ? translateSubjectLabel(s.label) : s.label);
@@ -1769,9 +2252,22 @@ export default function ClassResultsPage() {
                 );
               })}
               {isPrimaryClass && <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.tutorial[resultLang]}</TableCell>}
-              <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.total[resultLang]}</TableCell>
+              {showCaCc ? (
+                <>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.coreTotal[resultLang]}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.score70[resultLang]}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.ca[resultLang]}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.cc[resultLang]}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.grandTotal[resultLang]}</TableCell>
+                </>
+              ) : (
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.grandTotal[resultLang]}</TableCell>
+              )}
               <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.gpa[resultLang]}</TableCell>
-              <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.merit[resultLang]}</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.grade[resultLang]}</TableCell>
+              {showNewRoll
+                ? <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.newRoll[resultLang]}</TableCell>
+                : <TableCell align="center" sx={{ fontWeight: 'bold' }}>{HEAD_LABELS.merit[resultLang]}</TableCell>}
             </TableRow></TableHead>
             <TableBody>{studentListSortedByRoll.map(stu => {
               const stuData = overallTotals.get(String(stu.id));
@@ -1805,17 +2301,21 @@ export default function ClassResultsPage() {
                           // Default fallback if no marks in either
                           return stuGroup.includes('science') ? isHM : isAgri;
                       }
-                      if (stuGroup.includes('science')) {
+                      const isSciGrp = stuGroup.includes('science') || stuGroup.includes('বিজ্ঞান');
+                      const isComGrp = stuGroup.includes('commerce') || stuGroup.includes('business') || stuGroup.includes('ব্যবসায়') || stuGroup.includes('ব্যবসায়') || stuGroup.includes('ব্যবসা');
+                      const isHumGrp = stuGroup.includes('arts') || stuGroup.includes('humanities') || stuGroup.includes('মানবিক');
+
+                      if (isSciGrp) {
                           if (['accounting', 'finance', 'business', 'history', 'geography', 'civics'].some(x=>lowKey.includes(x)) || lowKey === 'science') return false;
                           return true;
-                      } else if (stuGroup.includes('commerce')) {
-                          if (['physics', 'chemistry', 'biology', 'bgs', 'history', 'geography', 'civics', 'economics'].some(x=>lowKey.includes(x))) return false;
+                      } else if (isComGrp) {
+                          if (['physics', 'chemistry', 'biology', 'bgs', 'history', 'geography', 'civics', 'economics', 'রসায়ন', 'রসায়ন', 'কেমিস্ট্রি', 'পদার্থ', 'জীব', 'উচ্চতর', 'সমাজ', 'বাংলাদেশ ও বিশ্ব'].some(x=>lowKey.includes(x))) return false;
                           return true;
-                      } else if (stuGroup.includes('humanities')) {
-                          if (['physics', 'chemistry', 'biology', 'bgs', 'accounting', 'finance', 'business'].some(x=>lowKey.includes(x))) return false;
+                      } else if (isHumGrp) {
+                          if (['physics', 'chemistry', 'biology', 'bgs', 'accounting', 'finance', 'business', 'রসায়ন', 'রসায়ন', 'কেমিস্ট্রি', 'পদার্থ', 'জীব', 'উচ্চতর', 'সমাজ', 'বাংলাদেশ ও বিশ্ব'].some(x=>lowKey.includes(x))) return false;
                           return true;
                       } else {
-                          if (['physics', 'chemistry', 'biology'].some(x=>lowKey.includes(x))) return false;
+                          if (['physics', 'chemistry', 'biology', 'bgs', 'accounting', 'finance', 'business', 'history', 'geography', 'civics', 'রসায়ন', 'রসায়ন', 'কেমিস্ট্রি', 'পদার্থ', 'জীব', 'উচ্চতর', 'সমাজ', 'বাংলাদেশ ও বিশ্ব'].some(x=>lowKey.includes(x))) return false;
                           return true;
                       }
                   }
@@ -1823,38 +2323,64 @@ export default function ClassResultsPage() {
               };
               return (
                 <TableRow key={stu.id} sx={{ pageBreakInside: 'avoid' }}>
-                  <TableCell className="cr-roll" align="center">{stu.roll_number}</TableCell><TableCell className="cr-name" sx={{ fontWeight: 'bold' }}>{resultLang === 'en' ? `${stu.user?.first_name_en || stu.user?.first_name || ''} ${stu.user?.last_name_en || stu.user?.last_name || ''}`.trim() : `${stu.user?.first_name || ''} ${stu.user?.last_name || ''}`.trim()}</TableCell>
+                  <TableCell className="cr-roll" align="center">{stu.roll_number}</TableCell>
+                  {showSectionColumn && (() => {
+                    const secObj = sections.find(sec => String(sec.id) === String(stu?.section?.id ?? stu?.section));
+                    const secName = secObj?.name || stu?.section?.name || '—';
+                    return <TableCell className="cr-section" align="center">{resultLang === 'en' ? translateSectionName(secName) : secName}</TableCell>;
+                  })()}
+                  <TableCell className="cr-name" sx={{ fontWeight: 'bold' }}>{resultLang === 'en' ? `${stu.user?.first_name_en || stu.user?.first_name || ''} ${stu.user?.last_name_en || stu.user?.last_name || ''}`.trim() : `${stu.user?.first_name || ''} ${stu.user?.last_name || ''}`.trim()}</TableCell>
                   {(() => { const resMap = getResultsMap(stu.id, stuGroup); return displaySubjects.map(sub => {
                       const r = resMap.get(sub.key);
                       const isCrossGroup = isCrossGroupSubject(sub.key, stuGroup, isClassNineOrTen);
                       const mandatory = !isCrossGroup && isSubMandatory(sub.key);
                       const isOpt = /higher|উচ্চতর|agriculture|home|কৃষি|গার্হস্থ্য/.test(sub.key);
-                      const isF = !isCrossGroup && !isOpt && ((r && r.hasMarks && r.is_passed === false) || (!r && mandatory && stuData && !stuData.isAbsent));
+                      // never-fail বিষয় কখনো ফেল/অনুপস্থিত-ফেল দেখানো হয় না।
+                      const neverFailCell = isNeverFailKey(sub.key);
+                      const isF = !isCrossGroup && !isOpt && !neverFailCell && ((r && r.hasMarks && r.is_passed === false) || (!r && mandatory && stuData && !stuData.isAbsent));
                       let display;
                       if (isCrossGroup) {
                           display = <span style={{ color: '#aaa' }}>--</span>;
+                      } else if (neverFailCell && (!r || !r.hasMarks || r.display === 'Absent')) {
+                          display = <span style={{ color: '#aaa' }}>--</span>;
                       } else if (r?.display === 'Absent' || (!r && mandatory)) {
-                          display = <span style={{ color: 'red', fontWeight: 'normal' }}>Absent</span>;
+                          display = <span className="cr-fail-text" style={{ color: '#d32f2f', fontWeight: 'bold' }}>{resultLang === 'en' ? 'Absent*' : 'অনুপস্থিত*'}</span>;
                       } else if (!r && !mandatory) {
                           display = <span style={{ color: '#aaa' }}>--</span>;
                       } else {
                           display = withMarksBreak(r?.display || '');
                       }
-                      return <TableCell key={sub.key} align="center" sx={{ color: isF ? 'red' : 'inherit' }}>{display}</TableCell>;
+                      return <TableCell key={sub.key} align="center" className={isF ? "cr-fail-cell" : ""} sx={{ color: isF ? '#d32f2f' : 'inherit', fontWeight: isF ? 'bold' : 'normal' }}>{display}{isF ? '*' : ''}</TableCell>;
                   }); })()}
                   {isPrimaryClass && <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.totalTutorial || 0}</TableCell>}
-                  <TableCell align="center" sx={{ fontWeight: 'bold', color: (stuData?.fails > 0 || stuData?.isAbsent) ? 'red' : 'inherit' }}>{stuData?.total || 0}</TableCell>
+                  {showCaCc ? (
+                    <>
+                      <TableCell align="center" className={(stuData?.fails > 0 || stuData?.isAbsent) ? "cr-fail-cell" : ""} sx={{ fontWeight: 'bold', color: (stuData?.fails > 0 || stuData?.isAbsent) ? '#d32f2f' : 'inherit' }}>{stuData?.totalCore || 0}</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.total70 || 0}</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.totalCA || 0}</TableCell>
+                      <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.totalCC || 0}</TableCell>
+                      <TableCell align="center" className={(stuData?.fails > 0 || stuData?.isAbsent) ? "cr-fail-cell" : ""} sx={{ fontWeight: 'bold', color: (stuData?.fails > 0 || stuData?.isAbsent) ? '#d32f2f' : 'inherit' }}>{stuData?.totalGrand || 0}</TableCell>
+                    </>
+                  ) : (
+                    <TableCell align="center" className={(stuData?.fails > 0 || stuData?.isAbsent) ? "cr-fail-cell" : ""} sx={{ fontWeight: 'bold', color: (stuData?.fails > 0 || stuData?.isAbsent) ? '#d32f2f' : 'inherit' }}>{stuData?.totalGrand || stuData?.totalCore || 0}</TableCell>
+                  )}
                   <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.isAbsent ? '--' : (Number(stuData?.points) || 0).toFixed(2)}</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 'bold', color: stuData?.isAbsent ? 'red' : 'inherit' }}>
-                    {meritRanks.get(String(stu.id)) || '--'}
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>{stuData?.isAbsent ? '--' : computeGradeForCGPA(Number(stuData?.points) || 0, stuData?.fails || 0)}</TableCell>
+                  <TableCell align="center" className={stuData?.isAbsent ? "cr-fail-cell" : ""} sx={{ fontWeight: 'bold', color: stuData?.isAbsent ? '#d32f2f' : 'inherit' }}>
+                    {showNewRoll
+                      ? (newRolls.get(String(stu.id)) || '--')
+                      : (meritRanks.get(String(stu.id)) || '--')}
                   </TableCell>
                 </TableRow>
               );
             })}</TableBody>
           </Table>
+          <Typography className="cr-footnote" sx={{ fontSize: '8pt', mt: 1, color: '#555', fontStyle: 'italic', px: 1 }}>
+            * চিহ্নিত নম্বর বা শব্দ অনুত্তীর্ণ (ফেল) বা অনুপস্থিত নির্দেশ করে। (* Indicates Failed subject or Absent)
+          </Typography>
         </TableContainer>
       )}
-      <style>{`.cr-hdr-part { display: block; } @media print { .cr-hdr-part { display: inline !important; } .no-print { display: none !important; } body { background: white !important; margin: 0 !important; padding: 5mm !important; } .print-only { display: block !important; } .MuiTableContainer-root { overflow: visible !important; width: 100% !important; } .class-results-table { width: 100% !important; table-layout: fixed !important; } .class-results-table th, .class-results-table td { word-break: break-word !important; line-height: 1.1 !important; } .class-results-table th.cr-roll, .class-results-table td.cr-roll { width: 4% !important; } .class-results-table th.cr-name, .class-results-table td.cr-name { width: 15% !important; } .class-results-table th.cr-subj-head { writing-mode: vertical-rl !important; white-space: nowrap !important; word-break: normal !important; overflow-wrap: normal !important; font-size: 9pt !important; line-height: 1 !important; padding: 1px !important; } .class-results-table th:not(.cr-subj-head) { vertical-align: bottom !important; } }`}</style>
+      <style>{`.cr-hdr-part { display: block; } .cr-fail-cell, .cr-fail-text { color: #c62828 !important; font-weight: bold !important; } @media print { .cr-fail-cell, .cr-fail-text { color: #c62828 !important; font-weight: bold !important; text-decoration: underline !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .cr-hdr-part { display: inline !important; } .no-print { display: none !important; } body { background: white !important; margin: 0 !important; padding: 5mm !important; } .print-only { display: block !important; } .MuiTableContainer-root { overflow: visible !important; width: 100% !important; } .class-results-table { width: 100% !important; table-layout: fixed !important; } .class-results-table th, .class-results-table td { word-break: break-word !important; line-height: 1.1 !important; } .class-results-table th.cr-roll, .class-results-table td.cr-roll { width: 4% !important; } .class-results-table th.cr-section, .class-results-table td.cr-section { width: 5% !important; } .class-results-table th.cr-name, .class-results-table td.cr-name { width: 15% !important; } .class-results-table th.cr-subj-head { writing-mode: vertical-rl !important; white-space: nowrap !important; word-break: normal !important; overflow-wrap: normal !important; font-size: 9pt !important; line-height: 1 !important; padding: 1px !important; } .class-results-table th:not(.cr-subj-head) { vertical-align: bottom !important; } } @media print and (monochrome), print and (max-color: 1), print and (color: 0) { .cr-fail-cell, .cr-fail-text { color: #000000 !important; font-weight: bold !important; text-decoration: underline !important; } }`}</style>
     </Box>
   );
 }

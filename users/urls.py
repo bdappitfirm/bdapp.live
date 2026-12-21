@@ -29,6 +29,9 @@ from .views import (
     ChangePasswordView,
     ExportSchoolCredentialsView,
     VerifyPasswordView,
+    GenerateSupportPinView,
+    VerifySupportPinView,
+    ImpersonateUserView,
     SupportCallCreateView,
     SupportCallMyActiveView,
     SupportCallQueueView,
@@ -38,6 +41,8 @@ from .views import (
     SupportCallEndView,
     SupportCallPingView,
     ActivityLogViewSet,
+    RemoveBackgroundAPIView,
+    AddNavyBlueBackgroundAPIView,
     SalaryStructureViewSet,
     PayrollRecordViewSet,
 )
@@ -66,6 +71,9 @@ class GroupViewSet(viewsets.ModelViewSet):
 router.register(r'groups', GroupViewSet, basename='groups')
 
 urlpatterns = [
+    path('support/generate-pin/', GenerateSupportPinView.as_view(), name='generate-support-pin'),
+    path('support/verify-pin/', VerifySupportPinView.as_view(), name='verify-support-pin'),
+    path('support/impersonate/', ImpersonateUserView.as_view(), name='impersonate-user'),
     path('support/calls/', SupportCallCreateView.as_view(), name='support-call-create'),
     path('support/calls/active/', SupportCallMyActiveView.as_view(), name='support-call-active'),
     path('support/calls/queue/', SupportCallQueueView.as_view(), name='support-call-queue'),
@@ -96,4 +104,6 @@ urlpatterns = [
     path('voice/upload/', VoiceUploadView.as_view(), name='voice-upload'),
     path('whatsapp/send/', WhatsAppSendView.as_view(), name='whatsapp-send'),
     path('telegram/send/', TelegramSendView.as_view(), name='telegram-send'),
+    path('process-photo/remove-bg/', RemoveBackgroundAPIView.as_view(), name='process-photo-remove-bg'),
+    path('process-photo/add-bg/', AddNavyBlueBackgroundAPIView.as_view(), name='process-photo-add-bg'),
 ]

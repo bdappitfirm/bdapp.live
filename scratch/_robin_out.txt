@@ -1,0 +1,28 @@
+=== Users with 'রবিন' / 'robin' ===
+user_id=6418 username=রবিন name=সুলতান হোসেন রবিন  | role=student | designation=None | school_id=16 | assigned_subject=None | school=ভাটরা উচ্চ বিদ্যালয়
+user_id=92550 username=p_63_p3c4b1d0d_father name=রবীন্দ্র চন্দ্র দে | role=parent | designation=None | school_id=63 | assigned_subject=None | school=হযরত শাহজালাল উচ্চ বিদ্যালয়
+user_id=93073 username=p_63_p974e3d33_mother name=পারবিন বেগম | role=parent | designation=None | school_id=63 | assigned_subject=None | school=হযরত শাহজালাল উচ্চ বিদ্যালয়
+user_id=7319 username=রবিন8223 name=রবিন গাজী  | role=student | designation=None | school_id=51 | assigned_subject=None | school=হামানকদ্দি পল্লীমঙ্গল উচ্চ বিদ্যালয়
+user_id=12916 username=p_11_p974e3d33d8_mother name=পারবিন বেগম | role=parent | designation=None | school_id=11 | assigned_subject=None | school=শ্রীরামপুর উচ্চ বিদ্যালয়
+user_id=10280 username=রবিন8482 name=রবিন মিজি  | role=student | designation=None | school_id=62 | assigned_subject=None | school=দ্বারকানাথ (ডি.এন.) হাই স্কুল
+user_id=10549 username=রবিন8588 name=রবিন মিজি | role=student | designation=None | school_id=62 | assigned_subject=None | school=দ্বারকানাথ (ডি.এন.) হাই স্কুল
+user_id=2466 username=student735 name=মোঃ রবিন হোসেন  | role=student | designation=None | school_id=16 | assigned_subject=None | school=ভাটরা উচ্চ বিদ্যালয়
+user_id=98192 username=rabinkumar19532 name=রবিন কুমার  | role=teacher | designation=সহকারী শিক্ষক | school_id=57 | assigned_subject=375 | school=বালিয়া আদর্শ উচ্চ বিদ্যালয়
+
+=== Assignments for those users ===
+--- user 6418 রবিন ---
+--- user 92550 p_63_p3c4b1d0d_father ---
+--- user 93073 p_63_p974e3d33_mother ---
+--- user 7319 রবিন8223 ---
+--- user 12916 p_11_p974e3d33d8_mother ---
+--- user 10280 রবিন8482 ---
+--- user 10549 রবিন8588 ---
+--- user 2466 student735 ---
+--- user 98192 rabinkumar19532 ---
+  assignment id=2630 subject='গণিত' subject_id=375 classroom='অষ্টম শ্রেণি' section=None
+  assignment id=2627 subject='ইংরেজি প্রথম পত্র' subject_id=1306 classroom='অষ্টম শ্রেণি' section=None
+  assignment id=2631 subject='গণিত' subject_id=375 classroom='নবম শ্রেণি' section=None
+  assignment id=2628 subject='ইংরেজি প্রথম পত্র' subject_id=1306 classroom='নবম শ্রেণি' section=None
+  assignment id=2632 subject='গণিত' subject_id=375 classroom='দশম শ্রেণি' section=None
+  assignment id=2629 subject='গণিত' subject_id=375 classroom='সপ্তম শ্রেণী' section=None
+  assignment id=2626 subject='ইংরেজি প্রথম পত্র' subject_id=1306 classroom='সপ্তম শ্রেণী' section=None

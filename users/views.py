@@ -29,10 +29,13 @@ from .serializers import (
 from .sms_service import send_sms, send_bulk_sms, send_bulk_sms_async, SMSTemplates
 from django.core.files.storage import default_storage
 from django.conf import settings
+from django.core.cache import cache
+from rest_framework_simplejwt.tokens import RefreshToken
 import os
 import time
 import requests
 import re
+import random
 import unicodedata
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .assistant_logic import AssistantLogic
@@ -530,6 +533,138 @@ class ExportSchoolCredentialsView(APIView):
     permission_classes = [IsSchoolMember]
     def get(self, request): return Response({"message": "Export started"})
 
+class GenerateSupportPinView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        try:
+            user = request.user
+            pin = str(random.randint(100000, 999999))
+            cache_key = f"support_pin_{pin}"
+            school_id = get_user_school_id(user, request)
+            cache_data = {
+                "user_id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "full_name": getattr(getattr(user, 'profile', None), 'full_name', '') or user.username,
+                "school_id": school_id,
+            }
+            cache.set(cache_key, cache_data, timeout=900)
+
+            return Response({
+                "success": True,
+                "support_pin": pin,
+                "expires_in_seconds": 900,
+                "expires_in_minutes": 15,
+                "message": f"আপনার সাপোর্ট পিন হলো {pin}। সমস্যা সমাধানের জন্য সাপোর্ট টিমের কাছে এই পিনটি শেয়ার করুন।"
+            })
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class VerifySupportPinView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        try:
+            if not (request.user.is_superuser or request.user.is_staff or is_global_admin(request.user)):
+                return Response({"error": "অনুমতি নেই।"}, status=status.HTTP_403_FORBIDDEN)
+
+            support_pin = request.data.get("support_pin")
+            if not support_pin:
+                return Response({"error": "Support PIN আবশ্যক।"}, status=status.HTTP_400_BAD_REQUEST)
+
+            cache_key = f"support_pin_{str(support_pin).strip()}"
+            cache_data = cache.get(cache_key)
+
+            if not cache_data:
+                return Response({"valid": False, "error": "মেয়াদোত্তীর্ণ বা ভুল পিন।"}, status=status.HTTP_404_NOT_FOUND)
+
+            target_user_id = cache_data.get("user_id") if isinstance(cache_data, dict) else cache_data
+            target_user = User.objects.filter(id=target_user_id).first()
+
+            if not target_user:
+                return Response({"valid": False, "error": "ইউজার পাওয়া যায়নি।"}, status=status.HTTP_404_NOT_FOUND)
+
+            profile = getattr(target_user, 'profile', None)
+            return Response({
+                "valid": True,
+                "user_id": target_user.id,
+                "username": target_user.username,
+                "full_name": getattr(profile, 'full_name', '') if profile else '',
+                "role": getattr(profile, 'role', '') if profile else '',
+                "school_name": profile.school.name if (profile and profile.school) else '',
+            })
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class ImpersonateUserView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        try:
+            if not (request.user.is_superuser or request.user.is_staff or is_global_admin(request.user)):
+                return Response({"error": "শুধুমাত্র অ্যাডমিন ইম্পারসোনেশন বা রিমোট সাপোর্ট ফিচার ব্যবহার করতে পারবেন।"}, status=status.HTTP_403_FORBIDDEN)
+
+            target_user_id = request.data.get("user_id")
+            target_username = request.data.get("username")
+            support_pin = request.data.get("support_pin")
+
+            target_user = None
+
+            if support_pin:
+                cache_key = f"support_pin_{str(support_pin).strip()}"
+                cache_data = cache.get(cache_key)
+                if not cache_data:
+                    return Response({"error": "মেয়াদোত্তীর্ণ বা ভুল সাপোর্ট পিন। নতুন পিন জেনারেট করে চেষ্টা করুন।"}, status=status.HTTP_400_BAD_REQUEST)
+
+                target_user_id = cache_data.get("user_id") if isinstance(cache_data, dict) else cache_data
+                cache.delete(cache_key)
+
+            if target_user_id:
+                target_user = User.objects.filter(id=target_user_id).first()
+            elif target_username:
+                target_user = User.objects.filter(username__iexact=target_username).first()
+
+            if not target_user:
+                return Response({"error": "নির্দিষ্ট ইউজারকে পাওয়া যায়নি।"}, status=status.HTTP_404_NOT_FOUND)
+
+            refresh = RefreshToken.for_user(target_user)
+            refresh['is_impersonated'] = True
+            refresh['impersonator_id'] = request.user.id
+            refresh['impersonator_username'] = request.user.username
+
+            from .utils import log_activity
+            school_id = get_user_school_id(target_user, request)
+            log_activity(
+                user=request.user,
+                school=school_id,
+                action_type="SUPPORT_IMPERSONATION",
+                details={
+                    "impersonated_user_id": target_user.id,
+                    "impersonated_username": target_user.username,
+                    "by_admin": request.user.username,
+                    "method": "pin" if support_pin else "admin_direct"
+                }
+            )
+
+            profile, _ = Profile.objects.get_or_create(user=target_user)
+
+            return Response({
+                "success": True,
+                "message": f"আপনি সফলভাবে {target_user.username} এর একাউন্টে রিমোট প্রবেশ করেছেন।",
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "is_impersonated": True,
+                "impersonator_username": request.user.username,
+                "school_id": school_id,
+                "user": UserSerializer(target_user, context={'request': request}).data,
+                "profile": ProfileSerializer(profile, context={'request': request}).data,
+            })
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 class SupportCallCreateView(generics.CreateAPIView): pass
 class SupportCallMyActiveView(generics.ListAPIView): pass
 class SupportCallQueueView(generics.ListAPIView): pass
@@ -653,4 +788,86 @@ class PayrollRecordViewSet(viewsets.ModelViewSet):
             "message": "Salary marked as paid",
             "record": PayrollRecordSerializer(record).data
         })
+
+
+class RemoveBackgroundAPIView(APIView):
+    permission_classes = [permissions.AllowAny]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        photo = request.FILES.get('photo')
+        if not photo:
+            return Response({'error': 'No photo provided'}, status=400)
+
+        try:
+            from PIL import Image, ImageOps
+            from io import BytesIO
+            from django.http import HttpResponse
+            from .image_utils import get_rembg_session
+            from rembg import remove
+
+            session = get_rembg_session()
+            img = Image.open(photo)
+            img_oriented = ImageOps.exif_transpose(img)
+            img_rgba = img_oriented.convert("RGBA")
+
+            # Perform AI background removal
+            if session:
+                no_bg = remove(img_rgba, session=session)
+            else:
+                no_bg = remove(img_rgba)
+
+            # Return PNG with transparent background
+            buffer = BytesIO()
+            no_bg.save(buffer, format='PNG')
+            buffer.seek(0)
+
+            return HttpResponse(buffer.getvalue(), content_type='image/png')
+        except Exception as e:
+            return Response({'error': f'Background removal failed: {str(e)}'}, status=500)
+
+
+class AddNavyBlueBackgroundAPIView(APIView):
+    permission_classes = [permissions.AllowAny]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        photo = request.FILES.get('photo')
+        if not photo:
+            return Response({'error': 'No photo provided'}, status=400)
+
+        try:
+            from PIL import Image, ImageOps
+            from io import BytesIO
+            from django.http import HttpResponse
+            from .image_utils import NAVY_BLUE_RGB
+
+            img = Image.open(photo)
+            img_oriented = ImageOps.exif_transpose(img)
+
+            # Check if transparent PNG cutout or standard image
+            if img_oriented.mode in ("RGBA", "LA") or (img_oriented.mode == "P" and "transparency" in img_oriented.info):
+                img_rgba = img_oriented.convert("RGBA")
+                w, h = img_rgba.size
+                bg = Image.new("RGB", (w, h), NAVY_BLUE_RGB)
+                r, g, b, alpha = img_rgba.split()
+                subject_rgb = Image.merge("RGB", (r, g, b))
+                bg.paste(subject_rgb, (0, 0), mask=alpha)
+            else:
+                w, h = img_oriented.size
+                bg = Image.new("RGB", (w, h), NAVY_BLUE_RGB)
+                bg.paste(img_oriented.convert("RGB"), (0, 0))
+
+            # Resize to max 400x400
+            bg.thumbnail((400, 400), Image.Resampling.LANCZOS)
+
+            # Compress JPEG
+            buffer = BytesIO()
+            bg.save(buffer, format='JPEG', quality=75, optimize=True)
+            buffer.seek(0)
+
+            return HttpResponse(buffer.getvalue(), content_type='image/jpeg')
+        except Exception as e:
+            return Response({'error': f'Failed to add background: {str(e)}'}, status=500)
+
 

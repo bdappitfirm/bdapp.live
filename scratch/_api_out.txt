@@ -1,0 +1,7 @@
+﻿teacher rabinkumar19532 school 57
+classroom 212 -> status 200 count 2 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]
+classroom 209 -> status 200 count 2 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]
+classroom 210 -> status 200 count 2 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]
+classroom 211 -> status 200 count 2 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]
+classroom 208 -> status 200 count 2 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]
+no-school classroom 212 -> 200 [(1306, 'ইংরেজি প্রথম পত্র'), (375, 'গণিত')]

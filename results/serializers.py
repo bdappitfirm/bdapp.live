@@ -29,7 +29,8 @@ class ExaminationSerializer(serializers.ModelSerializer):
                 role = str(getattr(getattr(user, 'profile', None), 'role', '')).lower().strip()
                 designation = str(getattr(getattr(user, 'profile', None), 'designation', '') or '').lower().strip()
                 is_teacher = 'teacher' in role or role in ('teacher', 'assistant_teacher', 'staff') or 'শিক্ষক' in designation or 'teacher' in designation
-                if is_teacher:
+                assigned_only = request.query_params.get('assigned_only', '').lower() == 'true' if request else False
+                if is_teacher and assigned_only:
                     profile = getattr(user, 'profile', None)
                     from academics.models import TeacherAssignment
                     assigned_subj_ids = set(TeacherAssignment.objects.filter(teacher=user, subject__isnull=False).values_list('subject_id', flat=True))
@@ -71,4 +72,4 @@ class StudentOverallResultSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = StudentOverallResult
-        fields = ['id', 'examination', 'student', 'student_roll_number', 'total_marks_obtained', 'total_marks_possible', 'percentage', 'cgpa', 'grade', 'rank', 'is_passed', 'failed_subjects_count', 'failed_subjects_list']
+        fields = ['id', 'examination', 'student', 'student_roll_number', 'total_marks_obtained', 'total_marks_possible', 'percentage', 'cgpa', 'grade', 'rank', 'new_roll', 'is_passed', 'failed_subjects_count', 'failed_subjects_list']

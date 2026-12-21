@@ -34,7 +34,7 @@ class SchoolSerializer(serializers.ModelSerializer):
         try:
             if hasattr(obj, 'student_count_annotated'):
                 return obj.student_count_annotated
-            return obj.studentprofile_set.count()
+            return obj.students.count()
         except Exception:
             return 0
 

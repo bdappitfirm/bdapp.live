@@ -45,20 +45,13 @@ echo "[1/7] Running Django migrations (--noinput, no data loss)..."
     "$VENV_PYTHON" manage.py migrate --noinput
 }
 
-# 2) Clear STATIC_ROOT FIRST to force full refresh (avoids stale hashed JS/CSS)
-echo "[2/7] Wiping staticfiles/ for clean collectstatic ..."
-if [ -d "$BACKEND_DIR/staticfiles" ]; then
-    rm -rf "$BACKEND_DIR/staticfiles" 2>/dev/null || true
-fi
-mkdir -p "$BACKEND_DIR/staticfiles"
-
-# Extra: Wipe Django system cache to clear template caching
-echo "[2b/7] Clearing Django cache..."
+# 2) Clear Django system cache to clear template caching
+echo "[2/7] Clearing Django cache..."
 "$VENV_PYTHON" manage.py shell -c "from django.core.cache import cache; cache.clear()" 2>/dev/null || true
 
-# 3) Collect static (React frontend build files) - with --clear + --noinput
-echo "[3/7] Collecting static files (full refresh)..."
-"$VENV_PYTHON" manage.py collectstatic --clear --noinput
+# 3) Collect static (React frontend build files - incremental update)
+echo "[3/7] Collecting static files..."
+"$VENV_PYTHON" manage.py collectstatic --noinput
 
 # 4) Permissions
 echo "[4/7] Ensuring correct ownership/permissions..."

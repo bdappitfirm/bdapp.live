@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, Typography, Box, Avatar, Stack, CardActions } from '@mui/material';
+import { Card, CardContent, Typography, Box, Avatar, Stack, CardActions, Button, CircularProgress } from '@mui/material';
 import ProtectedButton from './ProtectedButton';
 import { isAuthenticated } from '../utils/auth';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ContentCutIcon from '@mui/icons-material/ContentCut';
+import ColorLensIcon from '@mui/icons-material/ColorLens';
 import api from '../utils/api';
 import { useToast } from './Toast';
 import PhotoUpload from './PhotoUpload';
@@ -17,6 +19,8 @@ export default function StudentCard({ student, onUploaded, onEdit, onDelete, onC
   const navigate = useNavigate();
   const { user } = useAuth();
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [processingBg, setProcessingBg] = useState(false);
+  const [processingNavy, setProcessingNavy] = useState(false);
 
   // Display name logic using global helper
   const displayName = student.displayName || getCleanDisplayName(
@@ -41,20 +45,77 @@ export default function StudentCard({ student, onUploaded, onEdit, onDelete, onC
       navigate('/login');
       return;
     }
-    if (!file) return; // removal not supported via endpoint
+    if (!file) return;
     const formData = new FormData();
     formData.append('photo', file);
     try {
       await api.post(`/api/academics/students/${student.id}/upload_photo/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      toast.success('Photo uploaded');
-      // bump version to bust browser cache immediately
+      toast.success('Photo updated');
       setPhotoVersion((v) => v + 1);
       onUploaded && onUploaded();
     } catch (err) {
       console.error(err);
       toast.error('Failed to upload photo');
+    }
+  };
+
+  const handleDirectRemoveBG = async (e) => {
+    if (e) e.stopPropagation();
+    if (!cacheBustedPhoto) {
+      toast.warning('কোনো ছবি পাওয়া যায়নি');
+      return;
+    }
+    setProcessingBg(true);
+    try {
+      const imgRes = await fetch(cacheBustedPhoto);
+      const imgBlob = await imgRes.blob();
+      const fd = new FormData();
+      fd.append('photo', imgBlob, 'original.jpg');
+
+      const res = await api.post('/api/users/process-photo/remove-bg/', fd, {
+        responseType: 'blob'
+      });
+      const cutoutBlob = new Blob([res.data], { type: 'image/png' });
+      const cutoutFile = new File([cutoutBlob], 'cutout.png', { type: 'image/png' });
+
+      await handlePhotoChange(cutoutFile);
+      toast.success('ব্যাকগ্রাউন্ড রিমুভ করা হয়েছে!');
+    } catch (err) {
+      console.error(err);
+      toast.error('ব্যাকগ্রাউন্ড রিমুভ করতে সমস্যা হয়েছে');
+    } finally {
+      setProcessingBg(false);
+    }
+  };
+
+  const handleDirectAddNavyBG = async (e) => {
+    if (e) e.stopPropagation();
+    if (!cacheBustedPhoto) {
+      toast.warning('কোনো ছবি পাওয়া যায়নি');
+      return;
+    }
+    setProcessingNavy(true);
+    try {
+      const imgRes = await fetch(cacheBustedPhoto);
+      const imgBlob = await imgRes.blob();
+      const fd = new FormData();
+      fd.append('photo', imgBlob, 'photo.jpg');
+
+      const res = await api.post('/api/users/process-photo/add-bg/', fd, {
+        responseType: 'blob'
+      });
+      const navyBlob = new Blob([res.data], { type: 'image/jpeg' });
+      const navyFile = new File([navyBlob], 'navy_profile.jpg', { type: 'image/jpeg' });
+
+      await handlePhotoChange(navyFile);
+      toast.success('নেভি ব্লু ব্যাকগ্রাউন্ড যুক্ত করা হয়েছে!');
+    } catch (err) {
+      console.error(err);
+      toast.error('নেভি ব্লু ব্যাকগ্রাউন্ড যুক্ত করতে সমস্যা হয়েছে');
+    } finally {
+      setProcessingNavy(false);
     }
   };
 
@@ -72,10 +133,36 @@ export default function StudentCard({ student, onUploaded, onEdit, onDelete, onC
       onClick={() => onClick && onClick(student)}
     >
       <CardContent>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'space-between' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            {/* Editable photo with camera + device options */}
-            <PhotoUpload currentPhoto={cacheBustedPhoto} onPhotoChange={handlePhotoChange} userName={displayName || 'User'} />
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+            {/* Editable photo + Direct Card Buttons */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <PhotoUpload currentPhoto={cacheBustedPhoto} onPhotoChange={handlePhotoChange} userName={displayName || 'User'} />
+              <Stack direction="column" spacing={0.5} sx={{ mt: 1, width: '100%' }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  startIcon={processingBg ? <CircularProgress size={12} /> : <ContentCutIcon sx={{ fontSize: 12 }} />}
+                  disabled={processingBg || processingNavy}
+                  onClick={handleDirectRemoveBG}
+                  sx={{ fontSize: '0.68rem', py: 0.2, px: 0.5, whiteSpace: 'nowrap' }}
+                >
+                  রিমুভ ব্যাকগ্রাউন্ড
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  startIcon={processingNavy ? <CircularProgress size={12} color="inherit" /> : <ColorLensIcon sx={{ fontSize: 12 }} />}
+                  disabled={processingBg || processingNavy}
+                  onClick={handleDirectAddNavyBG}
+                  sx={{ fontSize: '0.68rem', py: 0.2, px: 0.5, whiteSpace: 'nowrap', bgcolor: '#002060', '&:hover': { bgcolor: '#001540' } }}
+                >
+                  এড নেভি ব্লু
+                </Button>
+              </Stack>
+            </Box>
+
             {/* Always-visible small avatar next to name */}
             <Box>
               <Stack direction="row" spacing={1} alignItems="center">

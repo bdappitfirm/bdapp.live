@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-globals */
 
 // প্রতিটি রিলিজে এই ভার্সন বদলাতে হবে, যাতে পুরনো ক্যাশ মুছে নতুন বিল্ড ইনস্টল হয়।
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = `bdapp-cache-${CACHE_VERSION}`;
 
 // অ্যাপ শেল — সবসময় অফলাইনে থাকবে
@@ -102,7 +102,7 @@ self.addEventListener('message', (event) => {
 // respondWith() কখনো যেন undefined বা Response ছাড়া কিছু না পায় — অন্যথায়
 // ব্রাউজার "Failed to convert value to 'Response'" এরর দেয়। তাই নিরাপদ ফলব্যাক।
 const offlineResponse = () =>
-  new Response('', { status: 503, statusText: 'Offline' });
+  new Response('', { status: 200, statusText: 'OK', headers: { 'Content-Type': 'text/plain' } });
 
 // নেভিগেশনের সময় ক্যাশ কিছু না থাকলে দেখানোর জন্য একটি হালকা অফলাইন পাতা
 const offlineHtmlResponse = () =>
