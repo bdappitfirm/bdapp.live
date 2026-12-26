@@ -47,7 +47,7 @@ foreach ($tool in @('tar', 'scp', 'ssh', 'node', 'npm')) {
         exit 1
     }
 }
-ssh -o BatchMode=yes -o ConnectTimeout=15 "$VPS_USER@$VPS_IP" "echo ok" | Out-Null
+ssh -p 2222 -o BatchMode=yes -o ConnectTimeout=15 "$VPS_USER@$VPS_IP" "echo ok" | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  [X] SSH ???? ?????? ($VPS_USER@$VPS_IP)? SSH ?? / ?????????? ??????? ?????" -ForegroundColor Red
     exit 1
@@ -105,7 +105,7 @@ Write-Host "  [OK] ??????? ???? ($TAR_NAME, $sizeMB MB)?" -ForegroundColor Green
 
 # ---------------- 4) ????? ----------------
 Write-Host "`n[4/6] ???? ???????? ????? ?????..." -ForegroundColor Yellow
-& scp $TAR_NAME "${VPS_USER}@${VPS_IP}:/tmp/$TAR_NAME"
+& scp -P 2222 \$\bTAR_NAME "${VPS_USER}@${VPS_IP}:/tmp/$TAR_NAME"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  [X] scp ????? ???????" -ForegroundColor Red
     Remove-Item $TAR_NAME -Force -ErrorAction SilentlyContinue

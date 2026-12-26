@@ -28,11 +28,20 @@ After=network.target
 User=www-data
 Group=www-data
 WorkingDirectory=/var/www/bdapp
+# gthread: প্রতি worker-এ একাধিক request সমান্তরালে চলে (sync worker-এ একসাথে মাত্র ১টা)।
+# ৮ vCPU / ৮GB RAM ধরে ৫ worker × ৪ thread = ২০ concurrent request; DB ও লম্বা রিপোর্ট
+# request আর worker ব্লক করে রাখে না। --max-requests দিয়ে worker সময়ে-অসময়ে recycle হয়।
 ExecStart=/var/www/bdapp/.venv/bin/gunicorn \
           --access-logfile /var/log/gunicorn-access.log \
           --error-logfile /var/log/gunicorn-error.log \
-          --workers 4 \
+          --worker-class gthread \
+          --workers 5 \
+          --threads 4 \
+          --keep-alive 15 \
           --timeout 120 \
+          --graceful-timeout 30 \
+          --max-requests 1000 \
+          --max-requests-jitter 200 \
           --bind unix:/run/gunicorn.sock \
           backend.wsgi:application
 

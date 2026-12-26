@@ -2,6 +2,21 @@
 from decimal import Decimal
 import re
 
+# স্কুলে একই অঙ্কন বিষয়টি 'অংকন', 'অঙ্কন', 'চিত্রাংকন' বা 'চিত্রাঙ্কন' — বিভিন্ন বানানে
+# সংরক্ষিত থাকতে পারে। PRIMARY-এর পূর্ণমান (লিখিত ৫০) ও প্রদর্শনের কলাম নির্ধারণে এই
+# সব বানান একই বিষয় হিসেবে ধরতে হবে; নইলে 'চিত্রাঙ্কন'-এর মতো বৈধ নাম ১০০ নম্বরের
+# সাধারণ বিষয় ধরা হয় এবং গ্রেড/পাসের ফল ভুল আসে।
+_DRAWING_SUBJECT_RE = re.compile(
+    r'drawing|আঁকা|অংকন|অঙ্কন|চিত্রাংকন|চিত্রাঙ্কন|চিত্রাংকণ|চিত্রাঙ্কণ',
+    re.IGNORECASE,
+)
+
+
+def is_drawing_subject_name(name):
+    """Return True for any of the common Bangla/English spellings of Drawing."""
+    return bool(_DRAWING_SUBJECT_RE.search(str(name or '')))
+
+
 def _round_half_up(x):
     """Rounds a number to the nearest integer, with .5 rounding up."""
     if x is None:
@@ -341,7 +356,7 @@ def _get_standard_default_maxima(group, subject_name, student_group=None, target
         return None
     if group == 'primary':
         s_low = (subject_name or '').lower()
-        if any(w in s_low for w in ['অংকন', 'drawing', 'চিত্রাংকন']):
+        if is_drawing_subject_name(s_low):
             return {'written': 50, 'mcq': 30, 'practical': 0}
         return {'written': 100, 'mcq': 30, 'practical': 0}
 

@@ -9,8 +9,13 @@
 // getSubjectMaxima() helpers describe classes 6-8 (English there has mcq 0 and drawing is not
 // special-cased), so using them for primary under-scored subjects and produced wrong CGPA/merit.
 
-export const primaryWrittenMax = (name) =>
-  (/অংকন|drawing|চিত্রাংকন/i.test(String(name || '')) ? 50 : 100);
+// একই বিষয়ের প্রচলিত বানানগুলো (অংকন / অঙ্কন / চিত্রাংকন / চিত্রাঙ্কন) এবং ইংরেজি
+// Drawing — সবই একই ৫০ নম্বরের অঙ্কন বিষয়। আগে শুধু 'চিত্রাংকন' মিলত, তাই ডেটাবেজে
+// সংরক্ষিত 'চিত্রাঙ্কন' নামটি ১০০ নম্বরের বিষয় হিসেবে গণনা হতো।
+export const isDrawingSubject = (name) =>
+  /drawing|আঁকা|অংকন|অঙ্কন|চিত্রাংকন|চিত্রাঙ্কন|চিত্রাংকণ|চিত্রাঙ্কণ/i.test(String(name || ''));
+
+export const primaryWrittenMax = (name) => (isDrawingSubject(name) ? 50 : 100);
 
 export const primarySpecForSubject = (name) => ({ cq: primaryWrittenMax(name), mcq: 30, pr: 0 });
 

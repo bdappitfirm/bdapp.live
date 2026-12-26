@@ -60,7 +60,39 @@ def calculate_student_overall_result(examination, student):
             student_group = 'commerce'
         elif 'art' in sec_name or 'hum' in sec_name or 'মানবিক' in sec_name:
             student_group = 'arts'
-    is_910 = _class_group(getattr(examination.classroom, "name", None)) == 'nine_ten'
+    _class_group_name = _class_group(getattr(examination.classroom, "name", None))
+    is_910 = _class_group_name == 'nine_ten'
+    # প্রাথমিক (শিশু–পঞ্চম) শ্রেণিতে আরবি/সংস্কৃত/পালি/সংস্কৃতি সাধারণ (main) বিষয় হিসেবে পড়ানো হয় —
+    # তাই এগুলোকে optional/4th বিষয় ধরা যাবে না; পূর্ণ নম্বর সর্বমোটে যোগ হবে। (Class Results / Merit
+    # List / Result Card সব জায়গায় একই মোট দিতে হবে।)
+    is_primary = _class_group_name == 'primary'
+
+    # Some Class 9-10 students have no saved group and their section name is
+    # generic (ক/খ). Treating an empty group as "no filtering" made the overall
+    # calculation count OTHER groups' absent subjects as failed (e.g. a
+    # Humanities pupil with passes in all nine subjects was shown F because
+    # Physics/Chemistry/Biology were absent). Infer the group from the elective
+    # subjects in which this pupil actually has marks, exactly like the result
+    # pages already do.
+    if is_910 and not student_group:
+        def _has_marks(r):
+            return any(float(v or 0) > 0 for v in (
+                r.written_marks, r.mcq_marks, r.practical_marks, r.total_obtained,
+            ))
+
+        def _count_subjects(pattern):
+            return sum(1 for r in all_results
+                       if _has_marks(r) and re.search(pattern, str(r.subject.name or ''), re.I))
+
+        _sci = _count_subjects(r'physics|chemistry|biology|পদার্থ|রসায়ন|রসায়ন|জীব')
+        _com = _count_subjects(r'accounting|finance|entrepreneurship|business|হিসাব|ফিন্যান্স|ব্যবসায়|ব্যবসায়')
+        _hum = _count_subjects(r'history|geography|civics|economics|ইতিহাস|ভূগোল|পৌরনীতি|অর্থনীতি')
+        if _sci > 0 and _sci >= _com and _sci >= _hum:
+            student_group = 'science'
+        elif _com > 0 and _com >= _hum:
+            student_group = 'commerce'
+        elif _hum > 0:
+            student_group = 'arts'
 
     # Helpers for combined slash-separated subject names (e.g. Physics/Geography/Accounting)
     SCI_KW = ['physics', 'chemistry', 'biology', 'higher math', 'পদার্থ', 'রসায়ন', 'জীব', 'উচ্চতর', 'bgs', 'bangladesh', 'বাংলাদেশ']
@@ -216,7 +248,9 @@ def calculate_student_overall_result(examination, student):
                 is_optional = True
             elif '(optional)' in subject_name or '(ঐচ্ছিক)' in subject_name:
                 is_optional = True
-        elif any(k in subject_name for k in ALT_SUBJECT_KEYWORDS):
+        elif not is_primary and any(k in subject_name for k in ALT_SUBJECT_KEYWORDS):
+            # প্রাথমিক শ্রেণিতে আরবি/সংস্কৃত/পালি/সংস্কৃতি সাধারণ বিষয় — optional নয়। অন্য শ্রেণিতে
+            # শিক্ষার্থীর explicit optional বিষয় না থাকলে এগুলো optional/4th হিসেবেই বিবেচিত হবে।
             is_optional = True
 
         if is_optional:
@@ -315,7 +349,6 @@ def calculate_student_overall_result(examination, student):
     sum_gpa = 0
     grouped_subjects = {}
     grouped_papers = {}
-    grouped_subjects_is_mandatory = {}
 
     for r in results_to_calculate:
         name = r.subject.name
@@ -344,7 +377,6 @@ def calculate_student_overall_result(examination, student):
 
         if group_key not in grouped_subjects:
             grouped_subjects[group_key] = []
-            grouped_subjects_is_mandatory[group_key] = is_mandatory_subject(name)
         grouped_subjects[group_key].append(float(r.gpa))
 
     # Evaluate combined pass status for grouped 2-paper subjects (Bangla / English)
@@ -392,43 +424,17 @@ def calculate_student_overall_result(examination, student):
     total_gp = 0
     subject_count = len(grouped_subjects)
 
-    has_fail = False
-
     for gk, gpas in grouped_subjects.items():
-        avg_subject_gp = sum(gpas) / len(gpas)
-        is_mandatory_group = (gk in ('bangla', 'english')) or grouped_subjects_is_mandatory.get(gk, False)
-        if gk in grouped_pass_status:
-            if not grouped_pass_status[gk] and is_mandatory_group:
-                has_fail = True
-        elif avg_subject_gp < 1.0 and is_mandatory_group:
-            has_fail = True
-        total_gp += avg_subject_gp
+        total_gp += sum(gpas) / len(gpas)
 
     bonus_points = 0
     if optional_result:
         bonus_points = max(0, float(optional_result.gpa) - 2)
 
-    cgpa = (total_gp + bonus_points) / subject_count if (subject_count > 0 and not has_fail) else 0
-    cgpa = min(5.0, cgpa) # Cap at 5.0
-    
-    # Update is_passed based on potential failure in grouped average GPA
-    is_passed = not has_fail
-
-    # Determine overall grade based on CGPA
-    if cgpa >= 5.0:
-        grade = 'A+'
-    elif cgpa >= 4.0:
-        grade = 'A'
-    elif cgpa >= 3.5:
-        grade = 'A-'
-    elif cgpa >= 3.0:
-        grade = 'B'
-    elif cgpa >= 2.0:
-        grade = 'C'
-    elif cgpa >= 1.0:
-        grade = 'D'
-    else:
-        grade = 'F'
+    # CGPA ও চূড়ান্ত গ্রেড এখন নিচে — failed_subjects_count / is_passed_overall নির্ধারণের পরেই —
+    # একবার হিসাব হয়। আগে এখানে grouped GPA-ভিত্তিক আলাদা has_fail check ছিল যা পাশ/ফেলের ছাড়
+    # (waiver) নিয়ম মানত না (ধর্ম AB কিন্তু আরবি পাশ → শিক্ষার্থী পাশ, তবুও cgpa 0 / grade 'F' আসত)।
+    # একই সূত্র মেধা তালিকা ও ক্লাস রেজাল্টে ব্যবহৃত হয়, তাই সবার সঙ্গে সামঞ্জস্য থাকে।
 
     # Calculate failed subjects count for ranking
     failed_subjects_count = 0
@@ -524,6 +530,27 @@ def calculate_student_overall_result(examination, student):
         if not has_any_alt_pass:
             is_passed_overall = False
 
+    # CGPA ও চূড়ান্ত গ্রেড — পাশ/ফেলের অভিন্ন সূত্রের ভিত্তিতে (উপরে)। পাশ না হলে CGPA 0 / গ্রেড 'F'।
+    # পাশ করা শিক্ষার্থীর ক্ষেত্রে CGPA কখনো ১.০-এর নিচে নামে না (সর্বনিম্ন গ্রেড 'D'), কারণ কিছু বিষয়ের
+    # ০ GPA (যেমন ছাড় পাওয়া ধর্ম) গড়কে নামিয়ে দিলেও শিক্ষার্থী ফেল নয়।
+    cgpa = min(5.0, (total_gp + bonus_points) / subject_count) if (subject_count > 0 and is_passed_overall) else 0
+    if is_passed_overall and cgpa < 1.0:
+        cgpa = 1.0
+    if cgpa >= 5.0:
+        grade = 'A+'
+    elif cgpa >= 4.0:
+        grade = 'A'
+    elif cgpa >= 3.5:
+        grade = 'A-'
+    elif cgpa >= 3.0:
+        grade = 'B'
+    elif cgpa >= 2.0:
+        grade = 'C'
+    elif cgpa >= 1.0:
+        grade = 'D'
+    else:
+        grade = 'F'
+
     # RE-SYNC literal_total_obtained to include ALL subjects (Main + Optional + CA)
     # Use results_to_process which contains ALL valid subjects before optional/excluded filtering
     # BUT the 4th (optional) subject must not be added in full: only the marks above 40%
@@ -584,14 +611,17 @@ def calculate_ranks(examination):
     Calculate and assign ranks to all students in an examination, grouped by section.
     Ranks are based on:
     1. Fewer Fails (Mandatory subjects)
-    2. Higher CGPA
-    3. Higher Total Marks Obtained
+    2. Higher Total Marks Obtained
+    3. Higher CGPA
     4. Lower Roll Number
 
-    Additionally computes 'new_roll': within each section the students are split into
+    Additionally computes 'new_roll': within each logical section the students are split into
     separate lists by their number of failed subjects (all passed, 1 fail, 2 fails, ...)
     and inside each list ordered purely by Total Marks Obtained (highest first, NOT by
     CGPA), tie-broken by roll number, each list numbered 1..N on its own.
+
+    Sections whose names share the same base (e.g. 'গ' and 'গ (ছাত্র)') are treated as one
+    logical section, so both halves share a single continuous rank/new_roll series.
     """
     from academics.models import Section
     import re
@@ -603,6 +633,10 @@ def calculate_ranks(examination):
         except:
             return 999999
 
+    def base_section_name(name):
+        # 'গ (ছাত্র)' -> 'গ'; a parenthetical qualifier (gender etc.) must not split a section.
+        return re.sub(r'\s*[\(\（][^\)\）]*[\)\）]\s*', '', str(name or '')).strip().lower()
+
     def assign_new_rolls(overall_results):
         # নতুন রোল: একই শাখায় ইউনিক ১..N (দুইজন কখনও একই নতুন রোল পাবে না)। ক্রম: আগে সব
         # সাবজেক্টে পাশ, তারপর ১ ফেল, ২ ফেল ... ; প্রতিটি ধাপে সর্বোচ্চ মোট নম্বর আগে, মোট নম্বর
@@ -612,73 +646,54 @@ def calculate_ranks(examination):
             -float(x.total_marks_obtained or 0),
             -float(x.cgpa or 0),
             get_roll_num(x.student.roll_number),
+            str(getattr(x.student.section, 'name', '') or ''),
+            x.student_id,
         ))
         for i, result in enumerate(ordered, start=1):
             if result.new_roll != i:
                 result.new_roll = i
                 StudentOverallResult.objects.filter(pk=result.pk).update(new_roll=i)
 
-    # Get all sections associated with this examination's class
-    sections = list(Section.objects.filter(classroom=examination.classroom))
-    
-    if sections:
-        for section in sections:
-            # Get all overall results for this section
-            overall_results = list(StudentOverallResult.objects.filter(
-                examination=examination,
-                student__section=section
-            ))
-
-            # Sort in Python to handle complex logic and roll number parsing
-            overall_results.sort(key=lambda x: (
-                x.failed_subjects_count,
-                -float(x.cgpa),
-                -float(x.total_marks_obtained),
-                get_roll_num(x.student.roll_number)
-            ))
-
-            # Assign ranks within section with tie-breaking
-            last_rank = 0
-            last_values = None
-            for i, result in enumerate(overall_results, start=1):
-                current_values = (
-                    result.failed_subjects_count,
-                    float(result.cgpa),
-                    float(result.total_marks_obtained)
-                )
-
-                if current_values != last_values:
-                    last_rank = i
-                    last_values = current_values
-
-                if result.rank != last_rank:
-                    result.rank = last_rank
-                    StudentOverallResult.objects.filter(pk=result.pk).update(rank=last_rank)
-
-            assign_new_rolls(overall_results)
-    else:
-        # Fallback to class-wide if no sections
-        overall_results = list(StudentOverallResult.objects.filter(
-            examination=examination
-        ))
+    def assign_ranks_and_rolls(overall_results):
+        # Sort in Python to handle complex logic and roll number parsing.
+        # মেধাক্রম: কম ফেল -> বেশি GPA/CGPA -> বেশি মোট নম্বর -> ছোট রোল।
+        # মেধাক্রম সর্বদা GPA-ভিত্তিক; মোট নম্বর শুধু সমান GPA-এর ক্ষেত্রে
+        # breaker। Class Results, Merit List ও Result Card একই ক্রম দেখায়।
         overall_results.sort(key=lambda x: (
             x.failed_subjects_count,
             -float(x.cgpa),
             -float(x.total_marks_obtained),
-            get_roll_num(x.student.roll_number)
+            get_roll_num(x.student.roll_number),
+            str(getattr(x.student.section, 'name', '') or ''),
+            x.student_id,
         ))
-        last_rank = 0
-        last_values = None
+
+        # One student = one unique merit position. GPA/total ties are broken by
+        # roll/section, never by giving two students the same rank.
         for i, result in enumerate(overall_results, start=1):
-            current_values = (result.failed_subjects_count, float(result.cgpa), float(result.total_marks_obtained))
-            if current_values != last_values:
-                last_rank = i
-                last_values = current_values
-            if result.rank != last_rank:
-                result.rank = last_rank
-                StudentOverallResult.objects.filter(pk=result.pk).update(rank=last_rank)
+            if result.rank != i:
+                result.rank = i
+                StudentOverallResult.objects.filter(pk=result.pk).update(rank=i)
 
         assign_new_rolls(overall_results)
+
+    # Get all sections associated with this examination's class
+    sections = list(Section.objects.filter(classroom=examination.classroom))
+    all_results = list(StudentOverallResult.objects.filter(examination=examination).select_related('student', 'student__section'))
+
+    if sections:
+        # একই base-name-এর শাখাগুলো (যেমন 'গ' + 'গ (ছাত্র)') একসাথে একটি logical section।
+        groups = {}
+        for result in all_results:
+            section_name = result.student.section.name if result.student.section else 'default'
+            key = base_section_name(section_name)
+            groups.setdefault(key, []).append(result)
+
+        for group in groups.values():
+            assign_ranks_and_rolls(group)
+    else:
+        # Fallback to class-wide if no sections
+        assign_ranks_and_rolls(all_results)
 
 
 @receiver(post_save, sender=Examination)

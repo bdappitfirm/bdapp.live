@@ -5,6 +5,7 @@ import './ResultCard.css';
 import ImageWithFallback from './ImageWithFallback';
 import fallbackLogo from './fallback_logo.png';
 import { getMediaUrl } from '../utils/media';
+import { primaryWrittenMax } from '../utils/primaryMaxima';
 
 const toBn = (v) => {
   if (v === null || v === undefined) return '';
@@ -145,6 +146,12 @@ const SUB_MAP = {
   'শারীরিক শিক্ষা ও স্বাস্থ্য': 'Physical Education',
   'শারীরিক শিক্ষা': 'Physical Education',
   'চারু ও কারুকলা': 'Arts & Crafts',
+  'চিত্রাঙ্কন': 'Drawing',
+  'চিত্রাংকন': 'Drawing',
+  'চিত্রাঙ্কণ': 'Drawing',
+  'চিত্রাংকণ': 'Drawing',
+  'অংকন': 'Drawing',
+  'অঙ্কন': 'Drawing',
   'কর্ম ও জীবনমুখী শিক্ষা': 'Work & Life Education',
   'বাংলা-১ম পত্র': 'Bangla 1st Paper',
   'বাংলা-২য় পত্র': 'Bangla 2nd Paper',
@@ -329,7 +336,9 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs
   };
 
   const lowerStr = String(name || '').toLowerCase();
-  const groupCategory = isClassNineOrTen ? 'nine_ten' : 'six_to_eight';
+  const groupCategory = isClassNineOrTen
+    ? 'nine_ten'
+    : (String(group || '').toLowerCase().includes('primary') ? 'primary' : 'six_to_eight');
   
   if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lowerStr) {
     const targetKey = canonicalKey(lowerStr);
@@ -350,6 +359,13 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs
         return { cq: wVal, mcq: mVal, pr: pVal };
       }
     }
+  }
+
+  // PRIMARY board default: written 100 (50 for drawing) + tutorial 30.
+  // A school-specific primary config has already returned above and therefore
+  // takes precedence (e.g. written 100, tutorial 0).
+  if (groupCategory === 'primary') {
+    return { cq: primaryWrittenMax(name), mcq: 30, pr: 0 };
   }
 
   const effectiveName = getEffectiveSubjectForGroup(name, group);
@@ -772,12 +788,27 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
       typeof student?.classroom === 'string' ? student.classroom : ''
     ].filter(Boolean).map(s => stripInv(s).toLowerCase());
     const clsText = clsSources.join(' ');
-    const PRIMARY_REGEX = /play|shishu|nursery|প্লে|শিশু|প্রথম|১ম|\bone\b|\b[1-5]\b(?![\d0-9])|দ্বীতিয়|দ্বিতীয়|২য়|\btwo\b|তৃতীয়|৩য়|\bthree\b|চতুর্থ|৪র্থ|\bfour\b|পঞ্চম|৫ম|\bfive\b|class\s*[1-5]\b(?![\d0-9])/i;
+    const PRIMARY_REGEX = /play|shishu|nursery|প্লে|শিশু|প্রথম|১ম|\bone\b|\b[1-5]\b|দ্বীতিয়|দ্বিতীয়|দ্বিতীয়|২য়|\btwo\b|two|তৃতীয়|তৃতীয়|৩য়|\bthree\b|three|চতুর্থ|৪র্থ|\bfour\b|four|পঞ্চম|৫ম|\bfive\b|five|class\s*[1-5]\b/i;
     if (!isClassNineOrTen && PRIMARY_REGEX.test(clsText)) {
       return 'primary';
     }
 
     const results = Array.isArray(rawResults) ? rawResults : (studentData?.results || []);
+    // Class 6-8 also uses MCQ marks (real MCQ, not a primary tutorial), so the
+    // "has MCQ + written<=100 + Bangla" heuristic below MUST NOT classify it as
+    // primary. That mistake hid MCQ/PR columns and under-counted Class 6-8 totals.
+    const SIX_TO_EIGHT_REGEX = /ষষ্ঠ|six|\b6\b|সপ্তম|seven|\b7\b|অষ্টম|eight|\b8\b/i;
+    if (SIX_TO_EIGHT_REGEX.test(clsText)) return '';
+
+    if (!isClassNineOrTen && results.length > 0) {
+      const anyMcqTutorial = results.some(r => (parseFloat(r.mcq_marks) || 0) > 0);
+      const allWrittenPrimary = results.every(r => {
+        const w = parseFloat(r.written_marks);
+        return !isFinite(w) || w <= 100;
+      });
+      const hasBangla = results.some(r => /bangla|বাংলা/.test(String(r.subject?.name || r.subject_name || '')));
+      if (anyMcqTutorial && allWrittenPrimary && hasBangla) return 'primary';
+    }
 
     const sources = [
         student?.student_group,
@@ -806,10 +837,6 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                  : resolved === 'humanities' ? 'Humanities' : '';
         }
     }
-
-    // Detect 6-8 explicitly (not primary, not 9-10, not empty) return '' only when 6-8
-    const SIX_TO_EIGHT_REGEX = /ষষ্ঠ|six|\b6\b|সপ্তম|seven|\b7\b|অষ্টম|eight|\b8\b/i;
-    if (SIX_TO_EIGHT_REGEX.test(clsText)) return '';
 
     // Fallback for Class 9-10
     if (isClassNineOrTen && results.length > 0) {
@@ -880,10 +907,20 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
           // the 6-8 distribution (e.g. Bangla cq 70) and must NOT be used for primary, otherwise a
           // written mark of 49/100 was printed as an 'A' while the database grades it 'C'.
           // The টিউটোরিয়াল (mcq_marks) is deliberately NOT part of totalPossible.
-          const primaryName = String(r.subject?.name || r.subject_name || '').toLowerCase();
-          totalPossible = /অংকন|drawing|চিত্রাংকন/.test(primaryName) ? 50 : 100;
-          obtained = w;
+           const primaryName = String(r.subject?.name || r.subject_name || '').toLowerCase();
+           // Use the school's configured written maximum; when no config is
+           // present this equals the board default (100, or 50 for drawing).
+          totalPossible = spec.cq > 0 ? spec.cq : primaryWrittenMax(primaryName);
+           obtained = w;
       } else {
+          // Ignore any value in a component whose configured maximum is zero
+          // (e.g. school 19's Class 9-10 ICT is MCQ 25 + Practical 25 only,
+          // so an old written entry must not inflate the total).
+          const activeW = spec.cq > 0 ? w : 0;
+          const activeM = spec.mcq > 0 ? m : 0;
+          const activeP = spec.pr > 0 ? p : 0;
+          const activeSum = activeW + activeM + activeP;
+          obtained = activeSum > 0 ? activeSum : (parseFloat(r.total_obtained) || 0);
           if (obtained > totalPossible) obtained = totalPossible;
       }
 
@@ -900,10 +937,32 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
       const totPass = isPrimaryGroup ? (w >= Math.round(totalPossible * 0.33 - 0.5)) : (obtained >= Math.round(totalPossible * 0.33 - 0.5));
 
       let isPassed = !isActuallyAbsent && totPass;
+      let shownGrade = isPassed ? computeGrade(percentage, isPassed) : 'F';
+      let shownGpa = isPassed ? computeGpa(percentage, isPassed).toFixed(2) : '0.00';
+      // Result.save() is authoritative for annual 70%+CA+HW grading. Local raw
+      // percentage (e.g. 15+15=30/100) would mark a subject F even though its
+      // final total (21 + 10 + 10 = 41) is a pass with GP 2.00. Show the stored
+      // grade/GPA/pass flag so Result Card, Class Results and Merit List agree.
+      if (r.is_passed !== undefined && r.grade !== undefined && r.gpa !== undefined) {
+        isPassed = Boolean(r.is_passed);
+        shownGrade = r.grade || shownGrade;
+        const serverGpa = Number(r.gpa);
+        shownGpa = Number.isFinite(serverGpa) ? serverGpa.toFixed(2) : shownGpa;
+      }
 
-      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: isPassed ? computeGrade(percentage, isPassed) : 'F', gpa: isPassed ? computeGpa(percentage, isPassed).toFixed(2) : '0.00', is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
+      // Subject TOTAL is the sum of only the components enabled by the school
+      // config (e.g. written 60 + tutorial 25 is 85 for default primary, but
+       // written-only config gives 60). Grade/GPA remain based on written marks
+       // for primary, exactly like Result.save().
+      const primaryTotal = isPrimaryGroup
+        ? ((spec.cq > 0 ? w : 0) + (spec.mcq > 0 ? m : 0) + (spec.pr > 0 ? p : 0))
+        : null;
+      const subjectTotal = isPrimaryGroup
+        ? (primaryTotal > 0 ? primaryTotal : (parseFloat(r.total_obtained) || 0))
+        : obtained;
+      return { ...r, total_obtained: subjectTotal, display_total: subjectTotal, isActuallyAbsent, total_possible: totalPossible, grade: shownGrade, gpa: shownGpa, is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
     });
-  }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup]);
+  }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup, resolvedSchool]);
 
   const displayResults = useMemo(() => {
     const resultsMap = new Map();
@@ -1259,85 +1318,33 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
 
   const primaryTotals = useMemo(() => {
     if (!isPrimary) return null;
-    let writtenSum = 0, tutorialSum = 0;
+    let writtenSum = 0;
+    let totalSum = 0;
     displayMainSubjects.forEach(r => {
       writtenSum += (parseFloat(r.written_marks) || 0);
-      tutorialSum += (parseFloat(r.mcq_marks) || 0);
+      totalSum += (parseFloat(r.total_obtained) || 0);
     });
     return {
       written: Math.round(writtenSum),
-      tutorial: Math.round(tutorialSum),
-      grandTotal: Math.round(writtenSum + tutorialSum)
+      grandTotal: Math.round(totalSum)
     };
   }, [displayMainSubjects, isPrimary]);
 
   const finalSummary = useMemo(() => {
-    // Ultra-safe primary detection (beyond inferredGroup):
-    // If the main results have tutorial-like MCQ marks (non-zero) and primary-style ceiling written (max 100), treat as primary.
-    // This avoids relying on backend overallResult.cgpa (which may be stale/old from before EXCLUDED_SUBJECTS sync).
-    const looksPrimary = (() => {
-      if (isClassNineOrTen) return false;
-      if (inferredGroup === 'primary') return true;
-      const rs = displayResults.main;
-      if (!rs || rs.length === 0) return false;
-      const anyMcqTutorial = rs.some(r => (parseFloat(r.mcq_marks) || 0) > 0);
-      const allWrittenPrimary = rs.every(r => {
-        const w = parseFloat(r.written_marks);
-        return !isFinite(w) || w <= 100;
-      });
-      const hasBangla = rs.some(r => /bangla|বাংলা/.test(String(r.subject?.name || r.subject_name || '')));
-      return anyMcqTutorial && allWrittenPrimary && hasBangla;
-    })();
-
-    if (overallResult && (overallResult.total_marks_obtained !== undefined || overallResult.totalObtained !== undefined) && !looksPrimary) {
-      const hasFailInRecalculated = displayResults.main.some(r => {
-        const isAbsent = r.isActuallyAbsent === true;
-        const tot = parseFloat(r.total_obtained) || 0;
-        const w = parseFloat(r.written_marks) || 0;
-        const m = parseFloat(r.mcq_marks) || 0;
-        const p = parseFloat(r.practical_marks) || 0;
-        const hasMarks = tot > 0 || w > 0 || m > 0 || p > 0;
-        if (isAbsent) return true;
-        if (!hasMarks) return false;
-        const g = parseFloat(r.gpa);
-        if (!Number.isFinite(g)) return false;
-        if (r.neverFail) return false; return r.is_passed === false || g <= 0;
-      });
+    // All screens (Class Results, Merit List, Result Card) must show the SAME
+    // stored overall result. Do not rebuild CGPA here for primary: that made
+    // the card disagree with the merit list after school-specific configs.
+    if (overallResult && (overallResult.total_marks_obtained !== undefined || overallResult.totalObtained !== undefined)) {
       const obt = parseFloat(overallResult.total_marks_obtained ?? overallResult.totalObtained ?? 0);
       const poss = parseFloat(overallResult.total_marks_possible ?? overallResult.totalPossible ?? (displayResults.main.length * 100));
-      let cg = String(overallResult.cgpa ?? overallResult.gpa ?? '0.00');
-      let passed = (overallResult?.failed_subjects_count === 0) || (overallResult?.failed_subjects_count === undefined && !hasFailInRecalculated && parseFloat(cg) > 0);
-
-      if (passed) {
-        let sumGpa = 0, count = 0;
-        displayResults.main.forEach(r => {
-          const gpa = parseFloat(r.gpa);
-          if (Number.isFinite(gpa) && gpa > 0) {
-            sumGpa += gpa; count++;
-          }
-        });
-        const opt = displayResults.optional[0];
-        let bonus = 0;
-        if (opt) {
-          const optGpa = parseFloat(opt.gpa);
-          bonus = Math.max(0, optGpa - 2.0);
-        }
-        const calcCgpa = (count > 0) ? Math.min(5.0, (sumGpa + bonus) / count).toFixed(2) : '0.00';
-        return {
-          obtained: Math.round(obt),
-          possible: Math.round(poss),
-          cgpa: calcCgpa,
-          isPassed: true,
-          grade: getGradeFromCgpa(calcCgpa)
-        };
-      }
-
+      const cg = Number(overallResult.cgpa ?? overallResult.gpa ?? 0) || 0;
+      const passed = overallResult.is_passed === true;
       return {
         obtained: Math.round(obt),
         possible: Math.round(poss),
-        cgpa: cg,
-        isPassed: false,
-        grade: 'F'
+        cgpa: cg.toFixed(2),
+        isPassed: passed,
+        grade: passed ? (overallResult.grade || getGradeFromCgpa(cg)) : 'F'
       };
     }
 
@@ -1885,10 +1892,13 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
+                                {!finalSummary.isPassed && (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed'}
+                                  </Typography>
+                                )}
                                 <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                  {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                    : (forceLanguage === 'bn' ? 'ফلاফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                  {`${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`}
                                 </Typography>
                               </Box>
                             </TableCell>
@@ -1924,10 +1934,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
                     <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '180px' : '125px' }}>{l.subjectName}</TableCell>
                     {isPrimary ? (
-                      <>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.written}</TableCell>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.tutorial}</TableCell>
-                      </>
+                      <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.written}</TableCell>
                     ) : (
                       <>
                         <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>CQ</TableCell>
@@ -1949,10 +1956,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                           <TableCell align="center">{idx + 1}</TableCell>
                           <TableCell sx={{ fontWeight: 'bold' }}>{sName}</TableCell>
                           {isPrimary ? (
-                            <>
-                              <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
-                              <TableCell align="center">{formatMark(r.mcq_marks)}</TableCell>
-                            </>
+                            <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
                           ) : (
                             <>
                               <TableCell align="center" sx={{ color: isFail && r.spec?.cq > 0 ? 'red' : 'inherit' }}>{r.spec?.cq > 0 ? formatMark(r.written_marks) : '--'}</TableCell>
@@ -1970,10 +1974,13 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{formatNum(finalSummary.cgpa)}</Typography>
                                 <Typography sx={{ fontWeight: 900, fontSize: '1.1rem', color: 'inherit' }}>{finalSummary.grade}</Typography>
+                                {!finalSummary.isPassed && (
+                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                    {forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed'}
+                                  </Typography>
+                                )}
                                 <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                  {finalSummary.isPassed
-                                    ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                    : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
+                                  {`${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`}
                                 </Typography>
                               </Box>
                             </TableCell>
@@ -1983,7 +1990,7 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                     })}
                     {displayMainSubjects.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={isPrimary ? 6 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
+                        <TableCell colSpan={isPrimary ? 5 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
                         <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
@@ -1995,12 +2002,11 @@ const ResultCard = memo(({ studentData, results: rawResults, overallResult, exam
                     )}
                     <TableRow>
                       <TableCell colSpan={isPrimary ? 2 : 4} align="right" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
-                        {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত + টিউটোরিয়াল):' : 'Total Obtained Marks (Written + Tutorial):') : `${l.totalObtainedMarks}:`}
+                        {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত):' : 'Total Obtained Marks (Written):') : `${l.totalObtainedMarks}:`}
                       </TableCell>
                       {isPrimary ? (
                         <>
                           <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.written)}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.tutorial)}</TableCell>
                           <TableCell colSpan={1} align="center" sx={{ fontWeight: 'bold', fontSize: '12px' }}>
                             {forceLanguage === 'bn' ? `সর্বমোট = ${formatNum(primaryTotals.grandTotal)}` : `Grand Total = ${formatNum(primaryTotals.grandTotal)}`}
                           </TableCell>

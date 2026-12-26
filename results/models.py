@@ -4,7 +4,10 @@ from schools.models import School
 from academics.models import ClassRoom, Section, Subject, StudentProfile
 from decimal import Decimal
 import re
-from .utils import _round_half_up, _class_group, get_subject_maxima, get_canonical_subject_key
+from .utils import (
+    _round_half_up, _class_group, get_subject_maxima, get_canonical_subject_key,
+    is_drawing_subject_name,
+)
 
 User = settings.AUTH_USER_MODEL
 
@@ -19,6 +22,11 @@ def normalize_db_exam_type(name, current_type=None):
         return 'pre_test'
     if re.search(r'half[-_\s]?yearly|semi|mid|অর্ধ[-_\s]?বার্ষিক', combined, re.I):
         return 'half_yearly'
+    # Terminal / periodic exam: 'প্রান্তিক' (প্রথম/দ্বিতীয় প্রান্তিক), 'টার্মিনাল' বা 'terminal'.
+    # নাম থেকে আগে নির্ধারণ করা হয় (annual নিয়মের আগে), যাতে পুরোনো ভুল type ('annual') একে
+    # ছাপিয়ে না দেয় — 'দ্বিতীয় প্রান্তিক' সারি annual হিসেবে সংরক্ষিত থাকলেও terminal হবে।
+    if re.search(r'প্রান্তিক|টার্মিনাল|terminal', n, re.I):
+        return 'terminal'
     if re.search(r'annual|final|বার্ষিক', combined, re.I):
         return 'annual'
     if re.search(r'model|মডেল', combined, re.I):
@@ -262,20 +270,45 @@ class Result(models.Model):
             pass_pct = 33.00
 
         if group == 'primary':
-            wm_max = 50 if any(w in (self.subject.name or '').lower() for w in ['অংকন', 'drawing', 'চিত্রাংকন']) else 100
-            denom = Decimal(str(wm_max))
+            # PRIMARY is not exempt from Subject Mark Configuration. A school may
+            # explicitly set (for example) English/Mathematics/Bangla to written
+            # 100 with mcq/practical 0 — in that case the tutorial is NOT part of
+            # the total. When no config exists, the board-default written+30
+            # tutorial scheme is returned by get_subject_maxima().
+            primary_maxima = get_subject_maxima(
+                'primary', getattr(self.subject, 'name', None),
+                school_id=(self.examination.school_id if self.examination else None),
+            ) or {}
+            wm_max = int(primary_maxima.get('written', 0) or 0)
+            mm_max = int(primary_maxima.get('mcq', 0) or 0)
+            pm_max = int(primary_maxima.get('practical', 0) or 0)
+            if wm_max + mm_max + pm_max <= 0:
+                # Defensive fallback for legacy/broken school config rows.
+                wm_max = 50 if is_drawing_subject_name(self.subject.name) else 100
+                mm_max, pm_max = 30, 0
+
+            primary_total_max = wm_max + mm_max + pm_max
+            s_cmp = ((wm if wm_max > 0 else Decimal('0')) +
+                     (mm if mm_max > 0 else Decimal('0')) +
+                     (pm if pm_max > 0 else Decimal('0')))
+            # Written marks determine the primary subject grade when a written
+            # component exists. Tutorial/practical still contribute to the
+            # subject's total ONLY when its configured maximum is non-zero.
+            grade_obtained = wm if wm_max > 0 else s_cmp
+            grade_max = wm_max if wm_max > 0 else primary_total_max
 
             if is_annual_with_ca_hw:
-                exam_denom = float(denom) if denom and denom > 0 else 100.0
-                score70 = Decimal(str(_round_half_up((float(s_cmp) / exam_denom) * 70)))
-                self.total_obtained = Decimal(str(round(float(score70 + ca_contrib + hw_contrib), 2)))
-                percentage = float(self.total_obtained)
+                exam_denom = float(primary_total_max) if primary_total_max > 0 else 100.0
+                score70 = Decimal(str(_round_half_up((float(s_cmp) / exam_denom) * (exam_denom * 0.70))))
+                self.total_obtained = Decimal(str(min(exam_denom, round(float(score70 + ca_contrib + hw_contrib), 2))))
+                percentage = (float(self.total_obtained) / exam_denom) * 100
+                pass_threshold = Decimal(str(round(exam_denom * (pass_pct / 100.0))))
+                self.is_passed = self.total_obtained >= pass_threshold
             else:
                 self.total_obtained = s_cmp
-                percentage = (float(wm) / float(wm_max)) * 100 if wm_max > 0 else 0
-
-            pass_threshold = Decimal(str(round(float(wm_max) * (pass_pct / 100.0))))
-            self.is_passed = wm >= pass_threshold or (is_annual_with_ca_hw and self.total_obtained >= Decimal('33.00'))
+                percentage = (float(grade_obtained) / float(grade_max)) * 100 if grade_max > 0 else 0
+                pass_threshold = Decimal(str(round(float(grade_max) * (pass_pct / 100.0))))
+                self.is_passed = grade_obtained >= pass_threshold
 
             if percentage >= 80: self.grade = 'A+'; self.gpa = Decimal('5.00')
             elif percentage >= 70: self.grade = 'A'; self.gpa = Decimal('4.00')
@@ -390,7 +423,8 @@ class Result(models.Model):
         is_nine_ten = group == 'nine_ten'
 
         # Accurate Board Pass Rule: total_obtained >= round(denom * pass_pct / 100.0)
-        pass_threshold = Decimal(str(round(float(denom) * (pass_pct / 100.0))))
+        # Half-up rounding: 50-mark subject needs 17 (not 16) to pass.
+        pass_threshold = Decimal(str(_round_half_up(float(denom) * (pass_pct / 100.0))))
 
         is_nine_ten = group == 'nine_ten'
 
@@ -454,10 +488,28 @@ class Result(models.Model):
             else: self.grade = 'F'; self.gpa = Decimal('0.00')
         # ---------------------------------------
 
-        self.is_passed = self.total_obtained >= pass_threshold
+        if group == 'six_to_eight':
+            # Classes 6-8 board rule: CQ+MCQ (and Practical if applicable) are
+            # added together; 33% of their combined full marks passes the
+            # subject. Separate CQ/MCQ pass marks apply ONLY to Class 9-10.
+            # Annual CA/Homework enriches the total/grade but cannot turn an
+            # aggregate raw mark below 33% (e.g. 30/100) into a pass.
+            raw_for_pass = ((wm if wm_max > 0 else Decimal('0')) +
+                            (mm if mm_max > 0 else Decimal('0')) +
+                            (pm if pm_max > 0 else Decimal('0')))
+            self.is_passed = raw_for_pass >= pass_threshold
+        else:
+            self.is_passed = self.total_obtained >= pass_threshold
         
-        # পাস/ফেল শুধু মোট নম্বর দিয়ে নির্ধারিত হয়: total_obtained >= বিষয়ের পূর্ণমানের ৩৩%।
-        # (CQ/MCQ/ব্যবহারিক প্রতিটি অংশ আলাদাভাবে পাসের শর্ত আর প্রয়োগ হয় না।)
+        if is_nine_ten and not is_2paper:
+            # Class 9-10 board rule: CQ, MCQ and Practical must each reach
+            # their own pass mark (except two-paper Bangla/English).
+            if wm_max > 0 and float(wm) < round(wm_max * comp_pct):
+                self.is_passed = False
+            if mm_max > 0 and float(mm) < round(mm_max * comp_pct):
+                self.is_passed = False
+            if pm_max > 0 and float(pm) < round(pm_max * comp_pct):
+                self.is_passed = False
 
         # Override grade and GPA if failed
         if not self.is_passed:

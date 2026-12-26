@@ -156,6 +156,9 @@ const RankListPage = () => {
     // generic "test|নির্বাচনী", and "অর্ধ-বার্ষিক" before "বার্ষিক".
     if (/pre[-_\s]?test|প্রাক[-_\s]?নির্বাচনী/.test(combined)) return 'pre_test';
     if (/অর্ধ|half|mid|semi/.test(combined)) return 'half_yearly';
+    // 'প্রান্তিক' (প্রথম/দ্বিতীয় প্রান্তিক) = terminal। নাম থেকে আগে নির্ধারণ, যাতে পুরোনো ভুল
+    // exam_type ('annual') একে ছাপিয়ে না দেয়।
+    if (/প্রান্তিক|টার্মিনাল|terminal/.test(n)) return 'terminal';
     if (/বার্ষিক|annual|yearly|final/.test(combined)) return 'annual';
     if (/টার্মিনাল|terminal|term/.test(combined)) return 'terminal';
     if (/মডেল|model/.test(combined)) return 'model';
@@ -297,8 +300,8 @@ const RankListPage = () => {
                     if (aPassed !== bPassed) return aPassed ? -1 : 1;
 
                     if (aPassed && bPassed) {
-                        if (Math.abs((b.cgpa || 0) - (a.cgpa || 0)) > 0.0001) return (b.cgpa || 0) - (a.cgpa || 0);
                         if (Math.abs((b.total_marks_obtained || 0) - (a.total_marks_obtained || 0)) > 0.01) return (b.total_marks_obtained || 0) - (a.total_marks_obtained || 0);
+                        if (Math.abs((b.cgpa || 0) - (a.cgpa || 0)) > 0.0001) return (b.cgpa || 0) - (a.cgpa || 0);
                         const ar = parseInt(String(a.student?.roll_number || '').replace(/\D/g, ''), 10) || 0;
                         const br = parseInt(String(b.student?.roll_number || '').replace(/\D/g, ''), 10) || 0;
                         return ar - br;

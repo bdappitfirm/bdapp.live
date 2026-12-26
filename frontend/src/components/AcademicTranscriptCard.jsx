@@ -5,6 +5,7 @@ import './ResultCard.css';
 import ImageWithFallback from './ImageWithFallback';
 import fallbackLogo from './fallback_logo.png';
 import { getMediaUrl } from '../utils/media';
+import { primaryWrittenMax } from '../utils/primaryMaxima';
 
 const toBn = (v) => {
   if (v === null || v === undefined) return '';
@@ -156,6 +157,12 @@ const SUB_MAP = {
   'শারীরিক শিক্ষা ও স্বাস্থ্য': 'Physical Education',
   'শারীরিক শিক্ষা': 'Physical Education',
   'চারু ও কারুকলা': 'Arts & Crafts',
+  'চিত্রাঙ্কন': 'Drawing',
+  'চিত্রাংকন': 'Drawing',
+  'চিত্রাঙ্কণ': 'Drawing',
+  'চিত্রাংকণ': 'Drawing',
+  'অংকন': 'Drawing',
+  'অঙ্কন': 'Drawing',
   'কর্ম ও জীবনমুখী শিক্ষা': 'Work & Life Education',
   'বাংলা-১ম পত্র': 'Bangla 1st Paper',
   'বাংলা-২য় পত্র': 'Bangla 2nd Paper',
@@ -360,7 +367,9 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs
   };
 
   const lowerStr = String(name || '').toLowerCase();
-  const groupCategory = isClassNineOrTen ? 'nine_ten' : 'six_to_eight';
+  const groupCategory = isClassNineOrTen
+    ? 'nine_ten'
+    : (String(group || '').toLowerCase().includes('primary') ? 'primary' : 'six_to_eight');
   
   if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lowerStr) {
     const targetKey = canonicalKey(lowerStr);
@@ -381,6 +390,12 @@ const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs
         return { cq: wVal, mcq: mVal, pr: pVal };
       }
     }
+  }
+
+  // Board default for primary; a school-specific primary config has already
+  // returned above and wins (for example written 100 with tutorial 0).
+  if (groupCategory === 'primary') {
+    return { cq: primaryWrittenMax(name), mcq: 30, pr: 0 };
   }
 
   const effectiveName = getEffectiveSubjectForGroup(name, group);
@@ -550,11 +565,8 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
   }, [resolvedSchool, rawResults]);
 
   const hasCaCcColumns = useMemo(() => {
-    if (!Array.isArray(rawResults)) return false;
-    return rawResults.some(r =>
-      (parseFloat(r.ca_marks) || 0) > 0 || (parseFloat(r.hw_marks) || 0) > 0
-    );
-  }, [rawResults]);
+    return Boolean(resolvedSchool?.enable_annual_result);
+  }, [resolvedSchool]);
 
   const sumStr = (s) => String(s || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
 
@@ -806,13 +818,28 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       typeof student?.classroom === 'string' ? student.classroom : ''
     ].filter(Boolean).map(s => stripInv(s).toLowerCase());
     const clsText = clsSources.join(' ');
-    const PRIMARY_REGEX = /play|shishu|nursery|প্লে|শিশু|প্রথম|১ম|\bone\b|\b[1-5]\b(?![\d0-9])|দ্বীতিয়|দ্বিতীয়|২য়|\btwo\b|তৃতীয়|৩য়|\bthree\b|চতুর্থ|৪র্থ|\bfour\b|পঞ্চম|৫ম|\bfive\b|class\s*[1-5]\b(?![\d0-9])/i;
+    const PRIMARY_REGEX = /play|shishu|nursery|প্লে|শিশু|প্রথম|১ম|\bone\b|\b[1-5]\b|দ্বীতিয়|দ্বিতীয়|দ্বিতীয়|২য়|\btwo\b|two|তৃতীয়|তৃতীয়|৩য়|\bthree\b|three|চতুর্থ|৪র্থ|\bfour\b|four|পঞ্চম|৫ম|\bfive\b|five|class\s*[1-5]\b/i;
     if (PRIMARY_REGEX.test(clsText)) {
       return 'primary';
     }
+
+    const results = Array.isArray(rawResults) ? rawResults : (studentData?.results || []);
+    // Class 6-8 has real MCQ, not primary tutorial. This check used to sit after
+    // the heuristic and Class Seven was wrongly rendered with the primary layout.
     const SIX_TO_EIGHT_REGEX = /ষষ্ঠ|six|\b6\b|সপ্তম|seven|\b7\b|অষ্টম|eight|\b8\b/i;
     if (SIX_TO_EIGHT_REGEX.test(clsText)) return '';
-    const results = Array.isArray(rawResults) ? rawResults : (studentData?.results || []);
+
+    // নবম–দশম শ্রেণিতে এই "primary" শনাক্তকরণ কখনোই প্রযোজ্য নয় — নইলে গ্রুপ (বিজ্ঞান/ব্যবসায়/মানবিক)
+    // ভুলভাবে 'primary' হয়ে যেত এবং গ্রুপ-ভিত্তিক বিষয় ফিল্টার নিষ্ক্রিয় হয়ে অপ্রাসঙ্গিক বিষয় "অনুপস্থিত" দেখাত।
+    if (!isClassNineOrTen && results.length > 0) {
+      const anyMcqTutorial = results.some(r => (parseFloat(r.mcq_marks) || 0) > 0);
+      const allWrittenPrimary = results.every(r => {
+        const w = parseFloat(r.written_marks);
+        return !isFinite(w) || w <= 100;
+      });
+      const hasBangla = results.some(r => /bangla|বাংলা/.test(String(r.subject?.name || r.subject_name || '')));
+      if (anyMcqTutorial && allWrittenPrimary && hasBangla) return 'primary';
+    }
 
     const sources = [
         student?.student_group,
@@ -909,34 +936,50 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
       const effM = spec.mcq > 0 ? m : 0;
       const effP = spec.pr > 0 ? p : 0;
       let obtained = isActuallyAbsent ? 0 : ((effW + effM + effP) > 0 ? (effW + effM + effP) : (parseFloat(r.total_obtained) || 0));
+      let gradeObtained = obtained;
 
       if (isPrimaryGroup) {
           // PRIMARY written ceiling: 100 per subject, 50 for drawing (অংকন) - matches the backend
           // (results/utils.py + Result.save()). The টিউটোরিয়াল (mcq_marks) stays outside this.
           const primaryName = String(r.subject?.name || r.subject_name || '').toLowerCase();
-          totalPossible = /অংকন|drawing|চিত্রাংকন/.test(primaryName) ? 50 : 100;
-          obtained = isActuallyAbsent ? 0 : w;
+          // Configurable primary written maximum (default 100, drawing 50).
+          totalPossible = spec.cq > 0 ? spec.cq : primaryWrittenMax(primaryName);
+          // Grade/GPA use written only, but subject TOTAL keeps every enabled
+          // component (e.g. Arabic tutorial when the school has not disabled it).
+          gradeObtained = isActuallyAbsent ? 0 : w;
       } else {
           if (obtained > totalPossible) obtained = totalPossible;
+          gradeObtained = obtained;
       }
 
-      const percentage = totalPossible > 0 ? (obtained / totalPossible) * 100 : 0;
+      const percentage = totalPossible > 0 ? (gradeObtained / totalPossible) * 100 : 0;
 
       // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (CQ/MCQ/ব্যবহারিক অংশভিত্তিক শর্ত বাদ)।
-      const totPass = isPrimaryGroup ? (w >= Math.round(totalPossible * 0.33 - 0.5)) : (obtained >= Math.round(totalPossible * 0.33 - 0.5));
+      const totPass = gradeObtained >= Math.round(totalPossible * 0.33 - 0.5);
 
       let isPassed = !isActuallyAbsent && totPass;
       const neverFail = isNeverFailSubject(r.subject?.name || r.subject_name);
       // GPA অপরিবর্তিত: gpa value আগের মতোই হিসাব করা হয় (never-fail বিষয়ে আপগ্রেড করা হয় না)।
       const gpaVal = isPassed ? computeGpa(percentage, isPassed).toFixed(2) : '0.00';
       let gradeVal = isPassed ? computeGrade(percentage, isPassed) : 'F';
+      let finalPassed = isPassed;
+      let finalGpaVal = gpaVal;
+      let finalGradeVal = gradeVal;
+      // Annual CA/Homework subjects are graded on their final stored total,
+      // not raw written+MCQ (raw 30/100 can still become 41/100 after CA+HW).
+      if (r.is_passed !== undefined && r.grade !== undefined && r.gpa !== undefined) {
+        finalPassed = Boolean(r.is_passed);
+        finalGradeVal = r.grade || finalGradeVal;
+        const serverGpa = Number(r.gpa);
+        finalGpaVal = Number.isFinite(serverGpa) ? serverGpa.toFixed(2) : finalGpaVal;
+      }
       // never-fail বিষয়: নম্বর থাকলে কখনো ফেল নয় — status 'উত্তীর্ণ' এবং grade কখনো 'F' নয় (সর্বনিম্ন 'D')।
       if (neverFail && !isActuallyAbsent) {
         isPassed = true;
         if (gradeVal === 'F') gradeVal = 'D';
       }
 
-      return { ...r, total_obtained: isPrimaryGroup ? w : obtained, display_total: isPrimaryGroup ? w : obtained, isActuallyAbsent, total_possible: totalPossible, grade: gradeVal, gpa: gpaVal, is_passed: isPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
+      return { ...r, total_obtained: obtained, display_total: obtained, isActuallyAbsent, total_possible: totalPossible, grade: finalGradeVal, gpa: finalGpaVal, is_passed: finalPassed, is_optional_detected: isOptionalSubject(r, student, isClassNineOrTen, inferredGroup), spec };
     });
   }, [filteredRawResults, studentData, student, overallResult, isClassNineOrTen, inferredGroup, subjectMarkConfigs]);
 
@@ -1076,7 +1119,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
         // ২. গ্রুপ ভিত্তিক সহাবস্থান লজিক: নিজ গ্রুপের বাইরের বিষয়গুলো হাইড করা
         if (isClassNineOrTen) {
             const group = String(studentGroup).toLowerCase();
-            const isScienceSub = /physics|chemistry|biology|higher|পদার্থ|রসায়ন|জীব|উচ্চতর/i.test(name);
+            const isScienceSub = /physics|chemistry|biology|higher|পদার্থ|রসায়ন|রসায়ন|জীব|উচ্চতর/i.test(name);
             const isCommerceSub = /accounting|finance|entrepreneurship|business|ব্যবসায়|হিসাব|ফিন্যান্স|ব্যবসায়/i.test(name);
             const isHumanitiesSub = /history|geography|civics|ইতিহাস|ভূগোল|ভুগোল|পৌরনীতি|economics|অর্থনীতি/i.test(name);
             const isBGS = /bgs|bangladesh|global studies|বাংলাদেশ ও বিশ্ব|বিশ্বপরিচয়|বিশ্বপরিচয়/i.test(name);
@@ -1319,15 +1362,15 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
 
   const primaryTotals = useMemo(() => {
     if (!isPrimary) return null;
-    let writtenSum = 0, tutorialSum = 0;
+    let writtenSum = 0;
+    let totalSum = 0;
     displayMainSubjects.forEach(r => {
       writtenSum += (parseFloat(r.written_marks) || 0);
-      tutorialSum += (parseFloat(r.mcq_marks) || 0);
+      totalSum += (parseFloat(r.total_obtained) || 0);
     });
     return {
       written: Math.round(writtenSum),
-      tutorial: Math.round(tutorialSum),
-      grandTotal: Math.round(writtenSum + tutorialSum)
+      grandTotal: Math.round(totalSum)
     };
   }, [displayMainSubjects, isPrimary]);
 
@@ -1912,11 +1955,16 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                                     {`${l.newRoll}: ${formatNum(overallResult?.new_roll ?? '--')}`}
                                   </Typography>
                                 ) : (
-                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                    {finalSummary.isPassed
-                                      ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                      : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
-                                  </Typography>
+                                  <>
+                                    {!finalSummary.isPassed && (
+                                      <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                        {forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed'}
+                                      </Typography>
+                                    )}
+                                    <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                      {`${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`}
+                                    </Typography>
+                                  </>
                                 )}
                               </Box>
                             </TableCell>
@@ -1954,10 +2002,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                     <TableCell align="center" sx={{ fontWeight: 'bold', width: '30px' }}>Sl</TableCell>
                     <TableCell sx={{ fontWeight: 'bold', width: isPrimary ? '180px' : '125px' }}>{l.subjectName}</TableCell>
                     {isPrimary ? (
-                      <>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.written}</TableCell>
-                        <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.tutorial}</TableCell>
-                      </>
+                      <TableCell align="center" sx={{ fontWeight: 'bold', width: '50px' }}>{l.written}</TableCell>
                     ) : (
                       <>
                         <TableCell align="center" sx={{ fontWeight: 'bold', width: '45px' }}>CQ</TableCell>
@@ -1979,10 +2024,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                           <TableCell align="center">{idx + 1}</TableCell>
                           <TableCell sx={{ fontWeight: 'bold' }}>{sName}</TableCell>
                           {isPrimary ? (
-                            <>
-                              <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
-                              <TableCell align="center">{formatMark(r.mcq_marks)}</TableCell>
-                            </>
+                            <TableCell align="center">{formatMark(r.written_marks)}</TableCell>
                           ) : (
                             <>
                               <TableCell align="center" sx={{ color: isFail && r.spec?.cq > 0 ? 'red' : 'inherit' }}>{r.spec?.cq > 0 ? formatMark(r.written_marks) : '--'}</TableCell>
@@ -2005,11 +2047,16 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                                     {`${l.newRoll}: ${formatNum(overallResult?.new_roll ?? '--')}`}
                                   </Typography>
                                 ) : (
-                                  <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
-                                    {finalSummary.isPassed
-                                      ? `${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`
-                                      : (forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed')}
-                                  </Typography>
+                                  <>
+                                    {!finalSummary.isPassed && (
+                                      <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                        {forceLanguage === 'bn' ? 'ফলাফল: অনুত্তীর্ণ' : 'Result: Failed'}
+                                      </Typography>
+                                    )}
+                                    <Typography sx={{ fontWeight: 900, fontSize: '0.85rem', color: 'inherit', lineHeight: 1.1 }}>
+                                      {`${l.merit}: ${formatNum(overallResult?.rank ?? overallResult?.rank_in_section ?? studentData?.rank ?? studentData?.rank_in_section ?? '--')}`}
+                                    </Typography>
+                                  </>
                                 )}
                               </Box>
                             </TableCell>
@@ -2019,7 +2066,7 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                     })}
                     {displayMainSubjects.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={isPrimary ? 6 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
+                        <TableCell colSpan={isPrimary ? 5 : 8} align="center" sx={{ py: 4, fontStyle: 'italic', color: '#666' }}>No results available for the main subjects.</TableCell>
                         <TableCell align="center" sx={{ fontWeight: 900, borderLeft: '1.5px solid #000 !important', verticalAlign: 'middle' }}>
                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                              <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>{formatNum("0.00")}</Typography>
@@ -2033,12 +2080,11 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
                     )}
                     <TableRow>
                       <TableCell colSpan={isPrimary ? 2 : 4} align="right" sx={{ fontWeight: 'bold', fontSize: '13px' }}>
-                        {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত + টিউটোরিয়াল):' : 'Total Obtained Marks (Written + Tutorial):') : `${l.totalObtainedMarks}:`}
+                        {isPrimary ? (forceLanguage === 'bn' ? 'মোট প্রাপ্ত নম্বর (লিখিত):' : 'Total Obtained Marks (Written):') : `${l.totalObtainedMarks}:`}
                       </TableCell>
                       {isPrimary ? (
                         <>
                           <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.written)}</TableCell>
-                          <TableCell align="center" sx={{ fontWeight: 'bold', fontSize: '13px' }}>{formatNum(primaryTotals.tutorial)}</TableCell>
                           <TableCell colSpan={1} align="center" sx={{ fontWeight: 'bold', fontSize: '12px' }}>
                             {forceLanguage === 'bn' ? `সর্বমোট = ${formatNum(primaryTotals.grandTotal)}` : `Grand Total = ${formatNum(primaryTotals.grandTotal)}`}
                           </TableCell>

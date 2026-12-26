@@ -9,6 +9,8 @@ const files = [
   'src/components/ResultCard.jsx',
   'src/components/AcademicTranscriptCard.jsx',
   'src/pages/MeritListPage.jsx',
+  'src/pages/RankListPage.jsx',
+  'src/pages/StudentDashboard.jsx',
 ];
 
 let failed = 0;

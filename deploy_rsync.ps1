@@ -1,4 +1,4 @@
-﻿# ====================================================================
+# ====================================================================
 # deploy_rsync.ps1  -  LOCAL -> LIVE  (CODE ONLY, never reverse)
 # ====================================================================
 #
@@ -100,7 +100,7 @@ if ($LASTEXITCODE -ne 0) { throw "tar pack failed." }
 
 # 3) Upload bundle to LIVE /tmp (not into application tree yet)
 Write-Host "[4/5] Uploading bundle to LIVE /tmp ..." -ForegroundColor Yellow
-& scp -v $zipName "${USER}@${VPS_IP}:/tmp/deploy_latest.tar.gz"
+& scp -P 2222 -v $zipName "${USER}@${VPS_IP}:/tmp/deploy_latest.tar.gz"
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Upload to LIVE failed (scp exit $LASTEXITCODE)."
     if (Test-Path $zipName) { Remove-Item $zipName -Force }
@@ -123,8 +123,9 @@ rm -f /tmp/deploy_latest.tar.gz
 $REMOTE_DIR/fix_all.sh
 "@
 $cleanedCmd = $remoteDeployCmd -replace "`r", ""
-& ssh "${USER}@${VPS_IP}" $cleanedCmd
+& ssh -p 2222 "${USER}@${VPS_IP}" $cleanedCmd
 if ($LASTEXITCODE -ne 0) { Write-Error "LIVE-side extraction/fix_all.sh exited $LASTEXITCODE." }
+if ($LASTEXITCODE -ne 0) { throw "LIVE deploy/migration failed (exit $LASTEXITCODE). NOT a successful deploy." }
 
 # Local cleanup
 if (Test-Path $zipName)      { Remove-Item $zipName -Force }
@@ -135,5 +136,4 @@ Write-Host "  `u{2705} CODE DEPLOY (LOCAL -> LIVE) COMPLETE" -ForegroundColor Gr
 Write-Host "  Browser hard-refresh: Ctrl+F5"      -ForegroundColor White
 Write-Host "  (To pull LIVE DATA: .\sync_live_to_local.ps1)" -ForegroundColor DarkGray
 Write-Host "========================================" -ForegroundColor Green
-
 

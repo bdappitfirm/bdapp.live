@@ -665,10 +665,13 @@ class StudentProfileViewSet(CachedListMixin, viewsets.ModelViewSet):
                 )
 
             if secid_param:
-                if isinstance(secid_param, str):
-                    sec_ids = [s.strip() for s in secid_param.split(',') if s.strip()]
-                else:
-                    sec_ids = [str(s) for s in secid_param if str(s).strip()]
+                raw_list = secid_param if isinstance(secid_param, list) else [secid_param]
+                sec_ids = []
+                for item in raw_list:
+                    for s in str(item).split(','):
+                        cleaned = s.strip().replace('[', '').replace(']', '').replace('"', '').replace("'", "")
+                        if cleaned:
+                            sec_ids.append(cleaned)
 
                 digit_ids = [int(s) for s in sec_ids if s.isdigit()]
                 name_queries = [s for s in sec_ids if not s.isdigit() and s.lower() not in ['science', 'arts', 'commerce', 'humanities']]

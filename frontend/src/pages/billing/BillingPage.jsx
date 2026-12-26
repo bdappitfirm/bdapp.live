@@ -21,6 +21,8 @@ export default function BillingPage() {
 
   const [schools, setSchools] = useState([]);
   const [firmSchool, setFirmSchool] = useState(null);
+  const [schoolQuery, setSchoolQuery] = useState('');
+  const [schoolSearchLoading, setSchoolSearchLoading] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState(null);
   const [studentCount, setStudentCount] = useState(0);
   const [schoolLink, setSchoolLink] = useState('');
@@ -37,48 +39,29 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchSchools();
+    // ফার্মের (স্কুল ৬) স্বাক্ষর/তথ্য একবার লোড করি
+    api.get('/api/schools/6/').then(res => setFirmSchool(res.data)).catch(e => console.error(e));
   }, [id]);
 
-  const fetchSchools = async () => {
+  // টাইপ করার সাথে সাথে (debounced) সার্ভার থেকে হালকা স্কুল তালিকা আনি
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchSchools(schoolQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [schoolQuery]);
+
+  const searchSchools = async (query) => {
     try {
-      // 1. Check for globally cached schools to provide instant load
-      if (window.__BDAPP_GLOBAL_SCHOOLS__) {
-        populateSchools(window.__BDAPP_GLOBAL_SCHOOLS__);
-      } else {
-        // 2. Fallback to localStorage for instant load across sessions
-        const cached = localStorage.getItem('bdapp_billing_schools');
-        if (cached) {
-          try {
-            const list = JSON.parse(cached);
-            window.__BDAPP_GLOBAL_SCHOOLS__ = list;
-            populateSchools(list);
-          } catch (e) {}
-        }
-      }
-
-      // 3. Always fetch from API in background to get the latest student counts
-      const res = await api.get('/api/schools/');
+      setSchoolSearchLoading(true);
+      const res = await api.get('/api/schools/options/', { params: { q: query || '', limit: 30 } });
       const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
-
-      // Cache globally and locally for nanosecond reload next time
-      window.__BDAPP_GLOBAL_SCHOOLS__ = list;
-      localStorage.setItem('bdapp_billing_schools', JSON.stringify(list));
-
-      populateSchools(list);
+      setSchools(list.filter(s => String(s.id) !== '6'));
     } catch (err) {
       console.error('Failed to fetch schools', err);
+    } finally {
+      setSchoolSearchLoading(false);
     }
-  };
-
-  const populateSchools = (list) => {
-    const firm = list.find(s => String(s.id) === '6');
-    if (firm) {
-      setFirmSchool(firm);
-    } else {
-      api.get('/api/schools/6/').then(firmRes => setFirmSchool(firmRes.data)).catch(e => console.error(e));
-    }
-    setSchools(list.filter(s => String(s.id) !== '6'));
   };
 
   const fetchSchoolIncomes = async (school) => {
@@ -185,7 +168,16 @@ export default function BillingPage() {
                   setPreviouslyPaid(0);
                 }
               }}
-              renderInput={(params) => <TextField {...params} label="স্কুল নির্বাচন করুন" fullWidth />}
+              filterOptions={(x) => x}
+              isOptionEqualToValue={(option, value) => option?.id === value?.id}
+              onInputChange={(_, value, reason) => {
+                if (reason === 'input' || reason === 'clear') setSchoolQuery(value);
+              }}
+              loading={schoolSearchLoading}
+              noOptionsText={schoolSearchLoading ? 'খোঁজা হচ্ছে...' : 'স্কুলের নাম লিখুন'}
+              renderInput={(params) => (
+                <TextField {...params} label="স্কুল নির্বাচন করুন" placeholder="স্কুলের নাম লিখুন" fullWidth />
+              )}
             />
           </Grid>
           <Grid item xs={12} md={3}>

@@ -25,7 +25,7 @@ if (-not (Test-Path "media_sync.tar.gz")) {
 }
 
 Write-Host "Uploading to VPS..." -ForegroundColor Yellow
-scp media_sync.tar.gz "${USER}@${VPS_IP}:/root/"
+scp -P 2222 media_sync.tar.gz "${USER}@${VPS_IP}:/root/"
 
 Write-Host "Extracting on VPS..." -ForegroundColor Yellow
 $remoteCmd = "tar -xzf /root/media_sync.tar.gz -C $REMOTE_DIR/; " +

@@ -81,6 +81,39 @@ class SchoolViewSet(viewsets.ModelViewSet):
             student_count_annotated=Count('students', distinct=True)
         ).select_related('billing').order_by('-student_count_annotated', 'name')
 
+    @action(detail=False, methods=['get'], permission_classes=[permissions.IsAuthenticated])
+    def options(self, request):
+        # হালকা স্কুল তালিকা: বিল/অ্যাকাউন্টস ড্রপডাউনের জন্য সার্চ ও সীমিত ফলাফল
+        # (পূর্ণ /api/schools/ লিস্ট এখন হাজার হাজার স্কুল ও ২০MB+ রেসপন্স দেয়)
+        q = (request.query_params.get('q') or '').strip()
+        try:
+            limit = int(request.query_params.get('limit') or 30)
+        except (TypeError, ValueError):
+            limit = 30
+        limit = max(1, min(limit, 100))
+
+        qs = School.objects.annotate(
+            student_count_annotated=Count('students', distinct=True)
+        ).select_related('billing')
+        if q:
+            qs = qs.filter(
+                Q(name__icontains=q) | Q(name_en__icontains=q) |
+                Q(ein__icontains=q) | Q(subdomain__icontains=q)
+            )
+        qs = qs.order_by('-student_count_annotated', 'name')[:limit]
+
+        data = []
+        for s in qs:
+            billing = getattr(s, 'billing', None)
+            data.append({
+                'id': s.id,
+                'name': s.name,
+                'address': s.address,
+                'student_count': getattr(s, 'student_count_annotated', 0),
+                'billing': {'total_paid': getattr(billing, 'total_paid', 0) if billing else 0},
+            })
+        return Response(data)
+
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def update_billing(self, request, pk=None):
         school = self.get_object()

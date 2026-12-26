@@ -1060,6 +1060,9 @@ class StudentDashboard extends React.Component {
 
     if (/(প্রাক[-_\s]?নির্বাচনী|pre[-_\s]?test)/i.test(combined)) return 'pre_test';
     if (/(অর্ধ[-_\s]?বার্ষিক|half[-_\s]?yearly|mid|semi)/i.test(combined)) return 'half_yearly';
+    // 'প্রান্তিক' (প্রথম/দ্বিতীয় প্রান্তিক) = terminal। নাম থেকে আগে নির্ধারণ, যাতে পুরোনো ভুল
+    // exam_type ('annual') একে ছাপিয়ে না দেয়।
+    if (/(প্রান্তিক|টার্মিনাল|terminal)/i.test(n)) return 'terminal';
     if (/(বার্ষিক|final|annual|yearly)/i.test(combined)) return 'annual';
     if (/(মডেল|model)/i.test(combined)) return 'model';
     if (/(প্রথম\s*সাময়িক|first\s*term)/i.test(combined)) return 'first_term';

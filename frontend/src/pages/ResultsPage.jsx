@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useRef, useMemo, useLayoutEffe
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { db, getCachedData, cacheData } from '../utils/offlineDb';
+import { primaryWrittenMax } from '../utils/primaryMaxima';
 import {
   Box,
   Typography,
@@ -575,6 +576,13 @@ export default function ResultsPage() {
   const mcqLabel = isPrimaryClass ? 'টিউটোরিয়াল' : 'এমসিকিউ';
   const [markColumnFilter, setMarkColumnFilter] = useState('all');
   const bulkMarksInMemoryRef = useRef({});
+  // The visible bulk grid only owns rows the user edited after the latest subject/
+  // exam/class/section selection. Never send untouched rows: those belong to the
+  // server copy of THAT subject and may be stale if the selection just changed.
+  const bulkDirtyRowsRef = useRef(new Set());
+  // Every async mark load gets a sequence number. A late response for the previous
+  // subject may not repaint the grid the teacher is currently editing.
+  const bulkLoadSeqRef = useRef(0);
 
   useEffect(() => {
     if (!enableAnnualResult && (markColumnFilter === 'ca' || markColumnFilter === 'hw')) {
@@ -673,36 +681,52 @@ export default function ResultsPage() {
     const bufferEntries = Object.values(dirtyMarksBuffer.current);
     if (bufferEntries.length === 0) return;
 
-    // Group by examination ID just in case (though usually it's one)
-    const examId = bufferEntries[0].examId;
-    if (!examId) return;
-
     setIsAutoSaving(true);
     inFlightAutoSaves.current += 1;
 
-    const resultsToSave = bufferEntries.map(entry => ({
-      examination: parseInt(entry.examId),
-      student_id: parseInt(entry.studentId),
-      subject_id: parseInt(entry.subjectId),
-      written_marks: entry.marks.written === '' ? null : parseFloat(entry.marks.written),
-      mcq_marks: entry.marks.mcq === '' ? null : parseFloat(entry.marks.mcq),
-      practical_marks: entry.marks.practical === '' ? null : parseFloat(entry.marks.practical),
-      ca_marks: entry.marks.ca === '' ? null : parseFloat(entry.marks.ca),
-      hw_marks: entry.marks.hw === '' ? null : parseFloat(entry.marks.hw)
-    }));
+    // Each queued row carries its own examination/subject. Posting everything to
+    // the first row's examination silently moved marks between exams when the
+    // teacher switched papers before the auto-save fired.
+    const entriesByExam = new Map();
+    for (const entry of bufferEntries) {
+      const examId = parseInt(entry.examId);
+      if (!examId) continue;
+      if (!entriesByExam.has(examId)) entriesByExam.set(examId, []);
+      entriesByExam.get(examId).push(entry);
+    }
 
-    dirtyMarksBuffer.current = {}; // Clear buffer
+    dirtyMarksBuffer.current = {}; // Clear only after every entry was captured above.
 
-    api.post(`/api/results/examinations/${examId}/bulk_results/?school=${id}`, {
-      examination: parseInt(examId),
-      school_id: id,
-      results: resultsToSave
-    })
+    const requests = Array.from(entriesByExam.entries()).map(([examId, entries]) => {
+      const resultsToSave = entries.map(entry => ({
+        examination: examId,
+        student_id: parseInt(entry.studentId),
+        subject_id: parseInt(entry.subjectId),
+        written_marks: entry.marks.written === '' ? null : parseFloat(entry.marks.written),
+        mcq_marks: entry.marks.mcq === '' ? null : parseFloat(entry.marks.mcq),
+        practical_marks: entry.marks.practical === '' ? null : parseFloat(entry.marks.practical),
+        ca_marks: entry.marks.ca === '' ? null : parseFloat(entry.marks.ca),
+        hw_marks: entry.marks.hw === '' ? null : parseFloat(entry.marks.hw)
+      }));
+
+      return api.post(`/api/results/examinations/${examId}/bulk_results/?school=${id}`, {
+        examination: examId,
+        school_id: id,
+        results: resultsToSave
+      }).catch(err => {
+        console.error('Consolidated auto-save failed:', examId, err);
+        // Put failed edits back so closing/saving again can retry them instead of
+        // losing marks. Newer edits for the same student/subject win.
+        for (const entry of entries) {
+          const key = `${entry.studentId}-${entry.subjectId}`;
+          if (!dirtyMarksBuffer.current[key]) dirtyMarksBuffer.current[key] = entry;
+        }
+      });
+    });
+
+    Promise.allSettled(requests)
     .then(() => {
       db.genericCache.clear().catch(() => {});
-    })
-    .catch(err => {
-      console.error('Consolidated auto-save failed:', err);
     })
     .finally(() => {
       inFlightAutoSaves.current -= 1;
@@ -855,17 +879,19 @@ export default function ResultsPage() {
       });
   }, [id, toast]);
 
+  const loadResultsCounterRef = useRef(0);
   const loadResults = useCallback((examId, sectionId = null) => {
     if (!examId) {
       setResults([]);
       setOverallResults([]);
       return;
     }
+    const currentRun = ++loadResultsCounterRef.current;
     const effectiveSection = sectionId || selectedSectionMain;
 
     const params = {
       examination: examId,
-      page_size: 500
+      page_size: 10000
     };
     if (effectiveSection) {
       params.section = effectiveSection === 'UNASSIGNED' ? 'null' : effectiveSection;
@@ -873,16 +899,19 @@ export default function ResultsPage() {
 
     scopedGet('/api/results/results/', id, params, { timeout: 15000 })
       .then(resultsRes => {
+        if (currentRun !== loadResultsCounterRef.current) return;
         const resultsData = Array.isArray(resultsRes.data) ? resultsRes.data : (resultsRes.data?.results || []);
         setResults(resultsData);
         return scopedGet('/api/results/overall/', id, params, { timeout: 15000 });
       })
       .then(overallRes => {
+        if (!overallRes || currentRun !== loadResultsCounterRef.current) return;
         const overallData = Array.isArray(overallRes.data) ? overallRes.data : (overallRes.data?.results || []);
         setOverallResults(overallData);
         setLoading(false);
       })
       .catch(async err => {
+        if (currentRun !== loadResultsCounterRef.current) return;
         console.error('Error loading results:', err);
         setCriticalError(`ফলাফল লোড করতে সমস্যা হয়েছে: ${err.message}. দয়া করে ইন্টারনেট কানেকশন চেক করুন।`);
         const fetchResultsPaginated = async () => {
@@ -909,14 +938,16 @@ export default function ResultsPage() {
 
         try {
           const { items } = await fetchResultsPaginated();
+          if (currentRun !== loadResultsCounterRef.current) return;
           setResults(items);
           try {
-            const overallRes = await scopedGet('/api/results/overall/', id, { examination: examId, page_size: 500 }, { timeout: 12000 });
+            const overallRes = await scopedGet('/api/results/overall/', id, { examination: examId, page_size: 10000 }, { timeout: 12000 });
+            if (currentRun !== loadResultsCounterRef.current) return;
             const overallData = Array.isArray(overallRes.data) ? overallRes.data : (overallRes.data?.results || []);
             setOverallResults(overallData);
-          } catch (eOver) { console.error('Error loading overall:', eOver); setOverallResults([]); }
-          setLoading(false);
-        } catch (e2) { console.error('Fallback failed:', e2); setLoading(false); }
+          } catch (eOver) { console.error('Error loading overall:', eOver); if(currentRun === loadResultsCounterRef.current) setOverallResults([]); }
+          if (currentRun === loadResultsCounterRef.current) setLoading(false);
+        } catch (e2) { console.error('Fallback failed:', e2); if (currentRun === loadResultsCounterRef.current) setLoading(false); }
       });
   }, [id, selectedClass, selectedSectionMain]);
 
@@ -953,10 +984,14 @@ export default function ResultsPage() {
       setLoadingSubjects(true);
     }
 
+    // Section filtering is for the STUDENT list, never for the subject dropdown.
+    // Some imported Subject rows have a partial `sections` list (Drawing/Science
+    // were missing from a newly-enrolled section) even though they are linked to
+    // the classroom. Filtering subjects by section hid those rows from marks
+    // entry, so teachers picked the neighbouring Bangla/Math subject instead.
+    // The class-level link is authoritative here; assigned_only still protects
+    // which subjects a teacher may see.
     const params = { classroom: classId };
-    if (sectionId && sectionId !== 'all' && !(Array.isArray(sectionId) && sectionId.length === 0)) {
-      params.section = Array.isArray(sectionId) ? sectionId.map(String).join(',') : String(sectionId);
-    }
     const userRole = user?.profile?.role || user?.role;
     const isAdmin = isSuperUser || userRole === 'admin';
     if (!isAdmin) {
@@ -1393,140 +1428,111 @@ export default function ResultsPage() {
     }
   }, [selectedStudent, selectedSubject, multiSubjectMarks]);
 
-  const loadExistingBulkMarks = useCallback(async (examId, subjectId) => {
+  const loadExistingBulkMarks = useCallback(async (examId, subjectId, requestSeq) => {
     if (!examId || !subjectId) return;
     const cacheKey = `${examId}_${subjectId}`;
+    const seq = requestSeq ?? ++bulkLoadSeqRef.current;
+    const isCurrent = () => seq === bulkLoadSeqRef.current;
 
-    // 1. Instant load from memory cache (0ms)
-    let loadedInstantly = false;
-    if (bulkMarksInMemoryRef.current[cacheKey]) {
-      setBulkMarks(bulkMarksInMemoryRef.current[cacheKey]);
-      loadedInstantly = true;
-    } else {
-      // 2. Instant load from localStorage (0ms)
+    // Instant cache is safe only for the exact exam+subject pair. It is never
+    // reused for another subject that happens to sit next to it in the dropdown.
+    let cachedMarks = bulkMarksInMemoryRef.current[cacheKey];
+    if (!cachedMarks) {
       try {
         const cached = localStorage.getItem(`cache_marks_${cacheKey}`);
         if (cached) {
           const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === 'object') {
+            cachedMarks = parsed;
             bulkMarksInMemoryRef.current[cacheKey] = parsed;
-            setBulkMarks(parsed);
-            loadedInstantly = true;
           }
         }
-      } catch(e) {}
-
-      // 3. Instant load from existing loaded results state (0ms)
-      if (!loadedInstantly && Array.isArray(results) && results.length > 0) {
-        const instantMarks = {};
-        for (const r of results) {
-          const rExam = String(r.examination?.id || r.examination);
-          const rSubj = String(r.subject?.id || r.subject);
-          if (rExam === String(examId) && rSubj === String(subjectId)) {
-            const sid = r.student?.id || r.student;
-            if (sid) {
-              const w = r.written_marks;
-              const m = r.mcq_marks;
-              const p = r.practical_marks;
-              const ca = r.ca_marks;
-              const hw = r.hw_marks;
-              instantMarks[sid] = {
-                written: (w !== null && w !== undefined && w !== '') ? parseFloat(w) : '',
-                mcq: (m !== null && m !== undefined && m !== '') ? parseFloat(m) : '',
-                practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : '',
-                ca: (ca !== null && ca !== undefined && ca !== '') ? parseFloat(ca) : '',
-                hw: (hw !== null && hw !== undefined && hw !== '') ? parseFloat(hw) : ''
-              };
-            }
-          }
-        }
-        if (Object.keys(instantMarks).length > 0) {
-          bulkMarksInMemoryRef.current[cacheKey] = instantMarks;
-          setBulkMarks(instantMarks);
-        }
-      }
+      } catch (e) {}
     }
+    if (cachedMarks && isCurrent()) setBulkMarks(cachedMarks);
 
     try {
-      const selectedSubj = subjects.find(s => s.id === parseInt(subjectId));
-      const subjName = selectedSubj?.name;
-
-      // Fetch by ID first
+      // Fetch by BOTH ids. Do not fetch the whole exam and merge same-name
+      // subjects: duplicate subject rows made one subject's marks appear in
+      // another subject's input grid (e.g. Science <- Bangla 2nd paper).
       const res = await scopedGet('/api/results/results/', id, {
         examination: parseInt(examId, 10),
         subject: parseInt(subjectId, 10),
         page_size: 1000
       }, { timeout: 20000 });
 
+      // A slower response for the previous subject must never paint this grid.
+      if (!isCurrent()) return;
+
       const arr = Array.isArray(res.data) ? res.data : (res.data?.results || []);
       const incomingMarks = {};
-
-      const processResults = (list) => {
-          for (const r of list) {
-            const sid = r.student?.id || r.student;
-            if (sid) {
-              const w = r.written_marks;
-              const m = r.mcq_marks;
-              const p = r.practical_marks;
-              const ca = r.ca_marks;
-              const hw = r.hw_marks;
-              incomingMarks[sid] = {
-                written: (w !== null && w !== undefined && w !== '') ? parseFloat(w) : '',
-                mcq: (m !== null && m !== undefined && m !== '') ? parseFloat(m) : '',
-                practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : '',
-                ca: (ca !== null && ca !== undefined && ca !== '') ? parseFloat(ca) : '',
-                hw: (hw !== null && hw !== undefined && hw !== '') ? parseFloat(hw) : ''
-              };
-            }
-          }
-      };
-
-      processResults(arr);
-
-      // Fallback: If some students have marks under a different subject ID but same name (Duplicate check)
-      if (subjName) {
-          const resAlt = await scopedGet('/api/results/results/', id, {
-              examination: parseInt(examId, 10),
-              page_size: 2000
-          }, { timeout: 20000 });
-          const allRes = Array.isArray(resAlt.data) ? resAlt.data : (resAlt.data?.results || []);
-          const matches = allRes.filter(r => (r.subject?.name === subjName || r.subject_name === subjName) && String(r.subject?.id || r.subject) !== String(subjectId));
-          processResults(matches);
+      for (const r of arr) {
+        const rExam = String(r.examination?.id ?? r.examination ?? '');
+        const rSubj = String(r.subject?.id ?? r.subject ?? '');
+        // Even if a proxy ignores a query parameter, only accept the selected pair.
+        if (rExam !== String(examId) || rSubj !== String(subjectId)) continue;
+        const sid = r.student?.id || r.student;
+        if (!sid) continue;
+        const w = r.written_marks;
+        const m = r.mcq_marks;
+        const p = r.practical_marks;
+        const ca = r.ca_marks;
+        const hw = r.hw_marks;
+        incomingMarks[sid] = {
+          written: (w !== null && w !== undefined && w !== '') ? parseFloat(w) : '',
+          mcq: (m !== null && m !== undefined && m !== '') ? parseFloat(m) : '',
+          practical: (p !== null && p !== undefined && p !== '') ? parseFloat(p) : '',
+          ca: (ca !== null && ca !== undefined && ca !== '') ? parseFloat(ca) : '',
+          hw: (hw !== null && hw !== undefined && hw !== '') ? parseFloat(hw) : ''
+        };
       }
 
       bulkMarksInMemoryRef.current[cacheKey] = incomingMarks;
-      try { localStorage.setItem(`cache_marks_${cacheKey}`, JSON.stringify(incomingMarks)); } catch(_) {}
+      try { localStorage.setItem(`cache_marks_${cacheKey}`, JSON.stringify(incomingMarks)); } catch (_) {}
 
       setBulkMarks(prev => {
-          const merged = { ...incomingMarks };
-          Object.keys(prev).forEach(sid => {
-              const isDirty = !!dirtyMarksBuffer.current[`${sid}-${subjectId}`];
-              if (isDirty && prev[sid]) {
-                  merged[sid] = prev[sid];
-              }
-          });
-          return merged;
+        const merged = { ...incomingMarks };
+        // Preserve only rows edited in THIS selection after its fetch started.
+        bulkDirtyRowsRef.current.forEach(sid => {
+          if (prev[sid] !== undefined) merged[sid] = prev[sid];
+        });
+        return merged;
       });
     } catch (e) {
-      console.error('Error loading bulk marks:', e);
+      if (isCurrent()) console.error('Error loading bulk marks:', e);
     }
-  }, [id, subjects, results]);
+  }, [id]);
 
-  const lastLoadedBulkRef = useRef({ examId: null, subjectId: null });
+  const lastLoadedBulkRef = useRef(null);
   useEffect(() => {
     const examId = bulkForm.exam || selectedExam;
     const subjectId = bulkForm.subject;
-    if (bulkDialogOpen && examId && subjectId) {
-      if (lastLoadedBulkRef.current.examId !== String(examId) || lastLoadedBulkRef.current.subjectId !== String(subjectId)) {
-        lastLoadedBulkRef.current = { examId: String(examId), subjectId: String(subjectId) };
-        // We no longer call setBulkMarks({}) here to prevent flickering to zero.
-        // loadExistingBulkMarks will overwrite the state when data arrives.
-        loadExistingBulkMarks(examId, subjectId);
-      }
-    } else if (!bulkDialogOpen) {
-      lastLoadedBulkRef.current = { examId: null, subjectId: null };
+    if (!bulkDialogOpen) {
+      // Invalidate any in-flight response from the dialog that just closed.
+      bulkLoadSeqRef.current += 1;
+      lastLoadedBulkRef.current = null;
+      return;
     }
-  }, [bulkDialogOpen, bulkForm.exam, selectedExam, bulkForm.subject, loadExistingBulkMarks]);
+    if (!examId || !subjectId) return;
+
+    // Class/section/exam/subject are ALL part of the grid's identity. A section
+    // change can keep the same auto-selected subject; comparing only subject id
+    // would then leave the previous section's marks on screen.
+    const gridKey = JSON.stringify([
+      String(bulkForm.classroom || ''), String(examId), String(subjectId),
+      (bulkForm.section || []).map(String).join(',')
+    ]);
+    if (lastLoadedBulkRef.current === gridKey) return;
+
+    // Save edits still queued for the previous selection under their own exam/
+    // subject ids before switching the visible grid.
+    flushAutoSave();
+    lastLoadedBulkRef.current = gridKey;
+    const seq = ++bulkLoadSeqRef.current;
+    bulkDirtyRowsRef.current = new Set();
+    setBulkMarks({}); // Never display the previous subject's marks even briefly.
+    loadExistingBulkMarks(examId, subjectId, seq);
+  }, [bulkDialogOpen, bulkForm.classroom, bulkForm.exam, bulkForm.subject, bulkForm.section, selectedExam, loadExistingBulkMarks, flushAutoSave]);
 
   // Load sections for selected class in Add Result dialog
 
@@ -1627,7 +1633,7 @@ export default function ResultsPage() {
     }
 
     if (group === 'primary') {
-        if (s.includes('অংকন') || s.includes('drawing') || s.includes('চিত্রাংকন')) {
+        if (primaryWrittenMax(s) === 50) {
             return { written: 50, mcq: 30, practical: 0 };
         }
         return { written: 100, mcq: 30, practical: 0 };
@@ -2159,6 +2165,9 @@ export default function ResultsPage() {
       if (v < 0) v = 0;
       if (Number.isFinite(max)) v = Math.min(v, max);
     }
+    // This row is now explicitly owned by the teacher. "Save all" must only
+    // submit rows touched in this grid; untouched rows came from the server.
+    bulkDirtyRowsRef.current.add(String(sid));
     setBulkMarks(prev => {
       const newMarksForStudent = { ...(prev[sid] || {}), [field]: v };
       const next = { ...prev, [sid]: newMarksForStudent };
@@ -2244,9 +2253,20 @@ export default function ResultsPage() {
     if (examObj && examObj.total_marks) {
       toast.info(`এই বাল্ক ইনপুটে হিসাব হবে মোট ${examObj.total_marks} ধরে`);
     }
-    const rows = (bulkStudents || []).map(s => ({ sid: s.id, m: bulkMarks[s.id] || {} })).filter(r => r.m.written !== '' || r.m.mcq !== '' || r.m.practical !== '' || r.m.ca !== '' || r.m.hw !== '');
-    if (rows.length === 0) { toast.info('কোনো নম্বর প্রদান করা হয়নি'); return; }
+    // Do not re-submit every value that was merely loaded from the database.
+    // Those rows belong to this subject already; re-posting them used to copy
+    // the previous subject's grid into the newly selected subject as well.
+    const dirtyRows = bulkDirtyRowsRef.current;
+    const rows = (bulkStudents || [])
+      .filter(s => dirtyRows.has(String(s.id)))
+      .map(s => ({ sid: s.id, m: bulkMarks[s.id] || {} }))
+      .filter(r => r.m.written !== '' || r.m.mcq !== '' || r.m.practical !== '' || r.m.ca !== '' || r.m.hw !== '');
+    if (rows.length === 0) { toast.info('কোনো পরিবর্তিত নম্বর নেই'); return; }
     setBulkSaving(true);
+    const savingIds = rows.map(r => String(r.sid));
+    // Rows edited while the request is in flight get re-added by setBulkMark
+    // and remain dirty for the next save.
+    savingIds.forEach(sid => bulkDirtyRowsRef.current.delete(sid));
     const payload = {
       examination: examId,
       school_id: id,
@@ -2264,10 +2284,16 @@ export default function ResultsPage() {
     };
     try {
       await api.post(`/api/results/examinations/${examId}/bulk_results/?school=${id}`, payload);
+      // The rows just saved are now the server copy of THIS exact subject.
+      // Remove their queued auto-save copies so closing the dialog does not
+      // send them again (possibly after the user has already changed subject).
+      savingIds.forEach(sid => { delete dirtyMarksBuffer.current[`${sid}-${subjectId}`]; });
       closeBulkDialog();
       loadResults(examId);
       toast.success('নম্বর সফলভাবে সংরক্ষণ করা হয়েছে');
     } catch (e) {
+      // Keep the edited rows eligible for retry after a network/server error.
+      savingIds.forEach(sid => bulkDirtyRowsRef.current.add(sid));
       console.error('Bulk save error:', e?.response?.data || e);
       const errMsg = e?.response?.data?.detail || JSON.stringify(e?.response?.data) || 'নম্বর সংরক্ষণ করতে ব্যর্থ হয়েছে';
       toast.error(errMsg);

@@ -162,6 +162,7 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
 
         from django.db import transaction
         from decimal import Decimal
+        from academics.models import StudentProfile, Subject
 
         created = 0
         updated = 0
@@ -176,6 +177,37 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
 
                     if not student_id or not subject_id:
                         errors.append({"error": "Missing student or subject ID", "data": r_data})
+                        continue
+
+                    # A client can switch class/subject while a queued save is
+                    # still in flight. Refuse rows that don't belong to this
+                    # examination instead of writing them under this exam.
+                    row_exam = r_data.get('examination')
+                    if row_exam not in (None, '') and int(row_exam) != examination.id:
+                        errors.append({"error": "Examination mismatch", "student_id": student_id,
+                                       "subject_id": subject_id})
+                        continue
+                    student = StudentProfile.objects.filter(pk=int(student_id)).only(
+                        'id', 'school_id', 'classroom_id'
+                    ).first()
+                    subject = Subject.objects.filter(pk=int(subject_id)).only('id', 'school_id').first()
+                    if student is None or subject is None:
+                        errors.append({"error": "Unknown student or subject", "student_id": student_id,
+                                       "subject_id": subject_id})
+                        continue
+                    if student.school_id != examination.school_id or subject.school_id != examination.school_id:
+                        errors.append({"error": "Student/subject does not belong to this school",
+                                       "student_id": student_id, "subject_id": subject_id})
+                        continue
+                    # A result for a student from another class cannot be created
+                    # through this class's examination. Existing rows may still be
+                    # edited after a student has been promoted/moved.
+                    already_exists = Result.objects.filter(
+                        examination=examination, student_id=student.id, subject_id=subject.id
+                    ).exists()
+                    if not already_exists and student.classroom_id != examination.classroom_id:
+                        errors.append({"error": "Student does not belong to this examination class",
+                                       "student_id": student_id, "subject_id": subject_id})
                         continue
 
                     def clean_mark(val):
@@ -416,23 +448,19 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
         if not exam_type or not classroom_id:
             return Response({"detail": "Missing parameters"}, status=400)
 
-        try:
-            rank_cache_key = make_cache_key(request, 'overall-rank-list')
-        except Exception:
-            rank_cache_key = None
-        if rank_cache_key:
-            rank_cached = safe_cache_get(rank_cache_key)
-            if rank_cached is not None:
-                return Response(rank_cached)
-
         qs = StudentOverallResult.objects.filter(
             examination__school_id=sid,
             examination__exam_type=exam_type,
             examination__classroom_id=classroom_id
         )
 
-        if section_id:
-            qs = qs.filter(student__section_id=section_id)
+        if section_id and section_id != 'null':
+            if ',' in str(section_id):
+                ids = [s.strip() for s in str(section_id).split(',') if s.strip().isdigit()]
+                if ids:
+                    qs = qs.filter(student__section_id__in=ids)
+            elif str(section_id).isdigit():
+                qs = qs.filter(student__section_id=int(section_id))
         if year:
              qs = qs.filter(Q(examination__year=year) | Q(examination__exam_date__year=year))
 
@@ -440,8 +468,6 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
         qs = qs.select_related('student__user', 'examination__classroom')
 
         serializer = self.get_serializer(qs, many=True)
-        if rank_cache_key:
-            safe_cache_set(rank_cache_key, to_plain(serializer.data), DEFAULT_CACHE_TIMEOUT)
         return Response(serializer.data)
 
     @action(detail=False, methods=['get'])

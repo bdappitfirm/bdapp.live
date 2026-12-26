@@ -8,8 +8,19 @@ import PrintIcon from '@mui/icons-material/Print';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
 import { getMediaUrl } from '../utils/media';
 import { bengaliToEnglishNumber } from '../utils/helpers';
-import { primaryWrittenMax, primarySpecForSubject, isPrimaryClassName } from '../utils/primaryMaxima';
+import { primaryWrittenMax, isPrimaryClassName } from '../utils/primaryMaxima';
 import { filterClassroomsByYear, filterSectionsByYear } from '../utils/classroomUtils';
+
+const HEAD_LABELS = {
+  roll: { bn: 'রোল', en: 'Roll' },
+  name: { bn: 'শিক্ষার্থীর নাম', en: 'Student Name' },
+  section: { bn: 'শাখা', en: 'Section' },
+  total: { bn: 'মোট নম্বর', en: 'Total Marks' },
+  gpa: { bn: 'GPA', en: 'GPA' },
+  merit: { bn: 'মেধাক্রম', en: 'Merit Position' },
+  newRoll: { bn: 'নতুন রোল', en: 'New Roll' },
+  failedSubs: { bn: 'ফেইল করা বিষয়সমূহ', en: 'Failed Subjects' }
+};
 
 const scaleCAMark = (rawCaVal, isCombinedPaper = false) => {
   if (rawCaVal === null || rawCaVal === undefined || rawCaVal === '' || rawCaVal === '--') return null;
@@ -51,7 +62,8 @@ const scaleCCMark = (rawCcVal, isCombinedPaper = false) => {
 const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
   let lower = String(name || '').toLowerCase();
   const g = String(group || '').toLowerCase();
-  const groupCategory = isNT ? 'nine_ten' : 'six_to_eight';
+  const isPrimaryMode = !isNT && (g === 'primary' || g.includes('প্রাথমিক'));
+  const groupCategory = isNT ? 'nine_ten' : (isPrimaryMode ? 'primary' : 'six_to_eight');
 
   // 1. DYNAMIC SCHOOL SETTINGS MATCH (SubjectMarkConfig):
   if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length > 0 && lower) {
@@ -87,6 +99,11 @@ const getSubjectMaxima = (name, isNT, group = '', subjectMarkConfigs = []) => {
         return { cq: full, mcq: 0, pr: 0 };
       }
     }
+  }
+
+  // PRIMARY board default when the school has no manual subject config.
+  if (isPrimaryMode) {
+    return { cq: primaryWrittenMax(name), mcq: 30, pr: 0 };
   }
 
   // Handle combined subjects (e.g. Physics/Geography/Accounting)
@@ -176,7 +193,7 @@ const normalizeSubjKey = (n) => {
         if (is2 && has1) return 'arabic_combined';
         return 'arabic';
     }
-    if (low.includes('drawing') || low.includes('অংকন') || low.includes('আঁকা')) return 'drawing';
+    if (/drawing|আঁকা|অংকন|অঙ্কন|চিত্রাংকন|চিত্রাঙ্কন|চিত্রাংকণ|চিত্রাঙ্কণ/i.test(low)) return 'drawing';
 
     if (low.includes('religion') || low.includes('islam') || low.includes('hindu') || low.includes('ধর্ম') || low.includes('ইসলাম') || low.includes('হিন্দু') || low.includes('moral') || low.includes('নৈতিক')) return 'religion';
     if (low.includes('ict') || low.includes('তথ্য') || low.includes('information') || low.includes('communication') || low.includes('technology')) return 'ict';
@@ -389,6 +406,9 @@ const normalizeExamType = (type, name = '') => {
   const combined = `${n} ${t}`.trim();
   if (/pre[-_\s]?test|প্রাক[-_\s]?নির্বাচনী/i.test(combined)) return 'pre_test';
   if (/half[-_\s]?yearly|semi|mid|অর্ধ[-_\s]?বার্ষিক/i.test(combined)) return 'half_yearly';
+  // 'প্রান্তিক' (প্রথম/দ্বিতীয় প্রান্তিক) = terminal। নাম থেকে আগে নির্ধারণ করা হয়, যাতে পুরোনো ভুল
+  // exam_type ('annual') একে ছাপিয়ে না দেয়।
+  if (/প্রান্তিক|টার্মিনাল|terminal/i.test(n)) return 'terminal';
   if (/annual|final|বার্ষিক/i.test(combined)) return 'annual';
   if (/model|মডেল/i.test(combined)) return 'model';
   if (/first[-_\s]?term|প্রথম[-_\s]?সাময়িক/i.test(combined)) return 'first_term';
@@ -432,12 +452,15 @@ const getSectionName = (st, sectionList = []) => {
 };
 
 const isStudentInSection = (st, selectedSecs, sectionList = []) => {
-  if (!selectedSecs || selectedSecs.length === 0) return false;
-  const secIds = selectedSecs.map(v => String(v).toLowerCase().trim());
-  const stuSecId = String(getSectionId(st)).toLowerCase().trim();
-  const stuSecName = String(getSectionName(st, sectionList)).toLowerCase().trim();
+  if (!selectedSecs || selectedSecs.length === 0) return true;
+  const secIds = selectedSecs.map(v => String(v).trim());
+  const stuSecId = String(getSectionId(st)).trim();
+  if (secIds.includes(stuSecId)) return true;
 
-  return secIds.includes(stuSecId) || (stuSecName && secIds.includes(stuSecName));
+  const stuSecName = String(getSectionName(st, sectionList)).trim().toLowerCase();
+  if (stuSecName && secIds.map(v => String(v).toLowerCase().trim()).includes(stuSecName)) return true;
+
+  return false;
 };
 
 const MeritListPage = () => {
@@ -506,6 +529,8 @@ const MeritListPage = () => {
   const [loading, setLoading] = useState(false);
   // নতুন রোল কলাম ডিফল্টভাবে হায়েড; "নতুন রোল" বাটনে ক্লিক করলে মেধাক্রমের বদলে নতুন রোল কলাম দেখানো হয়।
   const [showNewRoll, setShowNewRoll] = useState(false);
+  const [sectionSelectOpen, setSectionSelectOpen] = useState(false);
+  const [resultLang, setResultLang] = useState('bn');
 
   const isMounted = useRef(true);
   const lastFetched = useRef("");
@@ -603,7 +628,7 @@ const MeritListPage = () => {
         if (secName.includes('arts') || secName.includes('humanities') || secName.includes('মানবিক')) return 'humanities';
     }
     return '';
-  }, [isNT, selectedGroup, selectedSections, sections]);
+  }, [isNT, selectedGroup, selectedSections.join(','), sections]);
 
   const studentListFiltered = useMemo(() => {
     return students.filter(s => {
@@ -663,7 +688,7 @@ const MeritListPage = () => {
             }
 
             // 1b. Fetch Subjects for this class/section (used to decide Religion vs Arabic & primary curriculum)
-            const subRes = await scopedGet('/api/academics/subjects/', id, { classroom: selectedClass, section: selectedSection, page_size: 200 }).catch(() => ({ data: [] }));
+            const subRes = await scopedGet('/api/academics/subjects/', id, { classroom: selectedClass, section: selectedSections.length > 0 ? selectedSections.join(',') : undefined, page_size: 200 }).catch(() => ({ data: [] }));
             if (!isMounted.current) return;
             const assignedList = Array.isArray(subRes.data) ? subRes.data : (subRes.data?.results || []);
 
@@ -680,7 +705,7 @@ const MeritListPage = () => {
             // 2. Fetch Students
             const stuRes = await scopedGet('/api/academics/students/', id, {
                 classroom: selectedClass,
-                section: selectedSection,
+                section: selectedSections.length > 0 ? selectedSections.join(',') : undefined,
                 group: activeGroup,
                 page_size: 500
             });
@@ -749,7 +774,7 @@ const MeritListPage = () => {
                 while (hasNext && page <= 25) {
                     const params = {
                         classroom: selectedClass || undefined,
-                        section: selectedSection || undefined,
+                        section: selectedSections.length > 0 ? selectedSections.join(',') : undefined,
                         group: activeGroup,
                         year: selectedYear,
                         examination: eId,
@@ -784,6 +809,7 @@ const MeritListPage = () => {
                 const overallRes = await scopedGet('/api/results/overall/combined_rank_list_by_exam_type/', id, {
                     exam_type: matchedExamType,
                     classroom: selectedClass,
+                    section: selectedSections.length > 0 ? selectedSections.join(',') : undefined,
                     year: selectedYear,
                     page_size: 2000
                 });
@@ -1102,7 +1128,7 @@ const MeritListPage = () => {
                         // PRIMARY: written 100 (50 for drawing) + a separate 30-mark tutorial in
                         // mcq_marks - the shared maxima describe 6-8 and under-scored primary
                         // subjects, which made the merit list CGPA/order disagree with the card.
-                        const spec = isPrimary ? primarySpecForSubject(sName) : getSubjectMaxima(sName, isNT, group, subjectMarkConfigs);
+                        const spec = getSubjectMaxima(sName, isNT, isPrimary ? 'primary' : group, subjectMarkConfigs);
                         const pMax = (spec.cq + spec.mcq + spec.pr || 100);
                         // কনফিগ-সচেতন প্রকৃত মোট: যে অংশের সর্বোচ্চ নম্বর ০ (অংশটি পরীক্ষায় নেই), তার নম্বর মোটে বাদ।
                         // ফলে শুধু-লিখিত ইংরেজি ২য় পত্রে ৯১+৩০=১২১ নয়, ৯১ ধরা হয় (ক্লাস রেজাল্ট/কার্ডের সমান)।
@@ -1112,7 +1138,7 @@ const MeritListPage = () => {
                         const effTotal = (effW + effM + effP) > 0 ? (effW + effM + effP) : (parseFloat(r.total_obtained) || 0);
                         tW += r.sumW; tM += r.sumM; tP += r.sumP; tO += Math.min(effTotal, pMax);
                         tPossible += pMax; cqM += spec.cq; mcqM += spec.mcq; prM += spec.pr;
-                        wPoss += primaryWrittenMax(sName);
+                        wPoss += (isPrimary && spec.cq > 0) ? spec.cq : primaryWrittenMax(sName);
                         // পত্রভিত্তিক ৭০-স্কেল (১ম ও ২য় পত্র আলাদা) — রেজাল্ট কার্ডের মোটের সঙ্গে সামঞ্জস্য
                         score70PerPaper += Math.round((effTotal / (pMax || 100)) * 70);
                     });
@@ -1137,8 +1163,15 @@ const MeritListPage = () => {
                     } else if (!pPresent) {
                         isSubjectPassed = false;
                     } else {
-                        // বাংলা/ইংরেজি সম্মিলিতসহ সব বিষয়ে পাস/ফেল শুধু মোট নম্বরের ৩৩%।
                         isSubjectPassed = totPass;
+                        if (isNT && key !== 'bangla' && key !== 'english') {
+                            let passCq = cqM > 0 ? (cqM === 50 ? 16 : Math.round(cqM * 0.33)) : 0;
+                            let passMcq = mcqM > 0 ? (mcqM === 25 ? 8 : Math.round(mcqM * 0.33)) : 0;
+                            let passPr = prM > 0 ? (prM === 25 ? 8 : Math.round(prM * 0.33)) : 0;
+                            if ((cqM > 0 && tW < passCq) || (mcqM > 0 && tM < passMcq) || (prM > 0 && tP < passPr)) {
+                                isSubjectPassed = false;
+                            }
+                        }
                     }
 
                     const isCombinedSubj = (key === 'bangla' || key === 'english' || tPossible >= 200);
@@ -1222,7 +1255,7 @@ const MeritListPage = () => {
                 sectionIndexMap.set(String(sec.id), idx);
             });
 
-            // Merit comparison logic: present students first, then passed students, fewer fails, higher GPA, higher total marks, roll tie-breaker
+            // Merit comparison: present first, fewer fails, higher GPA, higher total, roll tie-breaker
             const compareMerit = (a, b) => {
                 if (a.isAbsent !== b.isAbsent) return a.isAbsent ? 1 : -1;
                 const aPassed = (a.fails === 0);
@@ -1231,7 +1264,11 @@ const MeritListPage = () => {
                 if (a.fails !== b.fails) return a.fails - b.fails;
                 if (Math.abs(b.points - a.points) > 0.0001) return b.points - a.points;
                 if (Math.abs(b.rawScore - a.rawScore) > 0.01) return b.rawScore - a.rawScore;
-                return (Number(a.roll) || 0) - (Number(b.roll) || 0);
+                const rollDiff = (Number(a.roll) || 0) - (Number(b.roll) || 0);
+                if (rollDiff) return rollDiff;
+                const secDiff = String(a.section_id ?? '').localeCompare(String(b.section_id ?? ''), undefined, { numeric: true });
+                if (secDiff) return secDiff;
+                return String(a.student?.id ?? '').localeCompare(String(b.student?.id ?? ''), undefined, { numeric: true });
             };
 
             // Ranks calculation
@@ -1242,14 +1279,11 @@ const MeritListPage = () => {
                 bySection.get(sid).push(d);
             });
             const ranked = [];
-            // একাধিক শাখা একসাথে সিলেক্ট করা হলে ব্যাকএন্ডের মেধাক্রম শাখাভিত্তিক হয়, তাই নির্বাচিত সব
-            // শাখা একসাথে সাজিয়ে একটি সম্মিলিত মেধাক্রম (1..N) তৈরি করা হয়; অন্যথায় ব্যাকএন্ড মেধাক্রমই চূড়ান্ত।
-            const useCombinedRank = selectedSections.length > 1;
+            // মেধাক্রম সবসময় ব্যাকএন্ডের সঞ্চিত মান (যা রেজাল্ট কার্ডও দেখায়) — নির্বাচিত শাখা
+            // যতই হোক, তালিকা আর কার্ড কখনো আলাদা হবে না। ব্যাকএন্ড সারি না থাকলে লোকাল হিসাব fallback।
             bySection.forEach(list => {
                 list.sort(compareMerit);
-                let combinedRank = 0;
                 let seenRanked = 0;
-                let lastKey = null;
                 list.forEach((it) => {
                     if (it.isAbsent) {
                         // অনুপস্থিত শিক্ষার্থীরা সবার নিচে থাকবে (compareMerit ইতিমধ্যে শেষে রাখে)
@@ -1258,21 +1292,20 @@ const MeritListPage = () => {
                         return;
                     }
                     seenRanked++;
-                    // একই fails/GPA/মোট নম্বর হলে একই মেধাক্রম (ব্যাকএন্ডের tie নীতির সঙ্গে সঙ্গতিপূর্ণ)
-                    const key = `${it.fails}|${Number(it.points) || 0}|${Number(it.total) || 0}`;
-                    if (key !== lastKey) { combinedRank = seenRanked; lastKey = key; }
-                    // Backend merit (authoritative, shared by Result Card & Merit List) when a single
-                    // section is shown; otherwise the combined position across all selected sections.
-                    it.browserRank = (!useCombinedRank && it.backendRank != null && it.backendRank !== '')
-                        ? Number(it.backendRank)
-                        : combinedRank;
+                    // When multiple sections are selected (or no section selected), use the combinedRank
+                    // so multiple sections share a single combined merit sequence (1, 2, 3, 4...).
+                    // When a single section is selected, prefer stored backendRank if present.
+                    const useCombinedRank = selectedSections.length > 1 || selectedSections.length === 0;
+                    it.browserRank = (useCombinedRank || it.backendRank == null || it.backendRank === '')
+                        ? seenRanked
+                        : Number(it.backendRank);
                     ranked.push(it);
                 });
 
                 // নতুন রোল: শাখাভিত্তিক ইউনিক ১..N (দুইজন কখনও একই নতুন রোল পাবে না)। ক্রম: আগে সব
                 // পাশ, তারপর ১ ফেল, ২ ফেল ... ; প্রতিটি ধাপে সর্বোচ্চ মোট নম্বর (rawScore) আগে,
-                // মোট নম্বর এক হলে জিপিএ (points), জিপিএও এক হলে ছোট রোল আগে। সিঙ্গেল শাখায়
-                // ব্যাকএন্ডের সঞ্চিত new_roll authentic; একাধিক শাখা একসাথে হলে লোকাল সম্মিলিত ক্রম।
+                // মোট নম্বর এক হলে জিপিএ (points), জিপিএও এক হলে ছোট রোল আগে। ব্যাকএন্ডের সঞ্চিত
+                // new_roll authoritative (রেজাল্ট কার্ডের সাথে অভিন্ন); না থাকলে লোকাল ক্রম fallback।
                 const rollOrder = list.filter(it => !it.isAbsent).slice().sort((a, b) => {
                     const fa = Number(a.fails) || 0, fb = Number(b.fails) || 0;
                     if (fa !== fb) return fa - fb;
@@ -1281,9 +1314,10 @@ const MeritListPage = () => {
                     return (Number(a.roll) || 0) - (Number(b.roll) || 0);
                 });
                 rollOrder.forEach((it, i) => {
-                    it.newRoll = (!useCombinedRank && it.backendNewRoll != null && it.backendNewRoll !== '')
-                        ? Number(it.backendNewRoll)
-                        : (i + 1);
+                    const useCombinedRoll = selectedSections.length > 1 || selectedSections.length === 0;
+                    it.newRoll = (useCombinedRoll || it.backendNewRoll == null || it.backendNewRoll === '')
+                        ? (i + 1)
+                        : Number(it.backendNewRoll);
                 });
                 list.forEach(it => { if (it.isAbsent) it.newRoll = '--'; });
             });
@@ -1312,31 +1346,61 @@ const MeritListPage = () => {
         }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, selectedClass, selectedSections, selectedGroup, selectedExam, selectedYear, studentListFiltered.length, isNT, isSixToEight, subjectMarkConfigs]);
+  }, [id, selectedClass, selectedSections.join(','), selectedGroup, selectedExam, selectedYear, studentListFiltered.length, isNT, isSixToEight, subjectMarkConfigs]);
+
+  // নতুন রোল বাটন চালু থাকলে সিরিয়াল (প্রদর্শন ক্রম) হবে নতুন রোল অনুযায়ী;
+  // বন্ধ থাকলে মেধাক্রম (browserRank) অনুযায়ী। "সব শাখা" (selectedSections.length === 0) নির্বাচিত
+  // থাকলে শাখা-ভিত্তিক গ্রুপিং বজায় থাকে; নির্দিষ্ট একাধিক শাখা নির্বাচিত থাকলে গ্রুপিং করা হয় না
+  // (নাহলে অন্য শাখার শিক্ষার্থীরা একসাথে এসে তালিকার ক্রম বদলে যায়)।
+  const displayRankings = useMemo(() => {
+    if (!showNewRoll) return rankings;
+    const groupBySection = selectedSections.length === 0;
+    const secOrder = new Map();
+    sections.forEach((sec, idx) => secOrder.set(String(sec.id), idx));
+    return [...rankings].sort((a, b) => {
+      if (groupBySection && a.section_id !== b.section_id) {
+        const idxA = (a.section_id && secOrder.has(a.section_id)) ? secOrder.get(a.section_id) : 9999;
+        const idxB = (b.section_id && secOrder.has(b.section_id)) ? secOrder.get(b.section_id) : 9999;
+        if (idxA !== idxB) return idxA - idxB;
+        return (a.section_name || '').localeCompare(b.section_name || '');
+      }
+      if (a.isAbsent !== b.isAbsent) return a.isAbsent ? 1 : -1;
+      const na = (a.newRoll === '--' || a.newRoll == null) ? Number.MAX_SAFE_INTEGER : Number(a.newRoll);
+      const nb = (b.newRoll === '--' || b.newRoll == null) ? Number.MAX_SAFE_INTEGER : Number(b.newRoll);
+      if (na !== nb) return na - nb;
+      return (a.browserRank || 9999) - (b.browserRank || 9999);
+    });
+  }, [rankings, showNewRoll, selectedSections.length, sections]);
 
   const currentClassLabel = classrooms.find(c => String(c.id) === String(selectedClass))?.name || '---';
   const currentSectionLabel = useMemo(() => {
     if (selectedSections.length === 0) return 'কোনো শাখা সিলেক্ট করা হয়নি';
     const names = sections.filter(s => selectedSections.map(String).includes(String(s.id))).map(s => s.name);
     return names.length > 0 ? names.join(', ') : 'কোনো শাখা সিলেক্ট করা হয়নি';
-  }, [selectedSections, sections]);
+  }, [selectedSections.join(','), sections]);
 
   const currentExamLabel = useMemo(() => {
-    if (selectedExam === 'half_yearly') return 'অর্ধ-বার্ষিক পরীক্ষা';
-    if (selectedExam === 'annual') return 'বার্ষিক পরীক্ষা';
-    if (selectedExam === 'pre_test') return 'প্রাক-নির্বাচনী পরীক্ষা';
-    if (selectedExam === 'test') return 'নির্বাচনী (টেস্ট) পরীক্ষা';
-    if (selectedExam === 'model') return 'মডেল টেস্ট পরীক্ষা';
-    if (selectedExam === 'first_term') return 'প্রথম সাময়িক পরীক্ষা';
-    if (selectedExam === 'terminal') return 'টার্মিনাল পরীক্ষা';
-    return 'সকল পরীক্ষা';
-  }, [selectedExam]);
+    if (selectedExam === 'half_yearly') return resultLang === 'en' ? 'Half Yearly Examination' : 'অর্ধ-বার্ষিক পরীক্ষা';
+    if (selectedExam === 'annual') return resultLang === 'en' ? 'Annual Examination' : 'বার্ষিক পরীক্ষা';
+    if (selectedExam === 'pre_test') return resultLang === 'en' ? 'Pre-Test Examination' : 'প্রাক-নির্বাচনী পরীক্ষা';
+    if (selectedExam === 'test') return resultLang === 'en' ? 'Test Examination' : 'নির্বাচনী (টেস্ট) পরীক্ষা';
+    if (selectedExam === 'model') return resultLang === 'en' ? 'Model Test' : 'মডেল টেস্ট পরীক্ষা';
+    if (selectedExam === 'first_term') return resultLang === 'en' ? 'First Term Examination' : 'প্রথম সাময়িক পরীক্ষা';
+    if (selectedExam === 'terminal') return resultLang === 'en' ? 'Terminal Examination' : 'টার্মিনাল পরীক্ষা';
+    return resultLang === 'en' ? 'All Examinations' : 'সকল পরীক্ষা';
+  }, [selectedExam, resultLang]);
 
   return (
     <Box sx={{ p: 3, bgcolor: '#f5f5f5', minHeight: '100vh' }} className="merit-list-root">
       <Stack className="no-print" direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>মেধাতালিকা (Merit List) <VerifiedUserIcon color="success" sx={{ verticalAlign: 'middle', ml: 1 }} /></Typography>
-        <Stack direction="row" spacing={1}><Button variant="outlined" onClick={() => navigate(-1)}>Back</Button><Button variant={showNewRoll ? 'contained' : 'outlined'} color={showNewRoll ? 'success' : 'inherit'} onClick={() => setShowNewRoll(v => !v)}>নতুন রোল</Button><Button variant="contained" startIcon={<PrintIcon />} onClick={() => window.print()}>প্রিন্ট</Button></Stack>
+        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>{resultLang === 'en' ? 'Merit List' : 'মেধাতালিকা (Merit List)'} <VerifiedUserIcon color="success" sx={{ verticalAlign: 'middle', ml: 1 }} /></Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Button variant="outlined" onClick={() => navigate(-1)}>Back</Button>
+          <Button variant={showNewRoll ? 'contained' : 'outlined'} color={showNewRoll ? 'success' : 'inherit'} onClick={() => setShowNewRoll(v => !v)}>নতুন রোল</Button>
+          <Button variant="contained" color="secondary" startIcon={<PrintIcon />} onClick={() => window.print()}>প্রিন্ট (Print)</Button>
+          <Button variant="contained" color={resultLang === 'bn' ? 'primary' : 'inherit'} startIcon={<PrintIcon />} onClick={() => setResultLang('bn')}>বাংলায়</Button>
+          <Button variant="contained" color={resultLang === 'en' ? 'primary' : 'inherit'} startIcon={<PrintIcon />} onClick={() => setResultLang('en')}>ইংরেজীতে</Button>
+        </Stack>
       </Stack>
 
       <Paper className="no-print" sx={{ p: 2, mb: 3, borderTop: '4px solid #2e7d32' }}>
@@ -1351,6 +1415,9 @@ const MeritListPage = () => {
               <Select
                 labelId="ml-section-label"
                 multiple
+                open={sectionSelectOpen}
+                onOpen={() => setSectionSelectOpen(true)}
+                onClose={() => setSectionSelectOpen(false)}
                 value={selectedSections}
                 onChange={e => {
                   const val = e.target.value;
@@ -1358,16 +1425,19 @@ const MeritListPage = () => {
                   const availableSecIds = filterSectionsByYear(sections, selectedYear).map(s => String(s.id));
                   if (Array.isArray(val)) {
                     if (val.includes('ALL')) {
-                      const allSelected = availableSecIds.length > 0 && availableSecIds.every(sId => selectedSections.includes(sId));
-                      newSecs = allSelected ? [] : availableSecIds;
+                        const last = val[val.length - 1];
+                        if (last === 'ALL') {
+                            newSecs = [];
+                            setSectionSelectOpen(false);
+                        } else {
+                            newSecs = val.filter(v => v !== 'ALL');
+                        }
                     } else {
                       newSecs = val;
                     }
-                  } else if (val === 'ALL') {
-                    const allSelected = availableSecIds.length > 0 && availableSecIds.every(sId => selectedSections.includes(sId));
-                    newSecs = allSelected ? [] : availableSecIds;
-                  } else if (!val) {
+                  } else if (val === 'ALL' || !val) {
                     newSecs = [];
+                    setSectionSelectOpen(false);
                   } else {
                     newSecs = [val];
                   }
@@ -1448,8 +1518,12 @@ const MeritListPage = () => {
 
       <Box className="print-only" sx={{ display: 'none', textAlign: 'center', mb: 3, borderBottom: '2px solid black', pb: 2, "@media print": { display: 'block' } }}>
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 2, mb: 1 }}>{schoolInfo?.logo && <img src={getMediaUrl(schoolInfo.logo)} alt="Logo" style={{ height: '80px' }} />}<Box><Typography variant="h5" sx={{ fontWeight: 800, fontSize: '1.6rem' }}>{schoolInfo?.name}</Typography><Typography variant="body1" sx={{ fontSize: '1.0rem' }}>{schoolInfo?.address || ''}</Typography></Box></Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, mt: 1, textDecoration: 'underline' }}>মেধাতালিকা (Merit List)</Typography>
-          <Typography variant="h6">শ্রেণি: {currentClassLabel} | শাখা: {currentSectionLabel} | পরীক্ষা: {currentExamLabel} | বছর: {selectedYear}</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 700, mt: 1, textDecoration: 'underline' }}>{resultLang === 'en' ? 'Merit List' : 'মেধাতালিকা (Merit List)'}</Typography>
+          <Typography variant="h6">
+            {resultLang === 'en'
+              ? `Class: ${currentClassLabel} | Section: ${currentSectionLabel} | Exam: ${currentExamLabel} | Year: ${selectedYear}`
+              : `শ্রেণি: ${currentClassLabel} | শাখা: ${currentSectionLabel} | পরীক্ষা: ${currentExamLabel} | বছর: ${selectedYear}`}
+          </Typography>
       </Box>
 
       {loading ? <Box sx={{ textAlign: 'center', py: 5 }}><CircularProgress color="success" /><Typography sx={{ mt: 2, fontWeight: 'bold' }}>তথ্য প্রস্তুত করা হচ্ছে...</Typography></Box> : selectedSections.length === 0 ? (
@@ -1465,10 +1539,18 @@ const MeritListPage = () => {
       ) : rankings.length > 0 ? (
         <TableContainer component={Paper} sx={{ boxShadow: 3, width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch', borderRadius: 2 }}>
           <Table size="small" sx={{ width: '100%', borderCollapse: 'collapse', '& td, & th': { border: '1px solid #ddd', py: 1.2, px: 1.5 } }}>
-            <TableHead><TableRow sx={{ bgcolor: '#2e7d32', "& th": { color: 'white !important', fontWeight: 'bold' }, "@media print": { bgcolor: '#eee !important', "& th": { color: 'black !important' }, WebkitPrintColorAdjust: 'exact' } }}><TableCell align="center">রোল</TableCell><TableCell>শিক্ষার্থীর নাম</TableCell>{selectedSections.length > 1 && <TableCell align="center">শাখা</TableCell>}<TableCell align="center">মোট নম্বর</TableCell><TableCell align="center">GPA</TableCell>{showNewRoll ? <TableCell align="center">নতুন রোল</TableCell> : <TableCell align="center">মেধাক্রম</TableCell>}<TableCell>ফেইল করা বিষয়সমূহ</TableCell></TableRow></TableHead>
-            <TableBody>{rankings.map((r, idx) => (
+            <TableHead><TableRow sx={{ bgcolor: '#2e7d32', "& th": { color: 'white !important', fontWeight: 'bold' }, "@media print": { bgcolor: '#eee !important', "& th": { color: 'black !important' }, WebkitPrintColorAdjust: 'exact' } }}>
+              <TableCell align="center">{HEAD_LABELS.roll[resultLang]}</TableCell>
+              <TableCell>{HEAD_LABELS.name[resultLang]}</TableCell>
+              {selectedSections.length > 1 && <TableCell align="center">{HEAD_LABELS.section[resultLang]}</TableCell>}
+              <TableCell align="center">{HEAD_LABELS.total[resultLang]}</TableCell>
+              <TableCell align="center">{HEAD_LABELS.gpa[resultLang]}</TableCell>
+              {showNewRoll ? <TableCell align="center">{HEAD_LABELS.newRoll[resultLang]}</TableCell> : <TableCell align="center">{HEAD_LABELS.merit[resultLang]}</TableCell>}
+              <TableCell>{HEAD_LABELS.failedSubs[resultLang]}</TableCell>
+            </TableRow></TableHead>
+            <TableBody>{displayRankings.map((r, idx) => (
               <React.Fragment key={r.student.id}>
-                {!selectedSections.length && (idx === 0 || rankings[idx-1].section_id !== r.section_id || rankings[idx-1].section_name !== r.section_name) && (
+                {!selectedSections.length && (idx === 0 || displayRankings[idx-1].section_id !== r.section_id || displayRankings[idx-1].section_name !== r.section_name) && (
                   <TableRow sx={{ bgcolor: '#f0f4f0' }}>
                     <TableCell colSpan={6} sx={{ fontWeight: 'bold', textAlign: 'center', py: 1 }}>শাখা: {r.section_name}</TableCell>
                   </TableRow>
@@ -1488,10 +1570,10 @@ const MeritListPage = () => {
                     fontWeight: 600
                   }}>
                     {r.isAbsent
-                      ? 'অনুপস্থিত (Absent)'
+                      ? (resultLang === 'en' ? 'Absent' : 'অনুপস্থিত (Absent)')
                       : r.failedList.length > 0
-                        ? `মোট ফেল: ${r.failedList.length} = ${r.failedList.join(', ')}`
-                        : 'সব সাবজেক্টে পাশ'}
+                        ? `${resultLang === 'en' ? 'Total Fails' : 'মোট ফেল'}: ${r.failedList.length} = ${r.failedList.join(', ')}`
+                        : (resultLang === 'en' ? 'Passed all subjects' : 'সব সাবজেক্টে পাশ')}
                   </TableCell>
                 </TableRow>
               </React.Fragment>

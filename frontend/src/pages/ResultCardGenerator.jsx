@@ -4,7 +4,7 @@ import jsPDF from 'jspdf';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { useAcademics } from '../context/AcademicsContext';
-import { primaryWrittenMax, primarySpecForSubject } from '../utils/primaryMaxima';
+import { primaryWrittenMax } from '../utils/primaryMaxima';
 import { filterClassroomsByYear, filterSectionsByYear, sortSections } from '../utils/classroomUtils';
 import {
   Box,
@@ -115,6 +115,7 @@ const getEffectiveSubjectForGroup = (subjectName, group) => {
 const normalizeSubjKeyLocal = (n) => {
     const low = String(n).toLowerCase().trim();
 
+    if (/drawing|আঁকা|অংকন|অঙ্কন|চিত্রাংকন|চিত্রাঙ্কন|চিত্রাংকণ|চিত্রাঙ্কণ/i.test(low)) return 'drawing';
     if (low.includes('higher') || low.includes('উচ্চতর')) return 'higher';
     if (low.includes('math') || low.includes('গণিত')) return 'math';
     if (low.includes('history') || low.includes('ইতিহাস') || low.includes('সভ্যতা')) return 'history';
@@ -200,12 +201,41 @@ const translateSubLocal = (key) => {
         'physics': 'Physics', 'chemistry': 'Chemistry', 'biology': 'Biology', 'higher': 'Higher Mathematics',
         'accounting': 'Accounting', 'finance': 'Finance & Banking', 'business': 'Business Entrepreneurship',
         'history': 'History', 'geography': 'Geography', 'civics': 'Civics & Citizenship', 'economics': 'Economics',
-        'agriculture': 'Agriculture'
+        'agriculture': 'Agriculture', 'drawing': 'Drawing'
     };
     return map[key] || key;
 };
 
-const getSubjectMaxima = (name, isClassNineOrTen, group = '') => {
+const getSubjectMaxima = (name, isClassNineOrTen, group = '', subjectMarkConfigs = []) => {
+  const groupStr = String(group || '').toLowerCase();
+  const isPrimaryMode = !isClassNineOrTen && groupStr.includes('primary');
+  const groupCategory = isClassNineOrTen ? 'nine_ten' : (isPrimaryMode ? 'primary' : 'six_to_eight');
+  const lowerRaw = String(name || '').toLowerCase();
+  const canonicalKey = (str) => {
+    const norm = String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (norm.includes('ict') || norm.includes('তথ্য') || norm.includes('যোগাযোগ') || norm.includes('আইসিটি')) return 'ict';
+    if ((norm.includes('বাংলা') || norm.includes('bangla')) && /২[য়য়]|2nd|second|\bii\b|দ্বিতীয়|দ্বিতীয়/.test(norm)) return 'bangla_2nd';
+    if ((norm.includes('বাংলা') || norm.includes('bangla')) && /১ম|1st|first|প্রথম/.test(norm)) return 'bangla_1st';
+    return norm;
+  };
+  if (Array.isArray(subjectMarkConfigs) && subjectMarkConfigs.length && lowerRaw) {
+    const targetKey = canonicalKey(lowerRaw);
+    const cfg = subjectMarkConfigs.find(c => {
+      if (c.category && c.category !== 'all' && c.category !== groupCategory) return false;
+      const k = canonicalKey(c.subject_name);
+      return k === targetKey || (k.length > 3 && targetKey.includes(k)) || (targetKey.length > 3 && k.includes(targetKey));
+    });
+    if (cfg) {
+      const w = cfg.written_max != null ? parseFloat(cfg.written_max) : 0;
+      const m = cfg.mcq_max != null ? parseFloat(cfg.mcq_max) : 0;
+      const p = cfg.practical_max != null ? parseFloat(cfg.practical_max) : 0;
+      if ((Number.isFinite(w) && w > 0) || (Number.isFinite(m) && m > 0) || (Number.isFinite(p) && p > 0)) {
+        return { cq: Number.isFinite(w) ? w : 0, mcq: Number.isFinite(m) ? m : 0, pr: Number.isFinite(p) ? p : 0 };
+      }
+    }
+  }
+  if (isPrimaryMode) return { cq: primaryWrittenMax(name), mcq: 30, pr: 0 };
+
   const effectiveName = getEffectiveSubjectForGroup(name, group);
   const lower = String(effectiveName || '').toLowerCase();
 
@@ -422,7 +452,7 @@ export default function ResultCardGenerator() {
   const [examinations, setExaminations] = useState([]);
   const [selectedClass, setSelectedClass] = useState('');
   const [sections, setSections] = useState([]);
-  const [selectedSection, setSelectedSection] = useState('');
+  const [selectedSections, setSelectedSections] = useState([]);
   const [students, setStudents] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState('');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -444,6 +474,7 @@ export default function ResultCardGenerator() {
   const [layout, setLayout] = useState('standard');
   // নতুন রোল ডিফল্টভাবে হায়েড; "নতুন রোল" বাটনে ক্লিক করলে মেধাক্রমের বদলে নতুন রোল দেখানো হয়।
   const [showNewRoll, setShowNewRoll] = useState(false);
+  const [sectionSelectOpen, setSectionSelectOpen] = useState(false);
 
   const isMounted = React.useRef(true);
 
@@ -477,14 +508,14 @@ export default function ResultCardGenerator() {
   const availableStudents = useMemo(() => {
     if (!selectedClass) return [];
     const classIdStr = String(selectedClass);
-    const secIdStr = selectedSection ? String(selectedSection) : '';
+    const secIdArr = selectedSections.map(String);
 
     let list = (contextStudents || []).filter(s => {
       const sClassId = String(s.classroom?.id || s.classroom || '');
       if (sClassId !== classIdStr) return false;
-      if (secIdStr) {
+      if (secIdArr.length > 0) {
         const sSecId = String(s.section?.id || s.section || '');
-        if (sSecId !== secIdStr) return false;
+        if (!secIdArr.includes(sSecId)) return false;
       }
       return true;
     });
@@ -493,9 +524,9 @@ export default function ResultCardGenerator() {
       list = (students || []).filter(s => {
         const sClassId = String(s.classroom?.id || s.classroom || '');
         if (sClassId !== classIdStr) return false;
-        if (secIdStr) {
+        if (secIdArr.length > 0) {
           const sSecId = String(s.section?.id || s.section || '');
-          return sSecId === secIdStr;
+          if (!secIdArr.includes(sSecId)) return false;
         }
         return true;
       });
@@ -511,7 +542,7 @@ export default function ResultCardGenerator() {
       const bs = String(b?.roll_number ?? '');
       return as.localeCompare(bs, undefined, { numeric: true, sensitivity: 'base' });
     });
-  }, [selectedClass, selectedSection, contextStudents, students]);
+  }, [selectedClass, selectedSections, contextStudents, students]);
 
   const classExaminations = useMemo(() => {
     if (!selectedClass) return [];
@@ -608,10 +639,12 @@ export default function ResultCardGenerator() {
             setSections(secs);
           } catch (_) {}
           if (qSection) {
-            const numSec = parseInt(qSection, 10);
+            // qSection may be a comma-separated multi-section selection
+            // ("462,463"). parseInt() used to reduce that to only 462.
+            const deepLinkSectionIds = qSection.split(',').map(s => s.trim()).filter(Boolean);
             let list = [];
             try {
-              const studs = await scopedGet('/api/academics/students/', id, { classroom: Number.isNaN(numClass) ? qClass : numClass, section: Number.isNaN(numSec) ? qSection : numSec }, { timeout: 30000 });
+              const studs = await scopedGet('/api/academics/students/', id, { classroom: Number.isNaN(numClass) ? qClass : numClass, section: deepLinkSectionIds.join(',') }, { timeout: 30000 });
               list = Array.isArray(studs.data) ? studs.data : studs.data?.results || [];
             } catch (err) {
               if (err?.code === 'ECONNABORTED' || /timeout/i.test(String(err?.message || ''))) {
@@ -658,8 +691,8 @@ export default function ResultCardGenerator() {
           }
         }
         if (qSection) {
-          const numSecOnly = parseInt(qSection, 10);
-          setSelectedSection(Number.isNaN(numSecOnly) ? '' : numSecOnly);
+          const secArr = qSection.split(',').filter(Boolean);
+          setSelectedSections(secArr);
         }
         if (qStudent) {
           const numStudent = parseInt(qStudent, 10);
@@ -678,7 +711,7 @@ export default function ResultCardGenerator() {
         }
         if (qAuto === '1' && qClass && qStudent && (qExam || qExamId)) {
           const autoYear = qYear ? parseInt(qYear, 10) : selectedYear;
-          timeout = setTimeout(() => handleSearch(qExamId || null, null, autoYear), 200);
+          timeout = setTimeout(() => handleSearch(qExamId || null, null, autoYear, qSection ? qSection.split(',').filter(Boolean) : null), 200);
         }
       } catch (e) {
         console.warn('Deep link setup failed:', e);
@@ -741,7 +774,7 @@ export default function ResultCardGenerator() {
     setStudentData(null);
     setResults([]);
     setOverallResult(null);
-    setSelectedSection('');
+    setSelectedSections([]);
     setStudents([]);
     setExaminations([]);
 
@@ -815,6 +848,9 @@ export default function ResultCardGenerator() {
 
     if (/(প্রাক[-_\s]?নির্বাচনী|pre[-_\s]?test)/i.test(combined)) return 'pre_test';
     if (/(অর্ধ[-_\s]?বার্ষিক|half[-_\s]?yearly|mid|semi)/i.test(combined)) return 'half_yearly';
+    // 'প্রান্তিক' (প্রথম/দ্বিতীয় প্রান্তিক) = terminal। নাম থেকে আগে নির্ধারণ, যাতে পুরোনো ভুল
+    // exam_type ('annual') একে ছাপিয়ে না দেয়।
+    if (/(প্রান্তিক|টার্মিনাল|terminal)/i.test(examStr)) return 'terminal';
     if (/(বার্ষিক|final|annual|yearly)/i.test(combined)) return 'annual';
     if (/(মডেল|model)/i.test(combined)) return 'model';
     if (/(প্রথম\s*সাময়িক|first\s*term)/i.test(combined)) return 'first_term';
@@ -1338,7 +1374,7 @@ export default function ResultCardGenerator() {
     });
   };
 
-  const handleSearch = async (examIdOverride = null, targetLang = null, yearOverride = null) => {
+  const handleSearch = async (examIdOverride = null, targetLang = null, yearOverride = null, sectionSelectionOverride = null) => {
     if (loading) return; // Prevent double-triggering
 
     if (!selectedStudent || (!selectedExamType && !examIdOverride)) {
@@ -1359,7 +1395,17 @@ export default function ResultCardGenerator() {
       // Get student details
       const studentRes = await api.get(`/api/academics/students/${selectedStudent}/`, { timeout: 15000 });
       const student = studentRes.data;
-      const stuSectionId = student.section?.id || student.section || selectedSection;
+      // Auto-generation from a deep link can fire before React state contains
+      // the URL's section list; use the explicit override in that case.
+      const activeSelectedSections = Array.isArray(sectionSelectionOverride)
+        ? sectionSelectionOverride
+        : selectedSections;
+      const stuSectionId = student.section?.id || student.section || (activeSelectedSections.length === 1 ? activeSelectedSections[0] : '');
+      const isMultiSectionSelection = activeSelectedSections.length > 1;
+      const selectedSectionIds = new Set(activeSelectedSections.map(String));
+      // When more than one section is selected, the selected sections together
+      // form ONE ranking unit. Do not ask for / filter only the pupil's own roll section.
+      const rankSectionParam = isMultiSectionSelection ? activeSelectedSections.join(',') : stuSectionId;
 
       let baseStudentData = { student: overrideLogo ? { ...student, school_logo: overrideLogo } : student };
       setStudentData(baseStudentData);
@@ -1624,7 +1670,7 @@ export default function ResultCardGenerator() {
               params: {
                 exam_type: selType,
                 classroom: selectedClass,
-                section: stuSectionId,
+                section: rankSectionParam,
                 school: id,
                 year: selectedYear,
                 page_size: 2000
@@ -1644,7 +1690,14 @@ export default function ResultCardGenerator() {
                 const fullName = (fn + ' ' + ln).trim();
                 if (fullName.includes('TC') || fn.includes('TC') || ln.includes('TC')) return false;
 
-                const sSecId = String((typeof s.section === 'object') ? s.section.id : (s.section || o.section || o.section_id || ''));
+                // NOTE: `typeof null === 'object'`, so we must explicitly check for a non-null
+                // object before reading `.id`. Primary sections are null, which previously threw
+                // here and aborted the whole rank calculation (leaving the card with grade F / merit --).
+                const sSecId = String((s.section && typeof s.section === 'object') ? (s.section.id ?? '') : (s.section || o.section || o.section_id || ''));
+                // When the student has no section (primary), stuSectionId is '' — match peers that
+                // also have no section instead of dropping them all.
+                if (isMultiSectionSelection) return selectedSectionIds.has(sSecId);
+                if (stuSectionId === '' || stuSectionId === null || stuSectionId === undefined) return sSecId === '';
                 return sSecId === String(stuSectionId);
             });
 
@@ -1665,7 +1718,12 @@ export default function ResultCardGenerator() {
 
                 const aRoll = parseInt(String(a.student?.roll_number || a.roll_number || 999999).replace(/\D/g,''), 10);
                 const bRoll = parseInt(String(b.student?.roll_number || b.roll_number || 999999).replace(/\D/g,''), 10);
-                return aRoll - bRoll;
+                if (aRoll !== bRoll) return aRoll - bRoll;
+                const aSec = String(a.student?.section?.id ?? a.student?.section ?? '');
+                const bSec = String(b.student?.section?.id ?? b.student?.section ?? '');
+                const secDiff = aSec.localeCompare(bSec, undefined, { numeric: true });
+                if (secDiff) return secDiff;
+                return String(a.student?.id ?? '').localeCompare(String(b.student?.id ?? ''), undefined, { numeric: true });
             });
 
             const matchIndex = sortedList.findIndex(o => {
@@ -1675,12 +1733,17 @@ export default function ResultCardGenerator() {
 
             if (matchIndex !== -1) {
               const match = sortedList[matchIndex];
-              // Prefer the backend's stored merit (authoritative, computed by calculate_ranks on
-              // the canonical overall totals). Fall back to the position in the sorted list only
-              // when the stored rank is missing, so the card can never disagree with the
-              // Merit List / Class Results that read the same stored rank.
-              const storedRank = Number(match.rank) || null;
-              const finalRank = storedRank || Number(matchIndex + 1);
+              // A single section uses the stored per-section rank. Multiple selected
+              // sections are ONE combined section, so compute the GPA-first rank in
+              // that selection exactly as Merit List does (ties share a rank).
+              let finalRank;
+              if (isMultiSectionSelection) {
+                // Unique merit: equal GPA/total are ordered by roll/section above.
+                finalRank = matchIndex + 1;
+              } else {
+                const storedRank = Number(match.rank) || null;
+                finalRank = storedRank || Number(matchIndex + 1);
+              }
 
               overall = {
                 percentage: match.percentage,
@@ -1701,7 +1764,9 @@ export default function ResultCardGenerator() {
 
         if (!overall && exId) {
           try {
-            const res = await api.get('/api/results/overall/', { params: { student: student.id, examination: exId }, timeout: 15000 });
+            // Pass `school` so a global admin (whose profile school differs from the one being
+            // viewed) still resolves the correct examination's overall row instead of an empty list.
+            const res = await api.get('/api/results/overall/', { params: { student: student.id, examination: exId, school: id }, timeout: 15000 });
             const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
             // Never trust `list[0]`: pick the row that actually belongs to this student so a
             // stale/unfiltered response can't leak another student's total onto the card.
@@ -1955,7 +2020,7 @@ export default function ResultCardGenerator() {
       let overall = preFetchedOverall;
       if (!overall && matchingExams[0]?.id) {
          try {
-           const res = await api.get('/api/results/overall/', { params: { student: stuId, examination: matchingExams[0].id } });
+           const res = await api.get('/api/results/overall/', { params: { student: stuId, examination: matchingExams[0].id, school: id } });
            const list = Array.isArray(res.data) ? res.data : (res.data?.results || []);
            const row = list.find(o => String((o.student && typeof o.student === 'object') ? (o.student.id ?? '') : (o.student ?? o.student_id ?? '')) === String(stuId)) || (list.length === 1 ? list[0] : null);
            if (row) {
@@ -2009,22 +2074,24 @@ export default function ResultCardGenerator() {
       const sectionList = sourceStudents;
 
       if (sectionList.length === 0) {
-        toast.error(selectedSection ? 'এই সেকশনে কোনো শিক্ষার্থী পাওয়া যায়নি' : 'এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি');
+        toast.error(selectedSections.length > 0 ? 'এই সেকশনে কোনো শিক্ষার্থী পাওয়া যায়নি' : 'এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি');
         setBulkLoading(false);
         return;
       }
 
       const normalizedSelType = normalizeExamType(selectedExamType);
 
+      const targetSectionParam = selectedSections.length > 0 ? selectedSections.join(',') : '';
+
       // 1. Fetch EVERYTHING in bulk (scoped strictly to selected exam type with fallback)
       const [rRes, oRes, aRes] = await Promise.all([
-        scopedGet('/api/results/results/', id, { classroom: selectedClass, section: selectedSection, exam_type: normalizedSelType, year: selectedYear, page_size: 10000 }, { timeout: 25000 }).catch(() => ({ data: [] })),
+        scopedGet('/api/results/results/', id, { classroom: selectedClass, section: targetSectionParam, exam_type: normalizedSelType, year: selectedYear, page_size: 10000 }, { timeout: 25000 }).catch(() => ({ data: [] })),
         api.get('/api/results/overall/combined_rank_list_by_exam_type/', {
-          params: { exam_type: normalizedSelType, classroom: selectedClass, section: selectedSection, school: id, year: selectedYear, page_size: 2000 },
+          params: { exam_type: normalizedSelType, classroom: selectedClass, section: targetSectionParam, school: id, year: selectedYear, page_size: 2000 },
           timeout: 25000
         }).catch(() => ({ data: [] })),
         api.get('/api/attendance/summaries/get_by_section/', {
-          params: { classroom: selectedClass, section: selectedSection, year: selectedYear, school: id }
+          params: { classroom: selectedClass, section: targetSectionParam, year: selectedYear, school: id }
         }).catch(() => ({ data: [] }))
       ]);
 
@@ -2231,26 +2298,34 @@ export default function ResultCardGenerator() {
                   const hasActual = (r.hasActualMarks !== undefined ? r.hasActualMarks : ((r.written_marks !== '' && r.written_marks !== null) || (r.mcq_marks !== '' && r.mcq_marks !== null) || (r.practical_marks !== '' && r.practical_marks !== null)));
                   if (hasActual || (w+m+p) > 0 || parseFloat(r.total_obtained) > 0) { hasAnyMarks = true; pPresent = true; }
                   const sName = r.subject?.name || r.subject_name;
-                  const spec = isPrimaryClass ? primarySpecForSubject(sName) : getSubjectMaxima(sName, isNT, group);
+                  const spec = getSubjectMaxima(sName, isNT, isPrimaryClass ? 'primary' : group, subjectMarkConfigs);
                   const maxPossible = (spec.cq + spec.mcq + spec.pr || 100);
 
-                  let obt = (w + m + p) > 0 ? (w + m + p) : (parseFloat(r.total_obtained) || 0);
+                  let obt = (spec.cq > 0 ? w : 0) + (spec.mcq > 0 ? m : 0) + (spec.pr > 0 ? p : 0);
+                  if (obt <= 0) obt = parseFloat(r.total_obtained) || 0;
                   const cappedObt = obt > maxPossible ? maxPossible : obt;
 
                   tMarks += cappedObt; tPoss += maxPossible;
                   sumW += w; sumM += m; sumP += p;
                   cqMax += spec.cq; mcqMax += spec.mcq; prMax += spec.pr;
-                  wPoss += primaryWrittenMax(sName);
+                  wPoss += (isPrimaryClass && spec.cq > 0) ? spec.cq : primaryWrittenMax(sName);
               });
 
               if (isNT && (key === 'bangla' || key === 'english')) { tPoss = Math.max(tPoss, 200); if (tMarks > 200) tMarks = 200; }
 
-              // পাস/ফেল শুধু মোট নম্বরের ৩৩% দিয়েই নির্ধারিত হয় (অংশভিত্তিক শর্ত বাদ)।
               const totPass = isPrimaryClass
                   ? sumW >= Math.round((wPoss || 100) * 0.33 - 0.5)
                   : tMarks >= Math.round(tPoss * 0.33 - 0.5);
 
               let isPassed = pPresent && totPass;
+              if (isNT && key !== 'bangla' && key !== 'english') {
+                  let passCq = cqMax > 0 ? Math.round(cqMax * 0.33) : 0;
+                  let passMcq = mcqMax > 0 ? Math.round(mcqMax * 0.33) : 0;
+                  let passPr = prMax > 0 ? Math.round(prMax * 0.33) : 0;
+                  if ((cqMax > 0 && sumW < passCq) || (mcqMax > 0 && sumM < passMcq) || (prMax > 0 && sumP < passPr)) {
+                      isPassed = false;
+                  }
+              }
               // SPECIAL SYNC: School 63 English/Combined Subject Correction (mirror MeritListPage.jsx L591-592)
               if (isNT && key === 'english' && tPoss === 200 && tMarks >= 66) isPassed = true;
               if (isNT && key === 'english' && tPoss === 100 && tMarks >= 33) isPassed = true;
@@ -2277,8 +2352,6 @@ export default function ResultCardGenerator() {
           const finalCgpa = (subjectCount > 0 && fails === 0) ? Math.min(5.0, totalPoints / subjectCount) : 0;
           const studentRoll = stuObj.roll_number ? parseInt(String(stuObj.roll_number).replace(/\D/g, ''), 10) : 999999;
 
-          resultsPool.push({ sid, total: Math.round(score), rawScore: score, points: finalCgpa, fails, isAbsent: !hasAnyMarks, roll: studentRoll, section_id: String(stuObj.section?.id || stuObj.section || 'other') });
-
           overallByStudent[sid] = {
               percentage: (score / (subjectCount * 100) * 100).toFixed(2),
               total_marks_obtained: Math.round(score),
@@ -2291,7 +2364,7 @@ export default function ResultCardGenerator() {
           // Result Card's own overall row. The local mirror above stays as a fallback only.
           const apiRow = apiOverallByStudent[sid];
           if (apiRow) {
-              const apiFails = apiRow.failed_subjects_count !== null ? Number(apiRow.failed_subjects_count) : fails;
+              const apiFails = apiRow.failed_subjects_count != null ? Number(apiRow.failed_subjects_count) : fails;
               overallByStudent[sid] = {
                   ...overallByStudent[sid],
                   percentage: apiRow.percentage ?? overallByStudent[sid].percentage,
@@ -2305,14 +2378,33 @@ export default function ResultCardGenerator() {
                   failed_subjects_count: apiFails,
               };
           }
+
+          // Rank from the SAME authoritative CGPA/total/pass data printed on the
+          // card. Previously the pool used locally mirrored marks, which can
+          // differ on annual CA/HW subjects and produced total-first-looking
+          // ranks (e.g. Nusrat 4 instead of 2, Kamrun 3).
+          const rankRow = overallByStudent[sid];
+          const rankTotal = parseFloat(rankRow.total_marks_obtained);
+          const rankPoints = Number(rankRow.cgpa);
+          const rankFails = rankRow.failed_subjects_count != null ? Number(rankRow.failed_subjects_count) : (rankRow.is_passed ? 0 : (Number(fails) || 1));
+          resultsPool.push({
+              sid,
+              total: Math.round(Number.isFinite(rankTotal) ? rankTotal : score),
+              rawScore: Number.isFinite(rankTotal) ? rankTotal : score,
+              points: Number.isFinite(rankPoints) ? rankPoints : finalCgpa,
+              fails: Number.isFinite(rankFails) ? rankFails : fails,
+              isAbsent: !hasAnyMarks,
+              roll: studentRoll,
+              section_id: String(stuObj.section?.id || stuObj.section || 'other')
+          });
       }
 
       const finalRankMap = {};
       const bySectionMap = new Map();
       resultsPool.forEach(item => {
         // CRITICAL FIX: If we are looking for a specific section, only include students from that section in the ranking bucket
-        if (selectedSection) {
-            if (String(item.section_id) === String(selectedSection)) {
+        if (selectedSections.length > 0 && selectedSections[0] !== "") {
+            if (selectedSections.includes(String(item.section_id))) {
                 if (!bySectionMap.has('single')) bySectionMap.set('single', []);
                 bySectionMap.get('single').push(item);
             }
@@ -2332,7 +2424,11 @@ export default function ResultCardGenerator() {
           if (a.fails !== b.fails) return a.fails - b.fails;
           if (Math.abs(b.points - a.points) > 0.0001) return b.points - a.points;
           if (Math.abs(b.rawScore - a.rawScore) > 0.01) return b.rawScore - a.rawScore;
-          return (Number(a.roll) || 0) - (Number(b.roll) || 0);   // was a.roll - a.roll (no tie-break)
+          const rollDiff = (Number(a.roll) || 0) - (Number(b.roll) || 0);
+          if (rollDiff) return rollDiff;
+          const secDiff = String(a.section_id ?? '').localeCompare(String(b.section_id ?? ''), undefined, { numeric: true });
+          if (secDiff) return secDiff;
+          return String(a.sid ?? '').localeCompare(String(b.sid ?? ''), undefined, { numeric: true });
         });
         sectionItems.forEach((c, idx) => {
           finalRankMap[c.sid] = c.isAbsent ? null : (idx + 1);
@@ -2362,7 +2458,10 @@ export default function ResultCardGenerator() {
           // rank is missing.
           const fRank = finalRankMap[sid];
           const stored = overallByStudent[sid].rank;
-          overallByStudent[sid].rank = stored || fRank || null;
+          // Multi-section selection is ONE section: use the combined local rank.
+          overallByStudent[sid].rank = (selectedSections.length > 1)
+            ? (fRank ?? stored ?? null)
+            : (stored || fRank || null);
           overallByStudent[sid].rank_in_section = overallByStudent[sid].rank;
 
           // নতুন রোলও ঠিক একইভাবে ব্যাকএন্ডের সঞ্চিত মানই authentic; না থাকলে শাখা+ফেল-সংখ্যা
@@ -2472,7 +2571,7 @@ export default function ResultCardGenerator() {
         pdf.addImage(imgData, 'PNG', margin, margin, imgWidth, Math.min(imgHeight, pdfHeight - (margin * 2)));
       }
 
-      pdf.save(`bulk-result-cards-${selectedClass}-${selectedSection}.pdf`);
+      pdf.save(`bulk-result-cards-${selectedClass}-${selectedSections.join('_')}.pdf`);
       toast.success('সব কার্ড পিডিএফ হিসেবে ডাউনলোড হয়েছে');
     } catch (e) {
       console.error('Bulk PDF error:', e);
@@ -2491,18 +2590,35 @@ export default function ResultCardGenerator() {
     setStudentData(null);
     setResults([]);
     setOverallResult(null);
-    setSelectedSection('');
+    setSelectedSections([]);
     setForceLanguage('en');
     setTranslatedData(null);
     toast.info('Form reset');
   };
 
   const handleSectionChange = (e) => {
-    const p = parseInt(e.target.value, 10);
-    setSelectedSection(Number.isNaN(p) ? '' : p);
+    const val = e.target.value;
+    let newSecs = [];
+    if (Array.isArray(val)) {
+      if (val.includes('ALL')) {
+        const last = val[val.length - 1];
+        if (last === 'ALL') {
+          newSecs = [];
+          setSectionSelectOpen(false);
+        } else {
+          newSecs = val.filter(v => v !== 'ALL');
+        }
+      } else {
+        newSecs = val;
+      }
+    } else if (val === 'ALL' || !val) {
+      newSecs = [];
+      setSectionSelectOpen(false);
+    } else {
+      newSecs = [val];
+    }
+    setSelectedSections(newSecs);
     setSelectedStudent('');
-    // The student list is derived reactively by the `availableStudents` memo, so no
-    // network round-trip is needed here — the filtered students appear instantly.
   };
 
   const handleStudentChange = (e) => {
@@ -2551,16 +2667,27 @@ export default function ResultCardGenerator() {
           <TextField
             select
             label="ধাপ ১.৫: সেকশন নির্বাচন করুন"
-            value={selectedSection}
+            value={selectedSections}
             onChange={handleSectionChange}
             fullWidth
             disabled={!selectedClass}
+            SelectProps={{
+              multiple: true,
+              open: sectionSelectOpen,
+              onOpen: () => setSectionSelectOpen(true),
+              onClose: () => setSectionSelectOpen(false),
+              renderValue: (selected) => {
+                if (!selected || selected.length === 0) return "সকল শাখা (All)";
+                const names = availableSections.filter(s => selected.includes(String(s.id))).map(s => s.name);
+                return names.length > 0 ? names.join(', ') : "সকল শাখা (All)";
+              }
+            }}
           >
-            <MenuItem value="">
-              {availableSections.length === 0 ? "কোনো সেকশন পাওয়া যায়নি" : "সেকশন নির্বাচন করুন"}
+            <MenuItem value="ALL">
+              সকল শাখা (All Sections)
             </MenuItem>
             {filterSectionsByYear(availableSections, selectedYear).map((sec) => (
-              <MenuItem key={sec.id} value={sec.id}>
+              <MenuItem key={sec.id} value={String(sec.id)}>
                 {sec.name}
               </MenuItem>
             ))}

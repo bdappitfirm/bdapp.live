@@ -38,12 +38,7 @@ cd "$BACKEND_DIR"
 # 1) Apply NEW Django migrations only (existing tables/data untouched)
 echo "[1/7] Running Django migrations (--noinput, no data loss)..."
 # Safety: never use --fake-initial here; only regular migrate.
-"$VENV_PYTHON" manage.py migrate --noinput || {
-    echo "Migration reported conflict; attempting targeted fake of academics migrations..."
-    "$VENV_PYTHON" manage.py migrate academics 0011 --fake --noinput 2>/dev/null || true
-    "$VENV_PYTHON" manage.py migrate academics --fake --noinput 2>/dev/null || true
-    "$VENV_PYTHON" manage.py migrate --noinput
-}
+"$VENV_PYTHON" manage.py migrate --noinput
 
 # 2) Clear Django system cache to clear template caching
 echo "[2/7] Clearing Django cache..."

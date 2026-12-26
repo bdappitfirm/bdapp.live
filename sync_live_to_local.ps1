@@ -452,7 +452,7 @@ for ($attempt = 1; $attempt -le $maxRetries; $attempt++) {
 
     $ErrorActionPreference = 'Continue'
 
-    $dumpRes = @( & ssh -n -o ConnectTimeout=15 -o ServerAliveInterval=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $remoteCmd 2>&1 )
+    $dumpRes = @( & ssh -n -p 2222 -o ConnectTimeout=15 -o ServerAliveInterval=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $remoteCmd 2>&1 )
 
     $lastSshExit = $LASTEXITCODE
 
@@ -534,7 +534,7 @@ if (-not $dumpOk) {
 
         # Best-effort pull pg_dump error log if ssh recovered
 
-        scp -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_DUMP_LOG" `
+        scp -P 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_DUMP_LOG" `
 
             (Join-Path $TMP_DIR "dump_error.log") 2>$null | Out-Null
 
@@ -550,7 +550,7 @@ if (-not $dumpOk) {
 
     # Cleanup anything left on the remote end (best-effort; ignore errors)
 
-    & ssh -n -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" `
+    & ssh -n -p 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" `
 
         "rm -f $TMP_REMOTE_DUMP $TMP_REMOTE_DUMP_LOG" 2>$null | Out-Null
 
@@ -568,7 +568,7 @@ Write-Info "LIVE dump completed remotely (after $attempt attempt(s))."
 
 try {
 
-    scp -o ConnectTimeout=30 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_DUMP" $TMP_DUMP_SQL 2>&1 | Out-Null
+    scp -P 2222 -o ConnectTimeout=30 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_DUMP" $TMP_DUMP_SQL 2>&1 | Out-Null
 
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $TMP_DUMP_SQL) -or (Get-Item $TMP_DUMP_SQL).Length -eq 0) {
 
@@ -582,7 +582,7 @@ try {
 
     Write-Err "Failed to download dump: $_"
 
-    & ssh -n -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f $TMP_REMOTE_DUMP $TMP_REMOTE_DUMP_LOG" 2>$null | Out-Null
+    & ssh -n -p 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f $TMP_REMOTE_DUMP $TMP_REMOTE_DUMP_LOG" 2>$null | Out-Null
 
     exit 1
 
@@ -592,7 +592,7 @@ try {
 
 # Cleanup remote dump immediately
 
-& ssh -n -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f $TMP_REMOTE_DUMP $TMP_REMOTE_DUMP_LOG" 2>$null | Out-Null
+& ssh -n -p 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f $TMP_REMOTE_DUMP $TMP_REMOTE_DUMP_LOG" 2>$null | Out-Null
 
 
 
@@ -644,6 +644,33 @@ Write-Step "Step 3/6 : Post-processing dump (inject upsert / ON CONFLICT DO UPDA
 
 # ---------------------------------------------------------------------
 
+# FAST MIRROR PATH: after DELETE-all, UPSERT rewriting is unnecessary. Stream the
+# dump line-by-line instead of holding 376k INSERT statements in PowerShell
+# memory. This also copies multi-line INSERTs verbatim.
+$PROCESSED_SQL = Join-Path $TMP_DIR "live_data_processed.sql"
+$reverseTables = if ($SYNC_TABLES.Count -gt 1) { $SYNC_TABLES[($SYNC_TABLES.Count - 1)..0] } else { $SYNC_TABLES }
+$mirrorDeletes = New-Object System.Collections.Generic.List[string]
+$mirrorDeletes.Add("-- ===== MIRROR MODE: local == live for the synced tables =====")
+$mirrorDeletes.Add("SET CONSTRAINTS ALL DEFERRED;")
+foreach ($t in $reverseTables) { $mirrorDeletes.Add("DELETE FROM $t;") }
+$mirrorDeletes.Add("-- ===== end of mirror deletes =====")
+[System.IO.File]::WriteAllLines($PROCESSED_SQL, $mirrorDeletes, [System.Text.Encoding]::UTF8)
+$dumpReader = [System.IO.File]::OpenText($TMP_DUMP_SQL)
+$processedWriter = New-Object System.IO.StreamWriter($PROCESSED_SQL, $true, [System.Text.UTF8Encoding]::new($false))
+try {
+    while (($dumpLine = $dumpReader.ReadLine()) -ne $null) {
+        if ($dumpLine -match '^\\(un)?restrict\b') { continue }
+        $processedWriter.WriteLine($dumpLine)
+    }
+} finally {
+    $processedWriter.Dispose()
+    $dumpReader.Dispose()
+}
+Write-Info ("Mirror mode: {0} synced tables will be emptied and reloaded from LIVE." -f $SYNC_TABLES.Count)
+$script:insertsCnt = 0
+$script:nothingCnt = 0
+
+if ($false) {
 $filteredSqlLines = New-Object System.Collections.Generic.List[string]
 
 $inInsert       = $false          # currently inside a VALUES( block?
@@ -962,6 +989,9 @@ $mirrorDeletes.Add("-- ===== end of mirror deletes =====")
 Write-Info ("Mirror mode: {0} synced tables will be emptied and reloaded from LIVE." -f $SYNC_TABLES.Count)
 
 Write-Info ("Processed {0} INSERT statements with UPSERT (key-targeted DO UPDATE); {1} fell back to DO NOTHING." -f $script:insertsCnt, $script:nothingCnt)
+}
+
+Write-Info ("Streaming mirror copy complete; UPSERT rewrite not needed after DELETE-all.")
 
 
 
@@ -1002,8 +1032,26 @@ Write-Step "Step 4/6 : Importing into LOCAL PostgreSQL (MIRROR: local becomes id
 #     left half-empty - it either becomes live's exact copy or keeps its old data
 
 try {
-
-    $output = @(& cmd /c "$psql -U $LOCAL_DB_USER -d $LOCAL_DB_NAME -v ON_ERROR_STOP=1 -1 -f `"$($PROCESSED_SQL.Replace('\','/'))`" 2>&1")
+    $importOutput = @()
+    $importOk = $false
+    for ($importAttempt = 1; $importAttempt -le 3; $importAttempt++) {
+        $importOutput = @(& cmd /c "$psql -U $LOCAL_DB_USER -d $LOCAL_DB_NAME -v ON_ERROR_STOP=1 -1 -f `"$($PROCESSED_SQL.Replace('\','/'))`" 2>&1")
+        $failedThisAttempt = @($importOutput | Where-Object { $_ -match 'ERROR|FATAL|PANIC' })
+        if ($failedThisAttempt.Count -eq 0) {
+            $importOk = $true
+            break
+        }
+        # A concurrent local dev/request connection can make the all-table
+        # DELETE transaction the deadlock victim. PostgreSQL rolled it back
+        # cleanly, so retry the same atomic import after a short pause.
+        if (($failedThisAttempt -join "`n") -match 'deadlock detected' -and $importAttempt -lt 3) {
+            Write-Info ("Import deadlock on attempt {0}/3; transaction rolled back. Retrying after 2s..." -f $importAttempt)
+            Start-Sleep -Seconds 2
+            continue
+        }
+        break
+    }
+    $output = $importOutput
 
     $errorHits = 0
 
@@ -1055,7 +1103,7 @@ try {
 
     }
 
-    if ($errorHits -gt 0) {
+    if ($errorHits -gt 0 -or -not $importOk) {
 
         Write-Err "Import FAILED inside the single transaction -> EVERYTHING was rolled back; local data is unchanged."
 
@@ -1103,11 +1151,11 @@ try {
 
     $listCmd = "cd '$REMOTE_APP_DIR' && ./venv/bin/python get_media_list.py"
 
-    & ssh -n -o ConnectTimeout=30 -o ServerAliveInterval=15 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $listCmd 2>&1 | Out-Null
+    & ssh -n -p 2222 -o ConnectTimeout=30 -o ServerAliveInterval=15 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $listCmd 2>&1 | Out-Null
 
-    scp -o ConnectTimeout=30 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:/tmp/live_media_list.txt" $TMP_MEDIA_LIST 2>&1 | Out-Null
+    scp -P 2222 -o ConnectTimeout=30 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:/tmp/live_media_list.txt" $TMP_MEDIA_LIST 2>&1 | Out-Null
 
-    & ssh -n -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f /tmp/live_media_list.txt" 2>$null | Out-Null
+    & ssh -n -p 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f /tmp/live_media_list.txt" 2>$null | Out-Null
 
 
 
@@ -1151,7 +1199,7 @@ if (Test-Path -LiteralPath $TMP_MEDIA_LIST) {
 
         $empPhotoCmd = "sudo -u $REMOTE_DB_USER psql -d $REMOTE_DB_NAME -A -t -q -c 'SELECT DISTINCT TRIM(photo) FROM public.employees_employee WHERE photo IS NOT NULL AND length(TRIM(photo)) > 0'"
 
-        $empPhotos = @(& ssh -n -o ConnectTimeout=20 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $empPhotoCmd 2>&1)
+        $empPhotos = @(& ssh -n -p 2222 -o ConnectTimeout=20 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $empPhotoCmd 2>&1)
 
         $empValid = @($empPhotos | ForEach-Object { ("$_").Trim() } |
 
@@ -1337,9 +1385,9 @@ except Exception as e:
 
     try {
 
-        scp -o ConnectTimeout=30 -o BatchMode=yes $TMP_MISSING_LIST "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_MISSING" 2>&1 | Out-Null
+        scp -P 2222 -o ConnectTimeout=30 -o BatchMode=yes $TMP_MISSING_LIST "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_MISSING" 2>&1 | Out-Null
 
-        scp -o ConnectTimeout=30 -o BatchMode=yes $TMP_PY_SCRIPT "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_PY" 2>&1 | Out-Null
+        scp -P 2222 -o ConnectTimeout=30 -o BatchMode=yes $TMP_PY_SCRIPT "${SSH_USER}@${VPS_IP}:$TMP_REMOTE_PY" 2>&1 | Out-Null
 
     } catch {
 
@@ -1361,7 +1409,7 @@ if ($missingPaths.Count -gt 0) {
 
 
 
-    $tarRes = & ssh -n -o ConnectTimeout=60 -o ServerAliveInterval=15 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $remoteTarCmd 2>&1
+    $tarRes = & ssh -n -p 2222 -o ConnectTimeout=60 -o ServerAliveInterval=15 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" $remoteTarCmd 2>&1
 
     $tarFlat = ($tarRes | Out-String)
 
@@ -1391,7 +1439,7 @@ if ($missingPaths.Count -gt 0) {
 
         try {
 
-            $scpOutput = scp -o ConnectTimeout=120 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$remoteTarPath" $TMP_LOCAL_TAR 2>&1
+            $scpOutput = scp -P 2222 -o ConnectTimeout=120 -o BatchMode=yes "${SSH_USER}@${VPS_IP}:$remoteTarPath" $TMP_LOCAL_TAR 2>&1
 
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $TMP_LOCAL_TAR) -or (Get-Item $TMP_LOCAL_TAR).Length -eq 0) {
 
@@ -1441,7 +1489,7 @@ if ($missingPaths.Count -gt 0) {
 
             # Cleanup remote tar file
 
-            & ssh -n -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f '$remoteTarPath'" 2>$null | Out-Null
+            & ssh -n -p 2222 -o ConnectTimeout=10 -o BatchMode=yes "${SSH_USER}@${VPS_IP}" "rm -f '$remoteTarPath'" 2>$null | Out-Null
 
         }
 
@@ -1593,7 +1641,10 @@ if ($ERRORS.Count) {
 
 Write-Host "--------------------------------" -ForegroundColor Cyan
 
+if ($ERRORS.Count -gt 0) {
+    Write-Host "  FAILED - local data was rolled back; see errors above." -ForegroundColor Red
+    exit 1
+}
 Write-Host "  DONE - only DATA synced (NO code/logic/schema)." -ForegroundColor Green
 
 Write-Host ""
-
