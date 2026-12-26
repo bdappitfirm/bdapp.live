@@ -1356,9 +1356,22 @@ const AcademicTranscriptCard = memo(({ studentData, results: rawResults, overall
     return inferredGroup === 'primary';
   }, [inferredGroup]);
 
+  const isFirstGrade = useMemo(() => {
+    const classText = [
+      student?.classroom?.name,
+      student?.classroom_name,
+      examination?.classroom?.name,
+      typeof student?.classroom === 'string' ? student.classroom : '',
+    ].filter(Boolean).map(s => String(s).toLowerCase()).join(' ');
+    return /প্রথম|১ম|\bfirst\b|\bone\b|class\s*[-:]?\s*1\b|শ্রেণি\s*[-:]?\s*1\b/i.test(classText);
+  }, [student, examination]);
+
   const displayMainSubjects = useMemo(() => {
-    return displayResults.main;
-  }, [displayResults.main]);
+    // First grade has no Religion subject; hide the blank legacy row.
+    return isFirstGrade
+      ? displayResults.main.filter(r => !isRelSubj(r.subject?.name || r.subject_name))
+      : displayResults.main;
+  }, [displayResults.main, isFirstGrade]);
 
   const primaryTotals = useMemo(() => {
     if (!isPrimary) return null;
