@@ -74,7 +74,16 @@ const sortSubjectsByOrder = (arr, allResults, group = '') => {
   if (!Array.isArray(arr) || arr.length === 0) return arr;
 
   const weightedArr = arr.map(item => {
-    const isOpt = item.is_optional_detected || allResults.some(r => (r.id === item.id || r.subject?.id === item.subject?.id) && r.is_optional_detected);
+    const isOpt = item.is_optional_detected || allResults.some(r => {
+      if (!r.is_optional_detected) return false;
+      if (r.id != null && item.id != null && String(r.id) === String(item.id)) return true;
+      const rid = r.subject?.id;
+      const iid = item.subject?.id;
+      // শুধু প্রকৃত subject id থাকলেই মেলানো হয়। merged বাংলা/ইংরেজি/ধর্ম ও synthetic
+      // "missing-*" সারির subject.id থাকে না — `undefined === undefined` মিলিয়ে এদের
+      // ভুলভাবে optional ধরে কার্ডের একেবারে নিচে পাঠিয়ে দিত (বিজ্ঞান গ্রুপের বাগ)।
+      return rid != null && iid != null && String(rid) === String(iid);
+    });
     return {
       item,
       weight: getSubjectOrderWeight(item, isOpt, group)

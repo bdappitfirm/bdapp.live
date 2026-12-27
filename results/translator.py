@@ -27,6 +27,9 @@ FALLBACK_SUBJECTS = {
     "বাংলা প্রথম পত্র": "Bengali 1st Paper", "বাংলা দ্বিতীয় পত্র": "Bengali 2nd Paper",
     "ইংরেজি": "English", "ইংরেজি ১ম": "English 1st", "ইংরেজি ২য়": "English 2nd",
     "ইংরেজি প্রথম পত্র": "English 1st Paper", "ইংরেজি দ্বিতীয় পত্র": "English 2nd Paper",
+    "ইংরেজি প্রথমপত্র": "English 1st Paper", "ইংরেজি দ্বিতীয়পত্র": "English 2nd Paper",
+    "ইংরেজি ২য় পত্র": "English 2nd Paper", "ইংরেজি-২য় পত্র": "English 2nd Paper",
+    "ইংরেজি ২য় পত্র": "English 2nd Paper", "ইংরেজি-২য় পত্র": "English 2nd Paper",
     "গণিত": "Mathematics", "সাধারণ গণিত": "General Mathematics", "উচ্চতর গণিত": "Higher Mathematics",
     "বিজ্ঞান": "Science", "পদার্থ": "Physics", "পদার্থবিজ্ঞান": "Physics", "পদার্থ বিজ্ঞান": "Physics",
     "রসায়ন": "Chemistry", "রসায়ন": "Chemistry", "জীববিজ্ঞান": "Biology", "জীব বিজ্ঞান": "Biology",
@@ -37,7 +40,8 @@ FALLBACK_SUBJECTS = {
     "কৃষি শিক্ষা/গার্হস্থ্য বিজ্ঞান": "Agriculture/Home Science",
     "বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা": "History", "পৌরনীতি ও নাগরিকতা": "Civics",
     "শারীরিক শিক্ষা": "Physical Education", "ক্যারিয়ার শিক্ষা": "Career Education",
-    "চারু ও কারুকলা": "Arts & Crafts", "অঙ্কন": "Drawing"
+    "চারু ও কারুকলা": "Arts & Crafts", "অঙ্কন": "Drawing",
+    "আরবি": "Arbi", "আরবী": "Arbi", "arbi": "Arbi", "arabic": "Arbi"
 }
 
 def translate_to_english(data_dict):
@@ -97,4 +101,9 @@ def translate_to_english(data_dict):
                         else: results[key] = val
         except Exception: pass
 
+    # The school's English cards consistently call the subject "Arbi".
+    # Keep this exact label even if the optional AI pass suggests "Arabic".
+    for subject_name in list(results["subjects"].keys()):
+        if re.search(r"আরবি|আরবী|arabic|arbi", str(subject_name), re.IGNORECASE):
+            results["subjects"][subject_name] = "Arbi"
     return results

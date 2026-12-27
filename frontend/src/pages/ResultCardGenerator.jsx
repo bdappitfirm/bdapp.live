@@ -53,6 +53,11 @@ const isRelSubjLocal = (subjName) => /religion|islam|hindu|buddhist|christian|�
 
 const BN_2ND_REGEX = /(২য়|২য়|2nd|second|দ্বিতীয়|দ্বিতীয়|\bii\b| 2)/i;
 
+// পত্র (১ম/২য়) শনাক্ত করার প্যাটার্ন — শুধু '১ম/২য়' সংখ্যা নয়, 'প্রথম/দ্বিতীয়/first/second' শব্দরূপও ধরে।
+// নাহলে "ইংরেজি প্রথম পত্র"-কে combined ভেবে বাদ দেওয়া হয় এবং ১ম পত্রের নম্বর মোট থেকে হারিয়ে যায়।
+// (ClassResultsPage.jsx-এর SPECIFIC_PAPER_PAT-এর সাথে সামঞ্জস্যপূর্ণ।)
+const SPECIFIC_PAPER_PAT = /(1st|2nd|১ম|২য়|২য়|first|second|প্রথম|দ্বিতীয়|দ্বিতীয়|দিতীয়)/i;
+
 const sumStr = (s) => String(s || '').split('+').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
 
 // Strict, single source of truth for "does this examination belong to the selected year?".
@@ -937,15 +942,16 @@ export default function ResultCardGenerator() {
     const passMarks = getPassMarks(exams);
     if (group === 'primary') {
       const exObj = examination || {};
-      let wMax = parseFloat(exObj?.written_max) || 0;
-      if (!wMax) {
-        const spec = getSubjectMaximaForClass(name) || {};
-        wMax = parseFloat(spec.written) || 0;
-      }
+      // Drawing/অংকন has its own 50-mark maximum; the examination-wide
+      // written_max (100) is not its ceiling. Config/subject maximum wins.
+      const spec = getSubjectMaxima(name, false, 'primary', subjectMarkConfigs) || {};
+      let wMax = parseFloat(spec.cq) || 0;
+      if (!wMax) wMax = parseFloat(exObj?.written_max) || 0;
       const writtenAbsent = (w === null || w === undefined || (typeof w === 'string' && w.trim() === '') || isNaN(parseFloat(w)));
       if (writtenAbsent) return false;
       if (wMax > 0) {
-        return w >= Math.round(wMax / 3 - 0.5);
+        // 50-mark drawing needs 17 (half-up of 16.5), not 16.
+        return w >= Math.round(wMax * 0.33 + 1e-9);
       }
       return w >= passMarks;
     }
@@ -1160,11 +1166,11 @@ export default function ResultCardGenerator() {
       if (validSubjKeys && validSubjKeys.size > 0 && !validSubjKeys.has(nm) && !validSubjKeys.has(nm.split('_')[0]) && !studentHasMarksForNormKey) continue;
 
       // Skip redundant combined records if specific papers exist (Matches Merit List logic)
-      const isCombined = !String(subjName || '').match(/(1st|2nd|১ম|২য়|২য়)/);
+      const isCombined = !SPECIFIC_PAPER_PAT.test(String(subjName || ''));
       const hasSpecificPapers = sortedArr.some(x => {
           const xName = String(x.subject_name || x.subject?.name || '').toLowerCase();
           const xKey = normalizeSubjKeyLocal(xName);
-          return (xKey.startsWith(nm.split('_')[0]) && xName.match(/(1st|2nd|১ম|২য়|২য়)/)) || xKey === nm + '_p1' || xKey === nm + '_p2';
+          return (xKey.startsWith(nm.split('_')[0]) && SPECIFIC_PAPER_PAT.test(xName)) || xKey === nm + '_p1' || xKey === nm + '_p2';
       });
       if (isClassNineOrTen && isCombined && hasSpecificPapers) continue;
 
@@ -1203,21 +1209,27 @@ export default function ResultCardGenerator() {
       let gradeTotalMax = totalMax;
       if (isPrimaryGroupForCalc) {
         const exObjForCalc = r.examination || {};
-        let wm = parseFloat(exObjForCalc?.written_max) || 0;
-        if (!wm) {
-          const sp = getSubjectMaximaForClass(r.subject?.name || r.subject_name || subjName) || {};
-          wm = parseFloat(sp.written) || 0;
-        }
+        const sp = getSubjectMaxima(r.subject?.name || r.subject_name || subjName, false, 'primary', subjectMarkConfigs) || {};
+        let wm = parseFloat(sp.cq) || 0;
+        if (!wm) wm = parseFloat(exObjForCalc?.written_max) || 0;
         gradeTotalMax = wm > 0 ? wm : 100;
         gradeObtained = w;
       }
 
-      const passed = isPrimaryGroupForCalc ?
-        computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination) :
-        ((r.is_passed !== undefined && r.is_passed !== null) ? r.is_passed : computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination));
+      // Result.save() already applied the school's board rules. Keep its
+      // authoritative pass/grade/GPA; local recomputation is only a fallback
+      // for synthetic rows that do not have those stored values.
+      const hasServerGrade = r.is_passed !== undefined && r.is_passed !== null &&
+        r.grade !== undefined && r.grade !== null && r.gpa !== undefined && r.gpa !== null;
+      const passed = hasServerGrade
+        ? Boolean(r.is_passed)
+        : computeSubjectPass(r.subject?.name || r.subject_name || nm, w, m, p, exams, r.examination);
 
       let gradeRecalc, gpaRecalc;
-      if (isPrimaryGroupForCalc) {
+      if (hasServerGrade) {
+        gradeRecalc = r.grade;
+        gpaRecalc = r.gpa;
+      } else if (isPrimaryGroupForCalc) {
         const rec = calculateGradeAndGPA(gradeObtained, gradeTotalMax, passed);
         gradeRecalc = rec.grade;
         gpaRecalc = rec.gpa;
@@ -2208,11 +2220,11 @@ export default function ResultCardGenerator() {
               }
 
               // Skip redundant combined records if specific papers exist (Matches Merit List logic)
-              const isCombined = !rawName.match(/(1st|2nd|১ম|২য়|২য়)/);
+              const isCombined = !SPECIFIC_PAPER_PAT.test(rawName);
               const hasSpecificPapers = stuResults.some(x => {
                   const xName = String(x.subject_name || x.subject?.name || '').toLowerCase();
                   const xKey = normalizeSubjKeyLocal(xName);
-                  return (xKey.startsWith(key.split('_')[0]) && xName.match(/(1st|2nd|১ম|২য়|২য়)/)) || xKey === key + '_p1' || xKey === key + '_p2';
+                  return (xKey.startsWith(key.split('_')[0]) && SPECIFIC_PAPER_PAT.test(xName)) || xKey === key + '_p1' || xKey === key + '_p2';
               });
               if (isNT && isCombined && hasSpecificPapers) return;
 
@@ -2898,8 +2910,9 @@ export default function ResultCardGenerator() {
                 } : studentData}
                 results={translatedData ? results.map(r => {
                   const name = r.subject?.name || r.subject_name;
-                  const transName = translatedData.subjects?.[name] || translatedData.subjects?.[name.toLowerCase()] || name;
-                  return { ...r, subject: { ...r.subject, name: transName }, subject_name: transName };
+                  const rawTransName = translatedData.subjects?.[name] || translatedData.subjects?.[name.toLowerCase()] || name;
+                  const transName = /আরবি|আরবী|^arbi$|^arabic$/i.test(rawTransName) ? 'Arbi' : rawTransName;
+                  return { ...r, subject: { ...r.subject, name: transName }, subject_name: transName, _logical_subject_name: name };
                 }) : results}
                 overallResult={overallResult}
                 examination={overrideLogo ? { ...(examination || {}), school_logo: overrideLogo } : examination}
@@ -2926,8 +2939,9 @@ export default function ResultCardGenerator() {
                 } : studentData}
                 results={translatedData ? results.map(r => {
                   const name = r.subject?.name || r.subject_name;
-                  const transName = translatedData.subjects?.[name] || translatedData.subjects?.[name.toLowerCase()] || name;
-                  return { ...r, subject: { ...r.subject, name: transName }, subject_name: transName };
+                  const rawTransName = translatedData.subjects?.[name] || translatedData.subjects?.[name.toLowerCase()] || name;
+                  const transName = /আরবি|আরবী|^arbi$|^arabic$/i.test(rawTransName) ? 'Arbi' : rawTransName;
+                  return { ...r, subject: { ...r.subject, name: transName }, subject_name: transName, _logical_subject_name: name };
                 }) : results}
                 overallResult={overallResult}
                 examination={overrideLogo ? { ...(examination || {}), school_logo: overrideLogo } : examination}
