@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from schools.models import School
-from .models import ClassRoom, Section, Subject, StudentProfile, TeacherAssignment, VirtualClass, Building, Room, ExamSeatPlan
+from .models import ClassRoom, Section, Subject, StudentProfile, StudentEnrollment, TeacherAssignment, VirtualClass, Building, Room, ExamSeatPlan
 from django.contrib.auth import get_user_model
 from users.models import Profile
 import re
@@ -425,3 +425,46 @@ class ExamSeatPlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExamSeatPlan
         fields = ['id', 'examination', 'student', 'room', 'seat_number', 'gender_segregated', 'session']
+
+
+class StudentEnrollmentSerializer(serializers.ModelSerializer):
+    """Roster row for one academic year, with the historical student snapshot."""
+
+    student = StudentProfileSerializer(read_only=True)
+    classroom = TinyClassRoomSerializer(read_only=True)
+    section = TinySectionSerializer(read_only=True)
+    classroom_name = serializers.ReadOnlyField(source='classroom.name')
+    section_name = serializers.ReadOnlyField(source='section.name')
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+
+    class Meta:
+        model = StudentEnrollment
+        fields = [
+            'id', 'student', 'school', 'academic_year', 'classroom', 'section',
+            'classroom_name', 'section_name', 'roll_number', 'student_group',
+            'optional_subject', 'status', 'status_display', 'is_current',
+            'promotion_batch', 'promoted_at', 'promoted_by', 'note',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        student_data = data.get('student')
+        if isinstance(student_data, dict):
+            student_data['classroom'] = {
+                'id': instance.classroom_id,
+                'name': instance.classroom.name if instance.classroom_id else '',
+            }
+            student_data['section'] = (
+                {'id': instance.section_id, 'name': instance.section.name}
+                if instance.section_id and instance.section else None
+            )
+            student_data['roll_number'] = instance.roll_number or ''
+            student_data['student_group'] = instance.student_group or ''
+            if instance.optional_subject_id:
+                student_data['optional_subject'] = {
+                    'id': instance.optional_subject_id,
+                    'name': instance.optional_subject.name,
+                }
+        return data

@@ -550,9 +550,14 @@ class StudentProfileViewSet(CachedListMixin, viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         """
-        Custom delete to ensure the associated User object is also removed.
-        This provides a complete cleanup of the student account.
+        A pupil with academic history / results must never be hard-deleted;
+        doing so would also erase the historical Result Cards and merit ranks.
         """
+        if instance.enrollments.exists() or instance.results.exists() or instance.overall_results.exists():
+            raise ValidationError(
+                'এই শিক্ষার্থীর সংরক্ষিত একাডেমিক ইতিহাস/ফলাফল আছে, তাই মুছে ফেলা যাবে না। '
+                'শিক্ষার্থী চলে গেলে Transferred/Inactive হিসেবেই রাখুন।'
+            )
         try:
             from users.utils import log_activity, get_client_ip
             full_name = instance.user.get_full_name() if instance.user else ''

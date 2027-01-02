@@ -940,7 +940,7 @@ export default function ClassResultsPage() {
             const [secRes, subRes, stuRes, examRes, cfgRes] = await Promise.all([
                 scopedGet('/api/academics/sections/', currentSchoolId, { classroom: selectedClass }).catch(() => ({ data: [] })),
                 scopedGet('/api/academics/subjects/', currentSchoolId, { classroom: selectedClass, section: selectedSections.length > 0 ? selectedSections.join(',') : undefined, page_size: 200 }).catch(() => ({ data: [] })),
-                scopedGet('/api/academics/students/', currentSchoolId, { classroom: selectedClass, section: selectedSections.length > 0 ? selectedSections.join(',') : undefined, page_size: 5000 }).catch(() => ({ data: [] })),
+                scopedGet('/api/academics/enrollments/', currentSchoolId, { academic_year: selectedYear, classroom: selectedClass, section: selectedSections.length > 0 ? selectedSections.join(',') : undefined }).catch(() => ({ data: [] })),
                 scopedGet('/api/results/examinations/', currentSchoolId, { ...(selectedClass ? { classroom: selectedClass } : {}), page_size: 100 }).catch(() => ({ data: [] })),
                 scopedGet('/api/subject-mark-configs/', currentSchoolId, { page_size: 200 }).catch(() => ({ data: [] }))
             ]);
@@ -956,7 +956,17 @@ export default function ClassResultsPage() {
             const fetchedCfgs = Array.isArray(cfgRes.data) ? cfgRes.data : (cfgRes.data?.results || cfgRes.data?.subject_mark_configs || []);
             setSubjectMarkConfigs(fetchedCfgs);
 
-            const fetchedStudents = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
+            // Year/class roster comes from immutable enrollment snapshots, not
+            // the pupil's current class (which changes after promotion).
+            const fetchedEnrollments = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
+            const fetchedStudents = fetchedEnrollments.map(row => row.student ? ({
+                ...row.student,
+                classroom: row.classroom || row.student.classroom,
+                section: row.section !== undefined ? row.section : row.student.section,
+                roll_number: row.roll_number,
+                enrollment_id: row.id,
+                enrollment_status: row.status,
+            }) : row).filter(Boolean);
             setStudents(fetchedStudents);
 
             if (selectedSections.length > 0) {

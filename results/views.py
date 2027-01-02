@@ -1,4 +1,5 @@
 from rest_framework import viewsets, filters, status, pagination
+from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from users.permissions import (
@@ -9,7 +10,7 @@ from users.permissions import (
 from rest_framework.permissions import IsAuthenticated
 from .models import Examination, Result, StudentOverallResult, ExamSlot, _is_never_fail_subject
 from .serializers import ExaminationSerializer, ResultSerializer, StudentOverallResultSerializer, ExamSlotSerializer
-from django.db.models import Q
+from django.db.models import F, Prefetch, Q
 from datetime import datetime
 import math
 from backend.cache_utils import (
@@ -137,6 +138,14 @@ class ExaminationViewSet(CachedListMixin, viewsets.ModelViewSet):
             qs = qs.filter(Q(year=year) | Q(exam_date__year=year))
 
         return qs
+
+    def perform_destroy(self, instance):
+        if instance.results.exists() or instance.overall_results.exists():
+            raise ValidationError(
+                'এই পরীক্ষার ফলাফল সংরক্ষিত আছে, তাই পরীক্ষা মুছে ফেলা যাবে না। '
+                'পুরোনো Result Card ও মেধাক্রম রক্ষা করতে এটি অনুমোদিত নয়।'
+            )
+        super().perform_destroy(instance)
 
     @action(detail=True, methods=['post'])
     def bulk_results(self, request, pk=None):
@@ -276,16 +285,21 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
             'student__optional_subject',
             'subject'
         )
+        from academics.models import StudentEnrollment
+        enrollment_prefetch = Prefetch(
+            'student__enrollments',
+            queryset=StudentEnrollment.objects.select_related('classroom', 'section', 'optional_subject'),
+        )
         if not sid:
             if is_global_admin(self.request.user):
-                qs = Result.objects.all().select_related(*base_select).prefetch_related('examination__slots')
+                qs = Result.objects.all().select_related(*base_select).prefetch_related('examination__slots', enrollment_prefetch)
             else:
                 return Result.objects.none()
         else:
             if is_global_admin(self.request.user) and not sid:
-                qs = Result.objects.all().select_related(*base_select).prefetch_related('examination__slots')
+                qs = Result.objects.all().select_related(*base_select).prefetch_related('examination__slots', enrollment_prefetch)
             else:
-                qs = Result.objects.filter(examination__school_id=sid).select_related(*base_select).prefetch_related('examination__slots')
+                qs = Result.objects.filter(examination__school_id=sid).select_related(*base_select).prefetch_related('examination__slots', enrollment_prefetch)
 
         user = self.request.user
         assigned_only = self.request.query_params.get('assigned_only', '').lower() == 'true'
@@ -311,13 +325,17 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
 
         section_id = self.request.query_params.get('section')
         if section_id:
+            enrollment_filter = {
+                'student__enrollments__academic_year': F('examination__year'),
+                'student__enrollments__classroom_id': F('examination__classroom_id'),
+            }
             if section_id == 'null':
-                qs = qs.filter(student__section__isnull=True)
+                qs = qs.filter(**enrollment_filter, student__enrollments__section__isnull=True)
             elif ',' in section_id:
                 ids = [s.strip() for s in section_id.split(',') if s.strip().isdigit()]
-                if ids: qs = qs.filter(student__section_id__in=ids)
+                if ids: qs = qs.filter(**enrollment_filter, student__enrollments__section_id__in=ids)
             elif section_id.isdigit():
-                qs = qs.filter(student__section_id=int(section_id))
+                qs = qs.filter(**enrollment_filter, student__enrollments__section_id=int(section_id))
 
         student_id = self.request.query_params.get('student')
         if student_id:
@@ -325,7 +343,7 @@ class ResultViewSet(CachedListMixin, viewsets.ModelViewSet):
 
         classroom_id = self.request.query_params.get('classroom')
         if classroom_id:
-            qs = qs.filter(Q(examination__classroom_id=classroom_id) | Q(student__classroom_id=classroom_id))
+            qs = qs.filter(examination__classroom_id=classroom_id)
 
         subject_id = self.request.query_params.get('subject')
         if subject_id:
@@ -377,16 +395,21 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         auto_fix_examination_types()
         sid = get_user_school_id(self.request.user, self.request)
+        from academics.models import StudentEnrollment
+        enrollment_prefetch = Prefetch(
+            'student__enrollments',
+            queryset=StudentEnrollment.objects.select_related('classroom', 'section', 'optional_subject'),
+        )
         if not sid:
             if is_global_admin(self.request.user):
-                return StudentOverallResult.objects.all().select_related('examination', 'student__user')
+                return StudentOverallResult.objects.all().select_related('examination', 'student__user').prefetch_related(enrollment_prefetch)
             return StudentOverallResult.objects.none()
 
         # Global admin viewing everything
         if is_global_admin(self.request.user) and not sid:
-            qs = StudentOverallResult.objects.all().select_related('examination', 'student__user')
+            qs = StudentOverallResult.objects.all().select_related('examination', 'student__user').prefetch_related(enrollment_prefetch)
         else:
-            qs = StudentOverallResult.objects.filter(examination__school_id=sid).select_related('examination', 'student__user')
+            qs = StudentOverallResult.objects.filter(examination__school_id=sid).select_related('examination', 'student__user').prefetch_related(enrollment_prefetch)
 
         eid = self.request.query_params.get('examination')
         if eid: qs = qs.filter(examination_id=eid)
@@ -402,13 +425,21 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
 
         section_id = self.request.query_params.get('section')
         if section_id and section_id != 'null':
+            enrollment_filter = {
+                'student__enrollments__academic_year': F('examination__year'),
+                'student__enrollments__classroom_id': F('examination__classroom_id'),
+            }
             if ',' in section_id:
                 ids = [s.strip() for s in section_id.split(',') if s.strip().isdigit()]
-                if ids: qs = qs.filter(student__section_id__in=ids)
+                if ids: qs = qs.filter(**enrollment_filter, student__enrollments__section_id__in=ids)
             elif section_id.isdigit():
-                qs = qs.filter(student__section_id=int(section_id))
+                qs = qs.filter(**enrollment_filter, student__enrollments__section_id=int(section_id))
         elif section_id == 'null':
-            qs = qs.filter(student__section__isnull=True)
+            qs = qs.filter(
+                student__enrollments__academic_year=F('examination__year'),
+                student__enrollments__classroom_id=F('examination__classroom_id'),
+                student__enrollments__section__isnull=True,
+            )
 
         return qs
 
@@ -455,17 +486,27 @@ class StudentOverallResultViewSet(CachedListMixin, viewsets.ModelViewSet):
         )
 
         if section_id and section_id != 'null':
+            enrollment_filter = {
+                'student__enrollments__academic_year': F('examination__year'),
+                'student__enrollments__classroom_id': F('examination__classroom_id'),
+            }
             if ',' in str(section_id):
                 ids = [s.strip() for s in str(section_id).split(',') if s.strip().isdigit()]
                 if ids:
-                    qs = qs.filter(student__section_id__in=ids)
+                    qs = qs.filter(**enrollment_filter, student__enrollments__section_id__in=ids)
             elif str(section_id).isdigit():
-                qs = qs.filter(student__section_id=int(section_id))
+                qs = qs.filter(**enrollment_filter, student__enrollments__section_id=int(section_id))
         if year:
              qs = qs.filter(Q(examination__year=year) | Q(examination__exam_date__year=year))
 
         # Optimize large list fetches by prefetching related data
-        qs = qs.select_related('student__user', 'examination__classroom')
+        from academics.models import StudentEnrollment
+        qs = qs.select_related('student__user', 'examination__classroom').prefetch_related(
+            Prefetch(
+                'student__enrollments',
+                queryset=StudentEnrollment.objects.select_related('classroom', 'section', 'optional_subject'),
+            )
+        )
 
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)

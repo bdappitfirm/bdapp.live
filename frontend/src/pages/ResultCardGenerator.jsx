@@ -459,6 +459,9 @@ export default function ResultCardGenerator() {
   const [sections, setSections] = useState([]);
   const [selectedSections, setSelectedSections] = useState([]);
   const [students, setStudents] = useState([]);
+  // Authoritative year/class roster snapshots. Falls back to the live student
+  // list only when the archive request has not resolved (or failed).
+  const [archiveStudents, setArchiveStudents] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState('');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [loading, setLoading] = useState(false);
@@ -510,20 +513,54 @@ export default function ResultCardGenerator() {
     return sortSections(merged);
   }, [selectedClass, classrooms, contextSections, sections]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!id || !selectedClass || !selectedYear) {
+      setArchiveStudents(null);
+      return undefined;
+    }
+    setArchiveStudents(null);
+    const params = { school: id, classroom: selectedClass, academic_year: selectedYear };
+    const secIds = selectedSections.map(String).filter(Boolean);
+    if (secIds.length > 0) params.section = secIds.join(',');
+    api.get('/api/academics/enrollments/', { params, timeout: 20000 })
+      .then((res) => {
+        if (cancelled) return;
+        const rows = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+        setArchiveStudents(rows.map(row => row.student ? {
+          ...row.student,
+          classroom: row.classroom || row.student.classroom,
+          section: row.section !== undefined ? row.section : row.student.section,
+          roll_number: row.roll_number,
+          enrollment_id: row.id,
+          enrollment_status: row.status,
+        } : null).filter(Boolean));
+      })
+      .catch(() => { if (!cancelled) setArchiveStudents(null); });
+    return () => { cancelled = true; };
+  }, [id, selectedClass, selectedYear, selectedSections]);
+
   const availableStudents = useMemo(() => {
     if (!selectedClass) return [];
     const classIdStr = String(selectedClass);
     const secIdArr = selectedSections.map(String);
 
-    let list = (contextStudents || []).filter(s => {
-      const sClassId = String(s.classroom?.id || s.classroom || '');
-      if (sClassId !== classIdStr) return false;
-      if (secIdArr.length > 0) {
-        const sSecId = String(s.section?.id || s.section || '');
-        if (!secIdArr.includes(sSecId)) return false;
-      }
-      return true;
-    });
+    let list;
+    if (Array.isArray(archiveStudents)) {
+      // Already scoped by year/class/section on the server. This is what makes
+      // a 2026 class-six card selectable years later when the pupil is in ten.
+      list = archiveStudents;
+    } else {
+      list = (contextStudents || []).filter(s => {
+        const sClassId = String(s.classroom?.id || s.classroom || '');
+        if (sClassId !== classIdStr) return false;
+        if (secIdArr.length > 0) {
+          const sSecId = String(s.section?.id || s.section || '');
+          if (!secIdArr.includes(sSecId)) return false;
+        }
+        return true;
+      });
+    }
 
     if (list.length === 0 && (students || []).length > 0) {
       list = (students || []).filter(s => {
@@ -547,7 +584,7 @@ export default function ResultCardGenerator() {
       const bs = String(b?.roll_number ?? '');
       return as.localeCompare(bs, undefined, { numeric: true, sensitivity: 'base' });
     });
-  }, [selectedClass, selectedSections, contextStudents, students]);
+  }, [selectedClass, selectedSections, contextStudents, students, archiveStudents]);
 
   const classExaminations = useMemo(() => {
     if (!selectedClass) return [];

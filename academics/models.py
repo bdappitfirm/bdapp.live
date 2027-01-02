@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from schools.models import School
 from .number_utils import bengali_to_english_number
 from django.utils import timezone
+from django.db.models import Q
 import re
 import hashlib
 
@@ -188,6 +189,79 @@ class StudentProfile(models.Model):
         if is_new or not self.student_custom_id:
             self.student_custom_id = self.generate_custom_id()
             StudentProfile.objects.filter(pk=self.id).update(student_custom_id=self.student_custom_id)
+
+
+class StudentEnrollment(models.Model):
+    """Year-by-year academic roster snapshot.
+
+    StudentProfile holds only the *current* class/section/roll.  Exam results
+    must never be grouped by those mutable values, otherwise a promoted pupil
+    moves retroactively into a new class/section.  Every academic year gets an
+    immutable enrollment row here; promotion creates the next year's row and
+    only then updates the current profile.
+    """
+
+    STATUS_CHOICES = [
+        ('active', 'চলমান'),
+        ('promoted', 'উত্তীর্ণ ও প্রমোশনপ্রাপ্ত'),
+        ('retained', 'অনুত্তীর্ণ ও অপেক্ষমাণ'),
+        ('graduated', 'গ্র্যাজুয়েট'),
+        ('transferred', 'স্থানান্তরিত'),
+        ('archived', 'সংরক্ষিত ইতিহাস'),
+    ]
+
+    student = models.ForeignKey(
+        StudentProfile, on_delete=models.PROTECT, related_name='enrollments'
+    )
+    school = models.ForeignKey(
+        'schools.School', on_delete=models.CASCADE, related_name='student_enrollments'
+    )
+    academic_year = models.PositiveIntegerField(db_index=True)
+    classroom = models.ForeignKey(
+        ClassRoom, on_delete=models.PROTECT, related_name='student_enrollments'
+    )
+    section = models.ForeignKey(
+        Section, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='student_enrollments'
+    )
+    roll_number = models.CharField(max_length=50, blank=True, default='')
+    student_group = models.CharField(max_length=20, blank=True, default='')
+    optional_subject = models.ForeignKey(
+        Subject, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='optional_enrollments'
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True)
+    is_current = models.BooleanField(default=False, db_index=True)
+    promotion_batch = models.UUIDField(null=True, blank=True, db_index=True)
+    promoted_at = models.DateTimeField(null=True, blank=True)
+    promoted_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='promotion_enrollments'
+    )
+    note = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-academic_year', 'classroom_id', 'section_id', 'roll_number']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student', 'academic_year', 'classroom'],
+                name='uniq_student_year_classroom_enrollment',
+            ),
+            models.UniqueConstraint(
+                fields=['student'], condition=Q(is_current=True),
+                name='one_current_enrollment_per_student',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['school', 'academic_year', 'classroom'], name='enroll_school_year_class'),
+            models.Index(fields=['school', 'academic_year', 'section'], name='enroll_school_year_sec'),
+        ]
+
+    def __str__(self):
+        return f"{self.student} — {self.academic_year} — {self.classroom} ({self.get_status_display()})"
+
 
 class TeacherAssignment(models.Model):
     teacher = models.ForeignKey(User, on_delete=models.CASCADE, related_name='assignments')

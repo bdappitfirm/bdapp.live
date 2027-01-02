@@ -3,6 +3,63 @@ from .models import Examination, Result, StudentOverallResult, ExamSlot
 from academics.serializers import StudentProfileSerializer, SubjectSerializer
 
 
+def _enrollment_for_exam(student, examination):
+    """Return the pupil's roster snapshot for that exam's year and class."""
+    if not student or not examination:
+        return None
+    year = getattr(examination, 'year', None)
+    if not year and getattr(examination, 'exam_date', None):
+        year = examination.exam_date.year
+    if not year or not getattr(examination, 'classroom_id', None):
+        return None
+    cached = getattr(student, '_prefetched_objects_cache', {}).get('enrollments')
+    if cached is not None:
+        for e in cached:
+            if e.academic_year == year and e.classroom_id == examination.classroom_id:
+                return e
+        return None
+    from academics.models import StudentEnrollment
+    return (
+        StudentEnrollment.objects.filter(
+            student_id=student.pk, academic_year=year,
+            classroom_id=examination.classroom_id,
+        ).select_related('classroom', 'section', 'optional_subject').first()
+    )
+
+
+def _put_enrollment_snapshot(data, obj):
+    """Use historical class/section/roll when serialising an old result."""
+    examination = getattr(obj, 'examination', None)
+    student = getattr(obj, 'student', None)
+    enrollment = _enrollment_for_exam(student, examination)
+    if not enrollment:
+        return data
+    student_data = data.get('student')
+    if not isinstance(student_data, dict):
+        return data
+    try:
+        student_data['classroom'] = {
+            'id': enrollment.classroom_id,
+            'name': enrollment.classroom.name if enrollment.classroom_id else '',
+        }
+    except Exception:
+        pass
+    try:
+        student_data['section'] = (
+            {'id': enrollment.section_id, 'name': enrollment.section.name}
+            if enrollment.section_id and enrollment.section else None
+        )
+    except Exception:
+        student_data['section'] = None
+    student_data['roll_number'] = enrollment.roll_number or ''
+    student_data['student_group'] = enrollment.student_group or student_data.get('student_group') or ''
+    student_data['optional_subject'] = (
+        {'id': enrollment.optional_subject_id, 'name': enrollment.optional_subject.name}
+        if enrollment.optional_subject_id and enrollment.optional_subject else student_data.get('optional_subject')
+    )
+    return data
+
+
 class ExamSlotSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     classroom_name = serializers.CharField(source='classroom.name', read_only=True)
@@ -64,6 +121,10 @@ class ResultSerializer(serializers.ModelSerializer):
         model = Result
         fields = ['id', 'examination', 'student', 'student_roll_number', 'subject', 'written_marks', 'mcq_marks', 'practical_marks', 'ca_marks', 'hw_marks', 'total_obtained', 'grade', 'gpa', 'is_passed', 'remarks']
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return _put_enrollment_snapshot(data, instance)
+
 
 class StudentOverallResultSerializer(serializers.ModelSerializer):
     student = StudentProfileSerializer(read_only=True)
@@ -73,3 +134,7 @@ class StudentOverallResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentOverallResult
         fields = ['id', 'examination', 'student', 'student_roll_number', 'total_marks_obtained', 'total_marks_possible', 'percentage', 'cgpa', 'grade', 'rank', 'new_roll', 'is_passed', 'failed_subjects_count', 'failed_subjects_list']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return _put_enrollment_snapshot(data, instance)

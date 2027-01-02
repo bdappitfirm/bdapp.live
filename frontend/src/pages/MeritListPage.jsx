@@ -703,14 +703,22 @@ const MeritListPage = () => {
             }
 
             // 2. Fetch Students
-            const stuRes = await scopedGet('/api/academics/students/', id, {
+            const stuRes = await scopedGet('/api/academics/enrollments/', id, {
                 classroom: selectedClass,
+                academic_year: selectedYear,
                 section: selectedSections.length > 0 ? selectedSections.join(',') : undefined,
                 group: activeGroup,
-                page_size: 500
             });
             if (!isMounted.current) return;
-            const fetchedStudents = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
+            const fetchedEnrollments = Array.isArray(stuRes.data) ? stuRes.data : (stuRes.data?.results || []);
+            const fetchedStudents = fetchedEnrollments.map(row => row.student ? ({
+                ...row.student,
+                classroom: row.classroom || row.student.classroom,
+                section: row.section !== undefined ? row.section : row.student.section,
+                roll_number: row.roll_number,
+                enrollment_id: row.id,
+                enrollment_status: row.status,
+            }) : row).filter(Boolean);
             setStudents(fetchedStudents);
 
             const activeStudents = fetchedStudents.filter(s => {

@@ -224,7 +224,8 @@ const ReceiptBook = safeLazy(() => import('./components/ReceiptBook'));
 const GroupsPage = safeLazy(() => import('./pages/GroupsPage'));
 const SchoolsPage = safeLazy(() => import('./pages/SchoolsPage'));
 const AttendanceRecordsPage = safeLazy(() => import('./pages/AttendanceRecordsPage'));
-const YearReportPage = safeLazy(() => import('./pages/YearReportPage'));
+  const YearReportPage = safeLazy(() => import('./pages/YearReportPage'));
+  const PromotionPage = safeLazy(() => import('./pages/PromotionPage'));
 const VirtualClassPage = safeLazy(() => import('./pages/VirtualClassPage'));
 const SupportLivePage = safeLazy(() => import('./pages/SupportLive.jsx'));
 const SchoolSettings = safeLazy(() => import('./pages/SchoolSettings.jsx'));
@@ -328,7 +329,7 @@ function App() {
           <Route path="billing" element={<ProtectedRoute allowedRoles={['admin']}><BillingPage /></ProtectedRoute>} />
           <Route path="accounts" element={<ProtectedRoute allowedRoles={['admin']}><SoftwareAccountsPage /></ProtectedRoute>} />
           <Route path="banbeis" element={<ProtectedRoute allowedRoles={['admin','teacher']}><BanbeisPage /></ProtectedRoute>} />
-          <Route path="promotion" element={<ProtectedRoute allowedRoles={['admin','teacher']}><StudentsPage /></ProtectedRoute>} />
+          <Route path="promotion" element={<ProtectedRoute allowedRoles={['admin','teacher']}><PromotionPage /></ProtectedRoute>} />
           <Route path="year-report" element={<ProtectedRoute allowedRoles={['admin','teacher']}><YearReportPage /></ProtectedRoute>} />
           <Route path="subjects" element={<ProtectedRoute allowedRoles={['admin','teacher']}><SubjectsPage /></ProtectedRoute>} />
           <Route path="classes" element={<ProtectedRoute allowedRoles={['admin','teacher']}><ClassroomsPage /></ProtectedRoute>} />

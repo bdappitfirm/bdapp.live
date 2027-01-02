@@ -10,7 +10,7 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 
 // Auto hard-reload cache buster for v17 update
 try {
-  const VERSION_KEY = 'bdapp_version_20261228_v17';
+  const VERSION_KEY = 'bdapp_version_20261231_v19';
   if (localStorage.getItem(VERSION_KEY) !== 'true') {
     localStorage.setItem(VERSION_KEY, 'true');
     if ('serviceWorker' in navigator) {
@@ -25,7 +25,7 @@ try {
 
 // Force unregister stale service worker & clear legacy caches once for v13 update
 try {
-  const SW_CLEAR_KEY = 'bdapp_sw_cleared_v16';
+  const SW_CLEAR_KEY = 'bdapp_sw_cleared_v18';
   if (localStorage.getItem(SW_CLEAR_KEY) !== 'true') {
     localStorage.setItem(SW_CLEAR_KEY, 'true');
     if ('serviceWorker' in navigator) {
